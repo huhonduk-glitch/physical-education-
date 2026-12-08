@@ -312,6 +312,7 @@ export const NAV: NavSection[] = [
           { to: '/help', label: '사용법', icon: 'info', desc: '하루 수업 흐름 · 질문' },
           { to: '/more/changelog', label: '업데이트 소식', icon: 'bolt', desc: '새로 바뀐 기능' },
           { to: '/more/terms', label: '이용 안내', icon: 'lock', desc: '자료 보관 · 개인정보' },
+          { to: '/more/privacy', label: '개인정보 처리방침', icon: 'file', desc: '무엇을 어디에 저장하고 보내는지' },
         ],
       },
     ],

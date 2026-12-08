@@ -47,6 +47,7 @@ const RefereePick = lazy(() => import('./pages/sports/RefereePage').then((m) => 
 const LeaguePage = lazy(() => import('./pages/sports/LeaguePage'))
 const HelpPage = lazy(() => import('./pages/HelpPage'))
 const TermsPage = lazy(() => import('./pages/TermsPage'))
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
 const TermsGate = lazy(() => import('./pages/TermsPage').then((m) => ({ default: m.TermsGate })))
 const SectionHubPage = lazy(() => import('./pages/SectionHubPage'))
 const PickPage = lazy(() => import('./pages/tools/PickPage'))
@@ -232,6 +233,7 @@ export default function App() {
           <Route path="/more" element={<MorePage />} />
           <Route path="/help" element={<HelpPage />} />
           <Route path="/more/terms" element={<TermsPage />} />
+          <Route path="/more/privacy" element={<PrivacyPage />} />
           <Route path="/students/summary" element={<ClassSummaryPage />} />
           <Route path="/students/:id" element={<StudentDetailPage />} />
           <Route path="/students/:id/report" element={<ReportPage scope="student" />} />

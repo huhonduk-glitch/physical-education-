@@ -187,6 +187,7 @@ export const BOT_FAQ: BotAnswer[] = [
     id: 'privacy',
     keys: ['개인정보', '서버', '안전', '유출', '보안'],
     text: '학생 정보는 서버로 보내지 않고 이 기기 안에만 저장해요. 세특 AI · 보조심판 AI를 쓸 때만 고른 내용이 AI로 가고, 학생 이름은 가려요.',
+    links: [{ to: '/more/privacy', label: '개인정보 처리방침' }],
   },
   {
     id: 'demo',
