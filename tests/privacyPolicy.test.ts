@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { policyHtml } from '../src/lib/policyMd'
 
 const md = readFileSync('portfolio/privacy.md', 'utf8')
-const page = readFileSync('public/privacy/index.html', 'utf8')
+const page = readFileSync('public/privacy/index.html', 'utf8').replace(/\r/g, '') // 윈도 체크아웃의 CRLF
 
 // 에듀집 공통틀(지시서 첨부 처리방침_공통틀.md 1절): 앱 6개가 같은 조 번호를 쓴다
 const ARTICLES = [
