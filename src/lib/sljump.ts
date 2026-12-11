@@ -25,7 +25,7 @@ export const METRIC_INFO: Record<MetricId, { label: string; unit: Metric['unit']
   kneeTo: { label: '이륙 때 무릎 펴기', unit: '°' },
   hipTo: { label: '이륙 때 엉덩이 펴기', unit: '°' },
   leanTo: { label: '이륙 때 몸 기울기(바닥에서)', unit: '°' },
-  armFwd: { label: '이륙 때 팔 앞으로 뻗기', unit: '°' },
+  armFwd: { label: '이륙 때 팔 높이(수평에서)', unit: '°' },
   toAngle: { label: '이륙 방향', unit: '°' },
   flight: { label: '체공 시간', unit: '초' },
   landReach: { label: '착지 때 발 앞으로 뻗기', unit: '다리' },
@@ -67,12 +67,16 @@ export function findPhases(s: Series): Phases {
     return { lowest: argBy(0, n, hipY, (a, b) => a > b), takeoff: null, apex: null, landing: null }
   }
   const [takeoff, end] = best
-  return {
-    lowest: argBy(0, Math.max(1, takeoff), hipY, (a, b) => a > b),
-    takeoff,
-    apex: argBy(takeoff, end, hipY, (a, b) => a < b),
-    landing: end < n ? end : null,
+  const apex = argBy(takeoff, end, hipY, (a, b) => a < b)
+  let landing: number | null = null
+  if (end < n) {
+    // 모래에 발이 묻히거나 착지 자리가 화면에서 높이가 달라 처음 바닥으로는 착지가 1~2장면 어긋난다(실제 영상: 다리 길이 6% 낮음) → 착지 뒤 0.5초 발 높이로 다시 본다
+    const after = Array.from({ length: Math.min(n - end, Math.round(0.5 * s.fps)) }, (_, i) => foot(end + i)).sort((a, b) => a - b)
+    const floor2 = after[Math.floor(after.length / 2)]
+    landing = end
+    for (let i = apex + 1; i < n; i++) if (foot(i) >= floor2 - AIR * s.leg) { landing = i; break }
   }
+  return { lowest: argBy(0, Math.max(1, takeoff), hipY, (a, b) => a > b), takeoff, apex, landing }
 }
 
 /** 몸통 아래 방향(어깨→엉덩이)에서 팔(어깨→손목)까지 부호 있는 각, 뒤로 = +, (−180, 180] */
@@ -86,24 +90,52 @@ export function armTrunk(s: Series, i: number): number | null {
 }
 
 const r2 = (x: number) => Math.round(x * 100) / 100
+const r1 = (x: number) => Math.round(x * 10) / 10
+
+/** 팔 뒤로 빼기: 팔이 머리 위를 지나면 ±180에서 부호가 뒤집히므로, 팔이 몸통에 가장 가까운 장면부터 이어 붙여 가장 뒤로 간 각 */
+function armBackMax(s: Series, from: number, to: number): number | null {
+  const a: number[] = []
+  for (let i = from; i <= to; i++) {
+    const v = armTrunk(s, i)
+    if (v !== null) a.push(v)
+  }
+  if (!a.length) return null
+  const wrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180
+  let k = 0
+  for (let i = 1; i < a.length; i++) if (Math.abs(a[i]) < Math.abs(a[k])) k = i
+  const u = [...a]
+  if (Math.abs(a[k]) > 90 && a[k] > 0) u[k] = a[k] - 360 // 팔을 몸통 아래쪽으로 한 번도 안 내렸으면 머리 위(앞쪽)로 본다
+  for (let i = k + 1; i < a.length; i++) u[i] = u[i - 1] + wrap(a[i] - a[i - 1])
+  for (let i = k - 1; i >= 0; i--) u[i] = u[i + 1] - wrap(a[i + 1] - a[i])
+  return r1(Math.max(...u))
+}
+
+/** 비행 중 엉덩이 궤적에 x = a + b·t, y = c + d·t + e·t² 를 맞춰 이륙 순간 방향(°, 위가 +). 이륙 직후 몸이 펴지는 흔들림에 덜 휘둘린다 */
+function flightAngle(s: Series, from: number, to: number): number | null {
+  if (to - from < 5) return null
+  const T: number[] = [], X: number[] = [], Y: number[] = []
+  for (let i = from; i <= to; i++) (T.push(s.t[i] - s.t[from]), X.push(s.j.hip[i].x), Y.push(s.j.hip[i].y))
+  const S = (f: (i: number) => number) => T.reduce((acc, _, i) => acc + f(i), 0)
+  const [n, t1, t2, t3, t4] = [T.length, S((i) => T[i]), S((i) => T[i] ** 2), S((i) => T[i] ** 3), S((i) => T[i] ** 4)]
+  const vx = (n * S((i) => T[i] * X[i]) - t1 * S((i) => X[i])) / (n * t2 - t1 * t1)
+  const det = (m: number[][]) =>
+    m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0])
+  const M = [[n, t1, t2], [t1, t2, t3], [t2, t3, t4]]
+  const rhs = [S((i) => Y[i]), S((i) => T[i] * Y[i]), S((i) => T[i] ** 2 * Y[i])]
+  const D = det(M)
+  if (!D || !vx) return null
+  const d = det(M.map((row, i) => row.map((v, j) => (j === 1 ? rhs[i] : v)))) / D // y의 처음 속도 (아래로 +)
+  return r1((Math.atan2(-d, vx) * 180) / Math.PI)
+}
 
 export function measure(s: Series, p: Phases): Metric[] {
   const at = (i: number | null, f: (i: number) => number | null) => (i === null ? null : f(i))
   const J = (i: number, a: Joint, b: Joint, c: Joint) => jointAngle(s.j[a][i], s.j[b][i], s.j[c][i])
   const { lowest, takeoff, landing } = p
 
-  let armBack: number | null = null
-  if (lowest !== null) {
-    const from = Math.max(0, lowest - Math.round(0.5 * s.fps))
-    const to = takeoff ?? s.t.length - 1
-    for (let i = from; i <= to; i++) {
-      const v = armTrunk(s, i)
-      if (v !== null && (armBack === null || v > armBack)) armBack = v
-    }
-  }
-  const armTo = at(takeoff, (i) => armTrunk(s, i))
-  const k = Math.max(1, Math.round(0.05 * s.fps))
   const n = s.t.length
+  // 앉는 동안 팔을 뒤로 빼는 데 1초 가까이 걸리기도 해서(실제 영상: 최저점 0.63초 전) 최저점 1초 전부터 본다
+  const armBack = lowest === null ? null : armBackMax(s, Math.max(0, lowest - Math.round(1 * s.fps)), takeoff ?? n - 1)
 
   let fallBack: number | null = null
   if (landing !== null) {
@@ -126,8 +158,8 @@ export function measure(s: Series, p: Phases): Metric[] {
     m('kneeTo', at(takeoff, (i) => J(i, 'hip', 'knee', 'ankle')), 'takeoff'),
     m('hipTo', at(takeoff, (i) => J(i, 'shoulder', 'hip', 'knee')), 'takeoff'),
     m('leanTo', at(takeoff, (i) => tilt(s.j.ankle[i], s.j.shoulder[i])), 'takeoff'),
-    m('armFwd', armTo === null ? null : armTo === 180 ? 180 : -armTo, 'takeoff'),
-    m('toAngle', at(takeoff, (i) => segmentAngle(s.j.hip[i], s.j.hip[Math.min(n - 1, i + k)])), 'takeoff'),
+    m('armFwd', at(takeoff, (i) => segmentAngle(s.j.shoulder[i], s.j.wrist[i])), 'takeoff'),
+    m('toAngle', at(takeoff, (i) => flightAngle(s, i, landing ?? n - 1)), 'takeoff'),
     m('flight', takeoff !== null && landing !== null && landing > takeoff ? r2(s.t[landing] - s.t[takeoff]) : null, 'landing'),
     m('landReach', at(landing, (i) => r2((s.j.toe[i].x - s.j.hip[i].x) / s.leg)), 'landing'),
     m('fallBack', fallBack, 'landing'),

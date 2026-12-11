@@ -29,7 +29,7 @@ function body(p: Pose): Record<string, { x: number; y: number }> {
 
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u
 
-export function synthJump(o: { fps?: number; dir?: 1 | -1; cutBeforeLanding?: boolean; noArm?: boolean } = {}) {
+export function synthJump(o: { fps?: number; dir?: 1 | -1; cutBeforeLanding?: boolean; noArm?: boolean; landDrop?: number } = {}) {
   const fps = o.fps ?? 60
   const n = (sec: number) => Math.round(sec * fps)
   const poses: Pose[] = []
@@ -57,11 +57,12 @@ export function synthJump(o: { fps?: number; dir?: 1 | -1; cutBeforeLanding?: bo
   const fl = n(0.5)
   seg(0.5, push, tuck, (u) => {
     const tau = (u * (fl - 1) + 1) / (fl + 1) // 0, 1 끝을 빼서 비행 장면은 모두 떠 있게
-    return [x0 + dist * tau, FLOOR - 4 * 0.08 * tau * (1 - tau)]
+    return [x0 + dist * tau, FLOOR - 4 * 0.08 * tau * (1 - tau) + (o.landDrop ?? 0) * tau] // landDrop: 착지 자리가 화면에서 더 낮음(모래에 묻힘 등)
   })
   const landing = poses.length
-  seg(0.3, tuck, absorb, () => [x0 + dist, FLOOR])
-  seg(0.3, absorb, stand, () => [x0 + dist, FLOOR])
+  const land = FLOOR + (o.landDrop ?? 0)
+  seg(0.3, tuck, absorb, () => [x0 + dist, land])
+  seg(0.3, absorb, stand, () => [x0 + dist, land])
 
   const used = o.cutBeforeLanding ? poses.slice(0, takeoff + Math.floor(fl / 2)) : poses
   const frames: PoseFrame[] = used.map((p, i) => {

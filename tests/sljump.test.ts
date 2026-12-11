@@ -24,6 +24,11 @@ describe('findPhases', () => {
     expect(Math.abs(q.takeoff! - j.truth.takeoff)).toBeLessThanOrEqual(1)
     expect(Math.abs(q.landing! - j.truth.landing)).toBeLessThanOrEqual(1)
   })
+  it('착지 자리가 화면에서 더 낮아도(모래에 발이 묻힘) 착지를 ±1장면 안에서 찾는다', () => {
+    const j = synthJump({ landDrop: 0.024 }) // 다리 길이의 6% — 실제 영상에서 잰 차이
+    const q = findPhases(buildSeries(j.frames, 1)!)
+    expect(Math.abs(q.landing! - j.truth.landing)).toBeLessThanOrEqual(1)
+  })
   it('착지 전에 끊기면 착지 · 체공 · 착지 값이 없다', () => {
     const s = series({ cutBeforeLanding: true })
     const q = findPhases(s)
@@ -75,6 +80,48 @@ describe('measure (직접 고친 순간)', () => {
     const p = findPhases(s)
     const m = measure(s, { ...p, landing: p.takeoff! - 5 })
     expect(val(m, 'flight')).toBeNull()
+  })
+})
+
+describe('팔 · 이륙 방향 (실제 영상에서 찾은 문제)', () => {
+  // 몸통 아래 방향에서 deg만큼(뒤로 +) 돌린 팔
+  const setArm = (s: Series, i: number, deg: number) => {
+    const sh = s.j.shoulder[i], hp = s.j.hip[i]
+    const L = Math.hypot(hp.x - sh.x, hp.y - sh.y)
+    const d = { x: (hp.x - sh.x) / L, y: (hp.y - sh.y) / L }, r = (deg * Math.PI) / 180
+    s.j.wrist[i] = { x: sh.x + 0.2 * (d.x * Math.cos(r) - d.y * Math.sin(r)), y: sh.y + 0.2 * (d.x * Math.sin(r) + d.y * Math.cos(r)) }
+  }
+  it('머리 위로 올린 팔은 뒤로 빼기가 아니고, 최저점 0.7초 전에 뺀 팔도 센다', () => {
+    const s = series()
+    const p = findPhases(s)
+    const L = p.lowest!, T = p.takeoff!
+    for (let i = 0; i <= T; i++) {
+      const deg = i < L - 50 ? 0 : i < L - 40 ? ((i - (L - 50)) / 10) * 50 : 50 - ((i - (L - 40)) / (T - (L - 40))) * 240
+      setArm(s, i, deg) // 이륙 때 −190° = 몸통 선보다 10° 더 머리 위 (armTrunk로는 +170)
+    }
+    expect(armTrunk(s, T)).toBeCloseTo(170, 0)
+    expect(Math.abs(val(measure(s, p), 'armBack')! - 50)).toBeLessThanOrEqual(3)
+  })
+  it('이륙 때 팔은 수평에서 잰다 (위로 곧게 = 90°, 앞으로 수평 = 0°)', () => {
+    const s = series()
+    const p = findPhases(s)
+    const sh = s.j.shoulder[p.takeoff!]
+    s.j.wrist[p.takeoff!] = { x: sh.x, y: sh.y - 0.2 }
+    expect(Math.abs(val(measure(s, p), 'armFwd')! - 90)).toBeLessThanOrEqual(1)
+    s.j.wrist[p.takeoff!] = { x: sh.x + 0.2, y: sh.y }
+    expect(Math.abs(val(measure(s, p), 'armFwd')!)).toBeLessThanOrEqual(1)
+  })
+  it('이륙 방향은 비행 전체 엉덩이 궤적으로 어림한다 (이륙 직후 몇 장면이 흔들려도)', () => {
+    const s = series()
+    const p = findPhases(s)
+    const T = p.takeoff!, E = p.landing!, h0 = s.j.hip[T]
+    const [vx, vy, g] = [1, Math.tan((30 * Math.PI) / 180), 3]
+    for (let i = T; i <= E; i++) {
+      const t = s.t[i] - s.t[T]
+      s.j.hip[i] = { x: h0.x + vx * t, y: h0.y - vy * t + 0.5 * g * t * t }
+    }
+    for (let i = T + 1; i <= T + 3; i++) s.j.hip[i] = { ...s.j.hip[i], y: h0.y - 0.002 * (i - T) } // 몸이 펴지며 엉덩이가 앞으로만 감
+    expect(Math.abs(val(measure(s, p), 'toAngle')! - 30)).toBeLessThanOrEqual(3)
   })
 })
 
