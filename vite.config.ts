@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { noMediapipeLog } from './scripts/no-mediapipe-log'
 
 // GitHub Pages 주소가 https://<아이디>.github.io/physical-education-/ 이므로
 // 앱의 기준 경로도 저장소 이름과 같아야 한다 (CLAUDE.md 2장).
@@ -11,6 +12,7 @@ const BASE = '/physical-education-/'
 export default defineConfig({
   base: BASE,
   plugins: [
+    noMediapipeLog(),
     react(),
     tailwindcss(),
     VitePWA({
