@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { noMediapipeLog } from './scripts/no-mediapipe-log'
 
 // GitHub Pages 주소가 https://<아이디>.github.io/physical-education-/ 이므로
 // 앱의 기준 경로도 저장소 이름과 같아야 한다 (CLAUDE.md 2장).
@@ -11,6 +12,7 @@ const BASE = '/physical-education-/'
 export default defineConfig({
   base: BASE,
   plugins: [
+    noMediapipeLog(),
     react(),
     tailwindcss(),
     VitePWA({
@@ -39,7 +41,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,mjs,css,html,svg,png,json,woff2,xlsx}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         // 웹 사용 설명서(public/manual/)는 앱과 따로 연다: 앱 화면으로 바꿔치지 않고, 그림을 앱 저장 공간에 미리 받지 않는다
-        globIgnores: ['manual/**', 'privacy/**'],
+        // 자세 분석 인식 파일(약 30 MB)은 미리 받지 않고, 처음 쓸 때 받아 이 기기에 둔다
+        globIgnores: ['manual/**', 'privacy/**', 'pose/**'],
+        runtimeCaching: [{ urlPattern: /\/pose\//, handler: 'CacheFirst', options: { cacheName: 'pose-assets' } }],
         navigateFallback: `${BASE}index.html`,
         navigateFallbackDenylist: [/\/manual\//, /\/privacy\//],
       },
