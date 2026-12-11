@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'
 import { saveBlob } from '../../lib/download'
@@ -269,6 +270,9 @@ export default function VideoPage() {
     <>
       <PageHeader title="동작 영상 피드백" back />
       <div className="page space-y-4 pb-10">
+        <Link to="/tools/pose" className="card flex items-center gap-3 font-bold">
+          <Icon name="eye" /> 몸 점을 자동으로 찾아 각도를 재려면 → 자세 분석 (제자리멀리뛰기)
+        </Link>
         <section className="rounded-2xl bg-fill px-4 py-3 text-[0.9rem] text-ink-2">
           <p className="font-bold text-ink">🔒 영상은 이 기기 메모리에만 있어요</p>
           <p>인터넷으로 보내지 않고, 이 화면을 나가면 지워져요. 남기고 싶을 때만 [저장]을 누르면 이 기기에 내려받아요. 학생 촬영은 학교 지침과 학생 동의를 따라 주세요.</p>

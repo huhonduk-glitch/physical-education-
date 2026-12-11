@@ -1,0 +1,332 @@
+import type { PoseLandmarker } from '@mediapipe/tasks-vision'
+import { useEffect, useRef, useState } from 'react'
+import Collapse from '../../../components/Collapse'
+import Icon from '../../../components/Icon'
+import PageHeader from '../../../components/PageHeader'
+import { analyzeVideo, loadLandmarker } from '../../../lib/poseDetect'
+import { buildSeries, type PoseFrame } from '../../../lib/poseSeries'
+import { findPhases, measure } from '../../../lib/sljump'
+import { useWakeLock } from '../../../lib/wakeLock'
+import { useApp } from '../../../state/AppContext'
+import { SourceCard, useToolPeople } from '../common'
+import PoseResult, { valueText } from './PoseResult'
+import { drawSkeleton } from './skeleton'
+import TargetsSheet from './TargetsSheet'
+
+interface Attempt { id: number; label: string; url: string; frames: PoseFrame[]; aspect: number; cm: string }
+type Mode = 'ready' | 'camera' | 'analyzing' | 'result'
+const MAX_REC = 10 // 초
+
+const once = (el: EventTarget, ev: string) => new Promise<void>((ok) => el.addEventListener(ev, () => ok(), { once: true }))
+
+/** MediaRecorder webm은 길이 정보가 없어(Infinity) 끝으로 한 번 보내 알아낸다 */
+async function fixDuration(v: HTMLVideoElement) {
+  if (Number.isFinite(v.duration)) return
+  const changed = once(v, 'durationchange')
+  v.currentTime = 1e9
+  await Promise.race([changed, new Promise((ok) => setTimeout(ok, 2000))])
+  v.currentTime = 0
+}
+
+/** 자동으로 찾은 순간 기준 요약 (같은 날 시도 비교 표) */
+function summary(a: Attempt) {
+  const s = buildSeries(a.frames, a.aspect)
+  if (!s) return null
+  const m = measure(s, findPhases(s))
+  return (id: string) => {
+    const x = m.find((q) => q.id === id)
+    return x ? valueText(x) : '—'
+  }
+}
+
+export default function PosePage() {
+  const { settings, updateSettings } = useApp()
+  const t = useToolPeople()
+  const [who, setWho] = useState('')
+  const [mode, setMode] = useState<Mode>('ready')
+  const [attempts, setAttempts] = useState<Attempt[]>([])
+  const [cur, setCur] = useState(0)
+  const [progress, setProgress] = useState(0)
+  const [status, setStatus] = useState('')
+  const [err, setErr] = useState('')
+  const [recSec, setRecSec] = useState<number | null>(null)
+  const [targetsOpen, setTargetsOpen] = useState(false)
+  const live = useRef<HTMLVideoElement>(null)
+  const liveCanvas = useRef<HTMLCanvasElement>(null)
+  const work = useRef<HTMLVideoElement>(null)
+  const stream = useRef<MediaStream | null>(null)
+  const rec = useRef<MediaRecorder | null>(null)
+  const lite = useRef<PoseLandmarker | null>(null)
+  const full = useRef<PoseLandmarker | null>(null)
+  const abort = useRef<AbortController | null>(null)
+  const urls = useRef<string[]>([])
+  useWakeLock(mode === 'camera' || mode === 'analyzing')
+
+  const stopCamera = () => {
+    stream.current?.getTracks().forEach((k) => k.stop())
+    stream.current = null
+  }
+  // 화면을 나가면 카메라 · 영상 · 인식기를 모두 정리 (영상과 몸 점은 저장하지 않음)
+  useEffect(
+    () => () => {
+      abort.current?.abort()
+      stopCamera()
+      urls.current.forEach((u) => URL.revokeObjectURL(u))
+      lite.current?.close()
+      full.current?.close()
+    },
+    [],
+  )
+
+  const person = t.source === 'group' ? t.people.find((p) => p.id === who) : undefined
+  const nextLabel = () => `${person ? `${person.no ? `${person.no} ` : ''}${person.name} · ` : ''}${attempts.length + 1}번째 시도`
+
+  const analyze = async (url: string) => {
+    urls.current.push(url)
+    setMode('analyzing')
+    setErr('')
+    setProgress(0)
+    const ctrl = new AbortController()
+    abort.current = ctrl
+    try {
+      const v = work.current!
+      v.src = url
+      await once(v, 'loadedmetadata')
+      await fixDuration(v)
+      if (!full.current) {
+        setStatus('인식 파일 받는 중… (처음 한 번, 약 25 MB)')
+        full.current = await loadLandmarker('full')
+      }
+      setStatus('몸 점 찾는 중…')
+      const frames = await analyzeVideo(v, full.current, setProgress, ctrl.signal)
+      const a: Attempt = { id: Date.now(), label: nextLabel(), url, frames, aspect: v.videoWidth / v.videoHeight || 1, cm: '' }
+      setAttempts((xs) => [...xs, a])
+      setCur(attempts.length)
+      setMode('result')
+    } catch (e) {
+      setMode(attempts.length ? 'result' : 'ready')
+      if (!(e instanceof DOMException && e.name === 'AbortError')) setErr(`분석하지 못했어요. (${e instanceof Error ? e.message : String(e)})`)
+    }
+  }
+
+  const startCamera = async () => {
+    setErr('')
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('unsupported')
+      stream.current = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment', frameRate: { ideal: 60 }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      })
+      setMode('camera')
+    } catch {
+      setErr('카메라를 켜지 못했어요. 브라우저의 카메라 권한을 확인하거나 [찍어 둔 영상 고르기]를 써 주세요.')
+    }
+  }
+
+  // 카메라 화면 + 가벼운 인식기(lite)로 뼈대 미리보기 (자리 잡기용, 1초에 15번)
+  useEffect(() => {
+    if (mode !== 'camera') return
+    const v = live.current!
+    v.srcObject = stream.current
+    void v.play()
+    let raf = 0
+    let lastAt = 0
+    let stamp = 0
+    if (!lite.current) void loadLandmarker('lite').then((lm) => (lite.current = lm)).catch(() => undefined)
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop)
+      const c = liveCanvas.current
+      const lm = lite.current
+      if (!c || !lm || v.readyState < 2 || now - lastAt < 66) return
+      lastAt = now
+      c.width = v.videoWidth
+      c.height = v.videoHeight
+      stamp = Math.max(stamp + 1, now)
+      const p = lm.detectForVideo(v, stamp).landmarks[0]
+      if (p) drawSkeleton(c.getContext('2d')!, p.map((q) => ({ x: q.x, y: q.y, v: q.visibility ?? 0 })), c.width, c.height, 'r')
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [mode])
+
+  const startRec = () => {
+    if (!stream.current || typeof MediaRecorder === 'undefined') return setErr('이 브라우저는 앱에서 찍기를 지원하지 않아요. 폰 카메라로 찍은 뒤 [찍어 둔 영상 고르기]를 써 주세요.')
+    const type = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((k) => MediaRecorder.isTypeSupported(k))
+    const r = new MediaRecorder(stream.current, type ? { mimeType: type } : undefined)
+    const chunks: Blob[] = []
+    r.ondataavailable = (e) => e.data.size && chunks.push(e.data)
+    r.onstop = () => {
+      setRecSec(null)
+      stopCamera()
+      void analyze(URL.createObjectURL(new Blob(chunks, { type: r.mimeType })))
+    }
+    rec.current = r
+    r.start()
+    const t0 = Date.now()
+    setRecSec(0)
+    const tick = window.setInterval(() => {
+      const s = Math.floor((Date.now() - t0) / 1000)
+      if (r.state !== 'recording') return window.clearInterval(tick)
+      setRecSec(s)
+      if (s >= MAX_REC) (window.clearInterval(tick), r.stop())
+    }, 250)
+  }
+
+  const a = attempts[cur]
+  const best = Math.max(...attempts.map((x) => Number(x.cm) || 0))
+  return (
+    <>
+      <PageHeader
+        title="자세 분석 · 제자리멀리뛰기"
+        back
+        right={
+          <button type="button" className="btn btn-ghost" onClick={() => setTargetsOpen(true)}>
+            기준 정하기
+          </button>
+        }
+      />
+      <div className="page space-y-4 pb-10">
+        {/* 분석용 (보이지 않게만 둠 — display:none이면 일부 폰이 장면을 그리지 않음) */}
+        <video ref={work} className="pointer-events-none fixed top-0 left-0 h-px w-px opacity-0" playsInline muted aria-hidden />
+
+        <section className="rounded-2xl bg-fill px-4 py-3 text-[0.9rem] text-ink-2">
+          <p className="font-bold text-ink">🔒 영상과 몸 점은 이 기기 메모리에만 있어요</p>
+          <p>인식은 이 기기 안에서 하고 인터넷으로 보내지 않아요. 이 화면을 나가면 지워져요. 학생 촬영은 학교 지침과 학생 동의를 따라 주세요.</p>
+        </section>
+
+        {err && (
+          <p className="rounded-xl bg-danger-light px-3 py-2 text-sm font-bold text-danger" role="alert">
+            {err}
+          </p>
+        )}
+
+        {mode === 'ready' && (
+          <>
+            <Collapse title="누구를 찍나요? (선택)" sub={person ? person.name : '고르지 않아도 돼요'}>
+              <div className="space-y-3">
+                <SourceCard t={t} />
+                {t.source === 'group' && (
+                  <select className="field bg-white" value={who} onChange={(e) => setWho(e.target.value)} aria-label="학생">
+                    <option value="">고르지 않음</option>
+                    {t.people.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.no} {p.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            </Collapse>
+            <section className="card space-y-3">
+              <p className="card-title">이렇게 찍어요</p>
+              <ol className="list-decimal space-y-1 pl-5 text-[0.95rem]">
+                <li>뛰는 방향의 <b>옆</b>에서, 3~4 m 떨어져서</li>
+                <li>폰을 세워 <b>고정</b>해요 (삼각대 · 벽, 손으로 들지 않게)</li>
+                <li>머리부터 발끝, 구름선과 착지 자리까지 화면에 다 들어오게</li>
+                <li>폰 카메라를 <b>60fps 일반 촬영</b>으로 (슬로모션 말고)</li>
+                <li>화면에 다른 사람이 같이 나오지 않게</li>
+              </ol>
+              <p className="hint">폰 카메라 앱에서 60fps로 찍은 영상을 고르는 것이 가장 정확해요. [앱으로 찍기]는 기기에 따라 30fps로 찍힐 수 있어요.</p>
+              <button type="button" className="btn btn-primary w-full text-lg" onClick={() => void startCamera()}>
+                <Icon name="play" /> 앱으로 찍기
+              </button>
+              <label className="btn btn-ghost w-full cursor-pointer">
+                <Icon name="upload" /> 찍어 둔 영상 고르기
+                <input type="file" accept="video/*" className="sr-only" onChange={(e) => (e.target.files?.[0] && void analyze(URL.createObjectURL(e.target.files[0])), (e.target.value = ''))} />
+              </label>
+              {attempts.length > 0 && (
+                <button type="button" className="btn btn-ghost w-full" onClick={() => setMode('result')}>
+                  지난 결과로 돌아가기
+                </button>
+              )}
+            </section>
+          </>
+        )}
+
+        {mode === 'camera' && (
+          <section className="space-y-3">
+            <div className="relative overflow-hidden rounded-2xl bg-black">
+              <video ref={live} className="block w-full" playsInline muted />
+              <canvas ref={liveCanvas} className="pointer-events-none absolute inset-0 h-full w-full" />
+              {recSec !== null && <span className="absolute top-2 left-2 rounded-full bg-danger px-2.5 py-1 text-sm font-bold text-white tabular-nums">● 녹화 {recSec}초 / {MAX_REC}초</span>}
+            </div>
+            <p className="hint">뼈대가 머리부터 발끝까지 보이면 자리가 맞아요. 녹화는 {MAX_REC}초가 되면 저절로 멈춰요.</p>
+            {recSec === null ? (
+              <div className="flex gap-2">
+                <button type="button" className="btn btn-ghost flex-1" onClick={() => (stopCamera(), setMode('ready'))}>
+                  취소
+                </button>
+                <button type="button" className="btn btn-primary flex-[2] text-lg" onClick={startRec}>
+                  녹화 시작
+                </button>
+              </div>
+            ) : (
+              <button type="button" className="btn btn-primary w-full text-lg" onClick={() => rec.current?.stop()}>
+                녹화 끝내고 분석
+              </button>
+            )}
+          </section>
+        )}
+
+        {mode === 'analyzing' && (
+          <section className="card space-y-3">
+            <p className="card-title">{status}</p>
+            <div className="h-3 overflow-hidden rounded-full bg-fill-2" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
+              <div className="h-full bg-[var(--color-brand)] transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
+            </div>
+            <button type="button" className="btn btn-ghost w-full" onClick={() => abort.current?.abort()}>
+              그만
+            </button>
+          </section>
+        )}
+
+        {mode === 'result' && a && (
+          <>
+            <p className="font-bold">{a.label}</p>
+            <PoseResult key={a.id} url={a.url} frames={a.frames} aspect={a.aspect} targets={settings.poseTargets ?? {}} label={a.label} onNext={() => setMode('ready')} />
+            <Collapse title="같은 날 시도 비교" sub={`${attempts.length}번 찍음 · 줄자 기록을 넣으면 가장 먼 시도에 ★`} defaultOpen={attempts.length > 1}>
+              <table className="w-full text-[0.95rem]">
+                <thead>
+                  <tr className="text-left text-ink-2">
+                    <th className="py-1">시도</th>
+                    <th className="py-1">체공</th>
+                    <th className="py-1">팔 뒤로</th>
+                    <th className="py-1">기록(cm)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {attempts.map((x, i) => {
+                    const f = summary(x)
+                    return (
+                      <tr key={x.id} className={`border-t border-line ${i === cur ? 'bg-fill' : ''}`}>
+                        <td className="py-1.5">
+                          <button type="button" className="text-left font-bold underline" onClick={() => setCur(i)}>
+                            {best > 0 && Number(x.cm) === best && '★ '}
+                            {x.label}
+                          </button>
+                        </td>
+                        <td className="py-1.5 tabular-nums">{f ? f('flight') : '—'}</td>
+                        <td className="py-1.5 tabular-nums">{f ? f('armBack') : '—'}</td>
+                        <td className="py-1.5">
+                          <input className="field w-20" inputMode="decimal" aria-label={`${x.label} 기록`} value={x.cm} onChange={(e) => setAttempts((xs) => xs.map((y) => (y.id === x.id ? { ...y, cm: e.target.value } : y)))} />
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+              <p className="hint mt-2">표의 값은 자동으로 찾은 순간 기준이에요. 기록은 이 화면에만 있고 저장하지 않아요.</p>
+            </Collapse>
+          </>
+        )}
+      </div>
+      {targetsOpen && (
+        <TargetsSheet
+          targets={settings.poseTargets ?? {}}
+          onClose={() => setTargetsOpen(false)}
+          onSave={(pt) => void updateSettings({ poseTargets: pt }).then(() => setTargetsOpen(false))}
+        />
+      )}
+    </>
+  )
+}

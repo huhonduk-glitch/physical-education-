@@ -16,6 +16,22 @@ export type MetricId =
 
 export interface Metric { id: MetricId; label: string; value: number | null; unit: '°' | '초' | '다리' | ''; at: keyof Phases }
 
+export const METRIC_INFO: Record<MetricId, { label: string; unit: Metric['unit'] }> = {
+  kneeLow: { label: '앉을 때 무릎 각도', unit: '°' },
+  hipLow: { label: '앉을 때 엉덩이 각도', unit: '°' },
+  ankleLow: { label: '앉을 때 발목 각도', unit: '°' },
+  trunkLow: { label: '앉을 때 몸통 기울기', unit: '°' },
+  armBack: { label: '팔 뒤로 빼기', unit: '°' },
+  kneeTo: { label: '이륙 때 무릎 펴기', unit: '°' },
+  hipTo: { label: '이륙 때 엉덩이 펴기', unit: '°' },
+  leanTo: { label: '이륙 때 몸 기울기(바닥에서)', unit: '°' },
+  armFwd: { label: '이륙 때 팔 앞으로 뻗기', unit: '°' },
+  toAngle: { label: '이륙 방향', unit: '°' },
+  flight: { label: '체공 시간', unit: '초' },
+  landReach: { label: '착지 때 발 앞으로 뻗기', unit: '다리' },
+  fallBack: { label: '착지 뒤 뒤로 무너짐', unit: '' },
+}
+
 export type PoseTargets = Partial<Record<MetricId, { min?: number; max?: number; tip?: string }>>
 
 export interface Feedback { id: MetricId | 'armSwing'; say: string; why: string; off: number }
@@ -97,24 +113,24 @@ export function measure(s: Series, p: Phases): Metric[] {
     for (let i = landing; i <= end; i++) if (s.j.hip[i].x < heelX) fallBack = 1
   }
 
-  const m = (id: MetricId, label: string, value: number | null, unit: Metric['unit'], ph: keyof Phases): Metric => ({ id, label, value, unit, at: ph })
+  const m = (id: MetricId, value: number | null, ph: keyof Phases): Metric => ({ id, ...METRIC_INFO[id], value, at: ph })
   return [
-    m('kneeLow', '앉을 때 무릎 각도', at(lowest, (i) => J(i, 'hip', 'knee', 'ankle')), '°', 'lowest'),
-    m('hipLow', '앉을 때 엉덩이 각도', at(lowest, (i) => J(i, 'shoulder', 'hip', 'knee')), '°', 'lowest'),
-    m('ankleLow', '앉을 때 발목 각도', at(lowest, (i) => J(i, 'knee', 'ankle', 'toe')), '°', 'lowest'),
-    m('trunkLow', '앉을 때 몸통 기울기', at(lowest, (i) => {
+    m('kneeLow', at(lowest, (i) => J(i, 'hip', 'knee', 'ankle')), 'lowest'),
+    m('hipLow', at(lowest, (i) => J(i, 'shoulder', 'hip', 'knee')), 'lowest'),
+    m('ankleLow', at(lowest, (i) => J(i, 'knee', 'ankle', 'toe')), 'lowest'),
+    m('trunkLow', at(lowest, (i) => {
       const t = tilt(s.j.hip[i], s.j.shoulder[i])
       return t === null ? null : Math.round((90 - t) * 10) / 10
-    }), '°', 'lowest'),
-    m('armBack', '팔 뒤로 빼기', armBack, '°', 'lowest'),
-    m('kneeTo', '이륙 때 무릎 펴기', at(takeoff, (i) => J(i, 'hip', 'knee', 'ankle')), '°', 'takeoff'),
-    m('hipTo', '이륙 때 엉덩이 펴기', at(takeoff, (i) => J(i, 'shoulder', 'hip', 'knee')), '°', 'takeoff'),
-    m('leanTo', '이륙 때 몸 기울기(바닥에서)', at(takeoff, (i) => tilt(s.j.ankle[i], s.j.shoulder[i])), '°', 'takeoff'),
-    m('armFwd', '이륙 때 팔 앞으로 뻗기', armTo === null ? null : armTo === 180 ? 180 : -armTo, '°', 'takeoff'),
-    m('toAngle', '이륙 방향', at(takeoff, (i) => segmentAngle(s.j.hip[i], s.j.hip[Math.min(n - 1, i + k)])), '°', 'takeoff'),
-    m('flight', '체공 시간', takeoff !== null && landing !== null ? r2(s.t[landing] - s.t[takeoff]) : null, '초', 'landing'),
-    m('landReach', '착지 때 발 앞으로 뻗기', at(landing, (i) => r2((s.j.toe[i].x - s.j.hip[i].x) / s.leg)), '다리', 'landing'),
-    m('fallBack', '착지 뒤 뒤로 무너짐', fallBack, '', 'landing'),
+    }), 'lowest'),
+    m('armBack', armBack, 'lowest'),
+    m('kneeTo', at(takeoff, (i) => J(i, 'hip', 'knee', 'ankle')), 'takeoff'),
+    m('hipTo', at(takeoff, (i) => J(i, 'shoulder', 'hip', 'knee')), 'takeoff'),
+    m('leanTo', at(takeoff, (i) => tilt(s.j.ankle[i], s.j.shoulder[i])), 'takeoff'),
+    m('armFwd', armTo === null ? null : armTo === 180 ? 180 : -armTo, 'takeoff'),
+    m('toAngle', at(takeoff, (i) => segmentAngle(s.j.hip[i], s.j.hip[Math.min(n - 1, i + k)])), 'takeoff'),
+    m('flight', takeoff !== null && landing !== null ? r2(s.t[landing] - s.t[takeoff]) : null, 'landing'),
+    m('landReach', at(landing, (i) => r2((s.j.toe[i].x - s.j.hip[i].x) / s.leg)), 'landing'),
+    m('fallBack', fallBack, 'landing'),
   ]
 }
 
