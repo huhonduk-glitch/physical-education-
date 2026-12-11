@@ -117,6 +117,7 @@ export const NAV: NavSection[] = [
           { to: '/tools/teams', label: '팀 나누기', icon: 'team', desc: '남녀 · 실력 고르게', feature: 'tools' },
           { to: '/referee', label: 'AI 보조심판', icon: 'flag', desc: '판정 · 점수 · 팀 파울', feature: 'sports' },
           { to: '/tools/video', label: '동작 영상', icon: 'eye', desc: '지연 재생 · 슬로모션', feature: 'tools' },
+          { to: '/tools/pose', label: '자세 분석', icon: 'eye', desc: '제자리멀리뛰기 · 자동 뼈대', feature: 'tools' },
           { to: '/tools/apps', label: '대진표 · 팀 편성', icon: 'share', desc: 'SPORTS BRACKET · 전술 보드', feature: 'apps' },
         ],
       },

@@ -38,6 +38,7 @@ const RubricPage = lazy(() => import('./pages/RubricPage'))
 const AssessFromPlanPage = lazy(() => import('./pages/AssessFromPlanPage'))
 const TeamAppsPage = lazy(() => import('./pages/tools/TeamAppsPage'))
 const VideoPage = lazy(() => import('./pages/tools/VideoPage'))
+const PosePage = lazy(() => import('./pages/tools/pose/PosePage'))
 const SportsPage = lazy(() => import('./pages/sports/SportsPage'))
 const ChangelogPage = lazy(() => import('./pages/ChangelogPage'))
 const SportGuidePage = lazy(() => import('./pages/sports/SportGuidePage'))
@@ -207,6 +208,7 @@ export default function App() {
           <Route path="/tools/teams" element={<TeamsPage />} />
           <Route path="/tools/apps" element={<TeamAppsPage />} />
           <Route path="/tools/video" element={<VideoPage />} />
+          <Route path="/tools/pose" element={<PosePage />} />
           <Route path="/sports" element={<SportsPage />} />
           <Route path="/more/changelog" element={<ChangelogPage />} />
           <Route path="/sports/:sport" element={<SportGuidePage />} />
