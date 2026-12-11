@@ -13,3 +13,6 @@ coverage/
 # Cloudflare Worker 로컬 실행 파일
 .wrangler/
 .playwright-mcp/
+
+# 자세 분석 인식 파일 (빌드 때 scripts/fetch-pose-models.mjs가 받음)
+public/pose/
