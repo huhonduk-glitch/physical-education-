@@ -128,6 +128,9 @@ export function buildSeries(frames: PoseFrame[], aspect: number): Series | null 
     JOINTS.map((j) => [j, frames.map((f, i) => (keep[i] ? pick(f, j) : null))]),
   ) as Record<Joint, (Pt | null)[]>
 
+  // 한 관절이라도 거의 안 보이면(발이 화면 밖 등) 채운 값으로 지어낸 각도가 나오므로 계산하지 않는다
+  if (JOINTS.some((name) => raw[name].filter(Boolean).length < 10)) return null
+
   const hipX = raw.hip.flatMap((p) => (p ? [p.x] : []))
   const n5 = Math.max(1, Math.floor(hipX.length / 5))
   const mean = (a: number[]) => a.reduce((p, q) => p + q, 0) / a.length

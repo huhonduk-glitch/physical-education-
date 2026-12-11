@@ -60,6 +60,13 @@ describe('buildSeries', () => {
     const f = walk(9, 0.2, 0.3).concat([{ t: 1, pts: null }])
     expect(buildSeries(f, 1)).toBeNull()
   })
+  it('발목 · 발이 한 번도 안 보이면(화면 밖) null — 지어낸 각도를 보여 주지 않게', () => {
+    const f = walk(20, 0.2, 0.5).map((fr) => {
+      const pts = fr.pts!.map((p, i) => ([LM.lAnkle, LM.rAnkle, LM.lHeel, LM.rHeel, LM.lToe, LM.rToe] as number[]).includes(i) ? { ...p, v: 0.1 } : p)
+      return { t: fr.t, pts }
+    })
+    expect(buildSeries(f, 1)).toBeNull()
+  })
   it('보임 정도가 큰 쪽을 고른다', () => {
     const f = Array.from({ length: 20 }, (_, i) => ({ t: i / 30, pts: person(0.3, 0.9, 0.3) }))
     expect(buildSeries(f, 1)?.side).toBe('r')

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { act, cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import PoseResult from '../src/pages/tools/pose/PoseResult'
 import { synthJump } from './fixtures/sljumpSynth'
 
@@ -18,5 +18,29 @@ describe('PoseResult', () => {
     const frames = Array.from({ length: 30 }, (_, i) => ({ t: i / 30, pts: null }))
     render(<PoseResult url="blob:x" frames={frames} aspect={1} targets={{}} label="1번 시도" onNext={() => {}} />)
     expect(screen.getByText(/사람을 찾지 못했어요/)).toBeTruthy()
+  })
+})
+
+describe('PoseResult 직접 고르기 · 재생', () => {
+  it('착지를 못 찾으면 안내하고, 칩을 눌러 지금 장면을 착지로 정할 수 있다', () => {
+    const { frames } = synthJump({ cutBeforeLanding: true })
+    render(<PoseResult url="blob:x" frames={frames} aspect={1} targets={{}} label="1번 시도" onNext={() => {}} />)
+    expect(screen.getByText(/착지 순간을 직접 골라 주세요/)).toBeTruthy()
+    const chip = screen.getByRole('button', { name: /착지/ }) as HTMLButtonElement
+    expect(chip.disabled).toBe(false)
+  })
+  it('재생 중에 화면이 다시 그려져도 뼈대 그리기가 이어진다', () => {
+    const queue = new Map<number, FrameRequestCallback>()
+    let id = 0
+    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => (queue.set(++id, cb), id))
+    const caf = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((k) => void queue.delete(k))
+    const { frames } = synthJump()
+    const { container } = render(<PoseResult url="blob:x" frames={frames} aspect={1} targets={{}} label="1번 시도" onNext={() => {}} />)
+    const v = container.querySelector('video')!
+    Object.defineProperty(v, 'paused', { configurable: true, get: () => false })
+    act(() => void v.dispatchEvent(new Event('play')))
+    expect(queue.size).toBe(1)
+    raf.mockRestore()
+    caf.mockRestore()
   })
 })

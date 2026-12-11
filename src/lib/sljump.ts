@@ -128,7 +128,7 @@ export function measure(s: Series, p: Phases): Metric[] {
     m('leanTo', at(takeoff, (i) => tilt(s.j.ankle[i], s.j.shoulder[i])), 'takeoff'),
     m('armFwd', armTo === null ? null : armTo === 180 ? 180 : -armTo, 'takeoff'),
     m('toAngle', at(takeoff, (i) => segmentAngle(s.j.hip[i], s.j.hip[Math.min(n - 1, i + k)])), 'takeoff'),
-    m('flight', takeoff !== null && landing !== null ? r2(s.t[landing] - s.t[takeoff]) : null, 'landing'),
+    m('flight', takeoff !== null && landing !== null && landing > takeoff ? r2(s.t[landing] - s.t[takeoff]) : null, 'landing'),
     m('landReach', at(landing, (i) => r2((s.j.toe[i].x - s.j.hip[i].x) / s.leg)), 'landing'),
     m('fallBack', fallBack, 'landing'),
   ]

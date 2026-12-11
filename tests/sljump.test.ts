@@ -69,6 +69,15 @@ describe('measure', () => {
   })
 })
 
+describe('measure (직접 고친 순간)', () => {
+  it('착지를 이륙보다 앞에 두면 체공 시간 · 착지 값이 없다', () => {
+    const s = series()
+    const p = findPhases(s)
+    const m = measure(s, { ...p, landing: p.takeoff! - 5 })
+    expect(val(m, 'flight')).toBeNull()
+  })
+})
+
 describe('armTrunk (몸통 아래 방향 기준, 뒤로 = +)', () => {
   const at = (wrist: { x: number; y: number }): Series => {
     const p = (x: number, y: number) => [{ x, y }]

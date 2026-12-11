@@ -29,6 +29,13 @@ export default function PoseResult({ url, frames, aspect, targets, label, onNext
   const video = useRef<HTMLVideoElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
 
+  const nearest = (t: number) => {
+    let k = 0
+    for (let i = 1; i < frames.length; i++) if (Math.abs(frames[i].t - t) < Math.abs(frames[k].t - t)) k = i
+    return k
+  }
+  const curFrame = () => (video.current ? nearest(video.current.currentTime) : fi)
+
   // 지금 영상 시각에 가장 가까운 장면의 뼈대를 그린다
   const paint = () => {
     const v = video.current
@@ -37,9 +44,7 @@ export default function PoseResult({ url, frames, aspect, targets, label, onNext
     if (!v || !c || !ctx || !series || !v.videoWidth) return
     c.width = v.videoWidth
     c.height = v.videoHeight
-    let k = 0
-    for (let i = 1; i < frames.length; i++) if (Math.abs(frames[i].t - v.currentTime) < Math.abs(frames[k].t - v.currentTime)) k = i
-    const pts = frames[k].pts
+    const pts = frames[nearest(v.currentTime)].pts
     if (pts) drawSkeleton(ctx, pts, c.width, c.height, series.side)
   }
   useEffect(() => {
@@ -53,6 +58,7 @@ export default function PoseResult({ url, frames, aspect, targets, label, onNext
     v.addEventListener('pause', onPause)
     v.addEventListener('seeked', paint)
     v.addEventListener('loadeddata', paint)
+    if (!v.paused) loop() // 재생 중 다시 그려져도(setPlaying 등) 그리기를 이어 간다
     return () => {
       cancelAnimationFrame(raf)
       v.removeEventListener('play', onPlay)
@@ -74,12 +80,24 @@ export default function PoseResult({ url, frames, aspect, targets, label, onNext
       v.currentTime = frames[k].t
     }
   }
+  // 못 찾은 순간은 지금 보고 있는 장면으로 정한다
+  const pickChip = (k: keyof Phases) => {
+    if (!phases) return
+    if (phases[k] === null) {
+      const at = curFrame()
+      setMoved((m) => ({ ...m, [k]: at }))
+      setSel(k)
+      return goFrame(at)
+    }
+    setSel(sel === k ? null : k)
+    goFrame(phases[k] as number)
+  }
   const step = (d: number) => {
     if (sel && phases?.[sel] !== null && phases) {
       const k = Math.max(0, Math.min(frames.length - 1, (phases[sel] as number) + d))
       setMoved((m) => ({ ...m, [sel]: k }))
       goFrame(k)
-    } else goFrame(fi + d)
+    } else goFrame(curFrame() + d)
   }
 
   const saveFrame = () => {
@@ -90,9 +108,10 @@ export default function PoseResult({ url, frames, aspect, targets, label, onNext
     c.height = v.videoHeight
     const ctx = c.getContext('2d')!
     ctx.drawImage(v, 0, 0)
-    const pts = frames[fi]?.pts
+    const k = curFrame()
+    const pts = frames[k]?.pts
     if (pts) drawSkeleton(ctx, pts, c.width, c.height, series.side)
-    c.toBlob((b) => b && saveBlob(`자세분석_${label.replace(/[\\/:*?"<>|\s]+/g, '_')}_${fi}.png`, b), 'image/png')
+    c.toBlob((b) => b && saveBlob(`자세분석_${label.replace(/[\\/:*?"<>|\s]+/g, '_')}_${k}.png`, b), 'image/png')
   }
 
   if (!series || !phases) {
@@ -108,6 +127,7 @@ export default function PoseResult({ url, frames, aspect, targets, label, onNext
   }
 
   const flight = metrics.find((m) => m.id === 'flight')
+  const missing = CHIPS.filter(([k]) => phases[k] === null && (k === 'takeoff' || k === 'landing')).map(([, name]) => name)
   const top = feedback[0]
   return (
     <div className="space-y-4">
@@ -118,7 +138,7 @@ export default function PoseResult({ url, frames, aspect, targets, label, onNext
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="순간">
           {CHIPS.map(([k, name]) => (
-            <button key={k} type="button" className="chip disabled:opacity-40" aria-pressed={sel === k} disabled={phases[k] === null} onClick={() => (setSel(sel === k ? null : k), phases[k] !== null && goFrame(phases[k] as number))}>
+            <button key={k} type="button" className={`chip ${phases[k] === null ? 'border-dashed text-ink-3' : ''}`} aria-pressed={sel === k} onClick={() => pickChip(k)}>
               {name}
               {moved[k] !== undefined && ' ✎'}
             </button>
@@ -142,6 +162,11 @@ export default function PoseResult({ url, frames, aspect, targets, label, onNext
             ))}
           </div>
         </div>
+        {missing.length > 0 && (
+          <p className="rounded-xl bg-fill px-3 py-2 text-[0.92rem] font-bold">
+            {missing.join(' · ')} 순간을 직접 골라 주세요: ◀ ▶나 재생으로 그 장면에 간 뒤 칩을 누르세요.
+          </p>
+        )}
         <p className="hint">
           {sel ? `‘${CHIPS.find((c) => c[0] === sel)![1]}’을 고른 채 ◀ ▶를 누르면 그 순간을 옮겨 다시 계산해요.` : '칩을 누르면 그 순간으로 가요. 자동으로 찾은 순간이 틀리면 칩을 고르고 ◀ ▶로 옮겨요.'}
         </p>
