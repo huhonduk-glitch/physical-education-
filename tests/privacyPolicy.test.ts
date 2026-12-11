@@ -32,6 +32,10 @@ describe('개인정보 처리방침', () => {
     expect(block.trim()).toBe(policyHtml(md))
   })
 
+  it('채우지 않은 칸({{…}})이 없다 — 에듀집 보완요청 대상', () => {
+    expect(md).not.toContain('{{')
+    expect(page).not.toContain('{{')
+  })
   it('구글 OAuth 확인이 보는 문장이 남아 있다', () => {
     for (const s of ['drive.appdata', 'pelog-sync.json', 'Limited Use', 'English summary', 'api-services-user-data-policy']) expect(page).toContain(s)
   })

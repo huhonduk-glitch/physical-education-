@@ -49,7 +49,7 @@ export default function SpacePage() {
       <PageHeader title="학교 공유 공간" sub="같은 학교 체육 선생님끼리 교구 장부 · 체육관 예약" back />
       <div className="page space-y-4 pb-10">
         <section className="rounded-2xl bg-caution-light px-4 py-3 text-sm font-bold text-ink-2">
-          ⚠️ 공유 공간은 인터넷(선생님 Cloudflare 계정)에 저장돼요. 교구 이름 · 수량 · 선생님 이름 · 날짜 · 교시 · 장소만 올리고, <b>학생 이름 · 정보는 적지 마세요.</b> 공유 코드와 비밀번호를 아는 선생님만 볼 수 있어요.
+          ⚠️ 공유 공간은 인터넷(PE LOG 제작자가 운영하는 서버)에 저장돼요. 교구 이름 · 수량 · 선생님 이름 · 날짜 · 교시 · 장소만 올리고, <b>학생 이름 · 정보는 적지 마세요.</b> 공유 코드와 비밀번호를 아는 선생님만 볼 수 있어요.
         </section>
 
         {conn ? (
