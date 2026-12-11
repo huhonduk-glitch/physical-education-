@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PE LOG 개인정보 처리방침</title>
-<meta name="description" content="PE LOG(체육수업 종합 플랫폼) 개인정보 처리방침. 서버가 없고 학생 정보는 선생님 기기 안에만 저장돼요. 선택 기능(구글 동기화 · AI · 날씨 등)이 보내는 것을 모두 적었어요.">
+<meta name="description" content="PE LOG(체육수업 종합 플랫폼) 개인정보 처리방침 제1조~제12조. 제작자는 학생 정보를 받지 않고, 학생 정보는 선생님 기기 안에만 저장됩니다. 선택 기능(구글 동기화 · AI · 날씨 등)이 보내는 것을 모두 적었습니다.">
 <meta name="theme-color" content="#021536">
 <link rel="icon" href="../icons/favicon-64.png">
 <style>
@@ -31,11 +31,10 @@
     overflow-wrap: anywhere;
   }
   a { color: var(--brand); }
-  header { background: var(--navy); color: #fff; padding: 36px 16px 28px; }
-  header .in, main, footer .in { max-width: 820px; margin: 0 auto; }
-  header h1 { margin: 0 0 6px; font-size: 1.7rem; line-height: 1.3; }
-  header p { margin: 0; color: #c9d6ea; font-size: .95rem; }
-  main { padding: 20px 16px 8px; }
+  main > h1 { margin: 12px 0 10px; font-size: 1.7rem; line-height: 1.3; color: var(--navy); }
+  main > p { color: var(--ink2); }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 8px; }
+  footer .in { max-width: 820px; margin: 0 auto; }
   section { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 20px 20px 8px; margin-bottom: 16px; }
   h2 { font-size: 1.2rem; margin: 0 0 10px; }
   h3 { font-size: 1.02rem; margin: 16px 0 4px; }
@@ -50,100 +49,120 @@
   .item p { margin: 2px 0; }
   .item .when { color: var(--ink2); font-size: .92rem; font-weight: 600; }
   .item .when::before { content: '언제 · '; }
+  ol { padding-left: 1.4em; margin: 6px 0 14px; }
+  .tbl { overflow-x: auto; margin: 6px 0 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; line-height: 1.55; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--fill); white-space: nowrap; }
   code { background: var(--fill); padding: 1px 6px; border-radius: 6px; font-size: .9em; }
   footer { padding: 8px 16px 40px; color: var(--ink3); font-size: .9rem; }
-  @media print { header { background: none; color: #000; } header p { color: #333; } section { border: 0; padding: 0; } }
+  @media print { section { border: 0; padding: 0; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="in">
-    <h1>PE LOG 개인정보 처리방침</h1>
-    <p>체육수업 종합 플랫폼 · 시행일 2026년 11월 13일</p>
-  </div>
-</header>
-
 <main>
-  <section>
-    <h2>1. 한눈에 보기</h2>
-    <ul>
-      <li class="lead">PE LOG는 학생 정보를 서버로 보내지 않아요. 제작자는 학생 정보를 받지도, 모으지도, 보관하지도 않아요.</li>
-      <li>제작자가 운영하는 저장 공간은 선생님이 고를 때만 쓰는 <b>학교 공유 공간</b>(교구 대여 · 체육관 예약, 학생 정보 없음) 하나뿐이에요.</li>
-      <li>학생 명렬과 모든 기록은 <b>선생님 기기(브라우저) 안</b>에만 저장돼요.</li>
-      <li>아래 <b>선택 기능</b>을 선생님이 켜거나 버튼을 누를 때만, 정해진 내용이 그 기능의 상대(구글 · 선생님이 고른 AI · 공공 데이터 등)로 가요. 무엇이 가는지 모두 적었어요.</li>
-      <li>광고 · 분석 · 추적 도구를 쓰지 않아요.</li>
-    </ul>
-  </section>
-
-  <section>
-    <h2>2. 기기 안에 저장하는 것</h2>
-    <p>선생님이 넣은 학생 명렬(학년 · 반 · 번호 · 이름 · 성별 · 학번), 누가기록 · 출결 · 견학 · PAPS · 수행평가 · 세특 글 · 수업 일지 · 진도표 등과 앱 설정은 이 기기 브라우저의 저장 공간(IndexedDB · localStorage)에만 있어요. 생년월일은 명렬 파일에 있어도 저장하지 않아요.</p>
-    <p>브라우저 자료를 지우거나 앱을 지우면 함께 사라지므로, 선생님이 [설정 → 백업 · 학년도]에서 백업 파일을 받아 보관해요. 백업 파일은 선생님 기기에 내려받아지며 어디로도 보내지 않아요.</p>
-  </section>
-
-  <section>
-    <h2>3. 선택 기능이 밖으로 보내는 것</h2>
-    <div class="items">
-      <div class="item"><h3>구글 동기화</h3><p class="when">선생님이 연결하고 올리기 · 내려받기 할 때</p><p>선생님 본인 구글 드라이브의 앱 전용 칸 — <b>비밀번호로 잠근 사본 하나</b>(아래 4절)</p></div>
-      <div class="item"><h3>세특 AI 초안 · 다듬기</h3><p class="when">[AI 초안] · [AI로 다듬기]를 누를 때</p><p>선생님이 고른 AI(OpenRouter 또는 Anthropic Claude. '키 없이'를 고르면 앱은 보내지 않고 요청문만 복사해요) — 과목, 근거 기록 또는 초안, 분량 지시. <b>학생 이름은 보내지 않아요</b>(글 속 이름도 '학생'으로 가림). 수준 숫자 · 점수도 보내지 않아요</p></div>
-      <div class="item"><h3>AI 보조심판</h3><p class="when">[AI에게 묻기]를 누를 때</p><p>같은 AI — 상황 글(학생 이름은 '학생'으로 가림), 그 종목 규칙 요약, 우리 반 규칙</p></div>
-      <div class="item"><h3>견적서 AI 읽기</h3><p class="when">[AI로 읽기]를 누를 때</p><p>같은 AI — 선생님이 잘라 낸 견적서 그림과 정해진 요청문. 학생 정보 없음</p></div>
-      <div class="item"><h3>나이스 · 컴시간 시간표, 학사일정</h3><p class="when">불러오기 버튼을 누를 때</p><p>나이스 교육정보 개방 포털 · 컴시간알리미 — 학교 이름 · 학교 코드 · 날짜 · 주 번호(나이스는 선생님이 넣은 인증키도). 컴시간과, 인증키를 넣지 않은 나이스는 제작자의 중계 서버를 거쳐요. 학생 정보 없음</p></div>
-      <div class="item"><h3>날씨 · 미세먼지</h3><p class="when">홈 날씨 칸을 켰을 때</p><p>기상청 · 에어코리아(중계 서버를 거침) — 지역 격자 번호 · 날짜 · 시각 · 시도 이름. 위도 · 경도는 저장하거나 보내지 않아요</p></div>
-      <div class="item"><h3>학교 공유 공간</h3><p class="when">선생님이 공유 공간에 연결했을 때</p><p>제작자의 중계 서버 저장소 — 교구 이름 · 수량 · 선생님 이름 · 날짜 · 교시 · 장소 · 짧은 메모. <b>학생 정보는 받지 않아요</b>(서버가 막음). 공유 코드와 비밀번호를 아는 사람만 봐요</p></div>
-    </div>
-    <p class="muted">AI 키 · 동기화 비밀번호 · 공유 공간 비밀번호는 이 기기 설정에만 두고 백업 파일에서도 빠져요. AI로 보낸 내용은 그 AI 회사의 정책을 따르며, 무료 AI는 받은 내용을 학습에 쓸 수 있어요. 중계 서버는 정해진 주소만 전달하고 내용을 저장하지 않아요(같은 요청 10분 동안 임시 보관).</p>
-  </section>
-
-  <section>
-    <h2>4. 구글 동기화와 구글 사용자 데이터</h2>
-    <h3>쓰는 권한</h3>
-    <p><code>https://www.googleapis.com/auth/drive.appdata</code> 하나만 써요. 구글 드라이브 안에서 <b>PE LOG 전용 숨은 칸(appDataFolder)</b>만 열 수 있는 권한이라, 선생님 드라이브의 다른 파일(사진 · 문서 등)은 보지도 바꾸지도 못해요.</p>
-    <h3>읽고 쓰는 것</h3>
-    <ul>
-      <li>앱 전용 칸의 파일 <code>pelog-sync.json</code> 하나를 만들고, 읽고, 바꾸고, (선생님이 고르면) 지워요.</li>
-      <li>이 파일은 선생님 기기에서 <b>선생님이 정한 비밀번호로 잠근 뒤</b>(PBKDF2-SHA256 60만 번 → AES-GCM 256) 올라가요. 구글도 제작자도 내용을 볼 수 없어요. 비밀번호는 그 기기에만 있어요.</li>
-      <li>어느 계정에 연결했는지 화면에 보여 주려고 구글 계정 메일 주소를 읽을 수 있어요. 그 기기 설정에만 두고 어디로도 보내지 않아요.</li>
-    </ul>
-    <h3>쓰는 목적과 지키는 것</h3>
-    <ul>
-      <li>선생님이 자기 기기들(휴대폰 · 교무실 PC 등) 사이에서 자기 자료를 백업하고 옮기는 데에만 써요.</li>
-      <li>서버를 거치지 않고 선생님 브라우저와 구글 사이에서만 오가요. 제작자에게 전송 · 저장되지 않아요.</li>
-      <li>구글 사용자 데이터를 판매 · 공유하거나, 광고에 쓰거나, AI 학습에 쓰지 않아요.</li>
-      <li>구글 로그인 토큰(약 1시간)은 그 브라우저 탭에만 두고, 기기에 오래 남기지 않아요.</li>
-    </ul>
-    <h3>지우기 · 연결 해제</h3>
-    <ul>
-      <li>앱: [설정 → 백업 · 학년도 → 구글 동기화 → 구글 연결 끊기]에서 <b>구글 사본도 지우기</b>를 고르면 드라이브의 사본을 지워요.</li>
-      <li>구글 드라이브: 설정 → 앱 관리 → PE LOG → <b>숨겨진 앱 데이터 삭제</b></li>
-      <li>권한 거두기: <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>에서 PE LOG 연결 삭제</li>
-    </ul>
-    <p class="muted">PE LOG가 구글 API로 받은 정보를 쓰고 옮기는 방식은 제한적 사용(Limited Use) 요건을 포함한 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API 서비스 사용자 데이터 정책</a>을 따릅니다.</p>
-  </section>
-
-  <section>
-    <h2>5. 학생 정보와 선생님의 책임</h2>
-    <p>PE LOG는 선생님이 수업 기록을 정리하는 도구예요. 학생 정보를 앱에 넣고, 백업 파일을 보관하고, 선택 기능(구글 동기화 · AI 등)을 쓰는 것은 소속 학교 · 교육청의 개인정보 보호 지침에 따라 선생님이 정해요. 공용 PC에서는 쓰지 말고, 앱 잠금 PIN을 꼭 쓰세요(PIN은 화면 잠금이며 자료 암호화는 아니에요).</p>
-  </section>
-
-  <section>
-    <h2>6. 앱 파일과 문의</h2>
-    <p>앱 파일은 GitHub Pages(<code>huhonduk-glitch.github.io</code>)에서 받아요. GitHub는 웹사이트 운영을 위해 일반적인 접속 기록을 남길 수 있으며, 이는 <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub 개인정보 처리방침</a>을 따릅니다. PE LOG 자체는 쿠키 · 분석 도구를 쓰지 않아요.</p>
-    <p>문의 · 오류 제보: <a href="https://github.com/huhonduk-glitch/physical-education-/issues">GitHub 저장소 Issues</a>. 이 방침이 바뀌면 이 페이지의 시행일을 고치고 앱 '업데이트 소식'에 알려요.</p>
-  </section>
-
-  <section lang="en">
-    <h2>English summary (Google user data)</h2>
-    <ul>
-      <li>PE LOG is a free web app for PE teachers with no backend for user records. All records stay in the teacher's own browser. The developer does not collect, receive, or store student data. (The only developer-run storage is an optional "school shared space" for equipment loans and gym booking, which contains no student data and no Google user data.)</li>
-      <li><b>Google Drive sync (optional)</b> uses only the <code>drive.appdata</code> scope. PE LOG creates, reads, updates, and (on request) deletes a single file, <code>pelog-sync.json</code>, in the app's hidden appDataFolder. It cannot see any other Drive files.</li>
-      <li>The file is encrypted on the teacher's device with a password only the teacher knows (PBKDF2-SHA256, 600,000 iterations → AES-GCM 256) before upload. Neither Google nor the developer can read it. PE LOG may read the account's email address only to show which account is connected; it stays on the device.</li>
-      <li>The data is used only to back up and move the teacher's own records between the teacher's own devices. It goes directly between the browser and Google; it is never sent to the developer, sold, shared, used for advertising, or used to train AI models.</li>
-      <li>Delete: in the app (Disconnect → also delete the Google copy), or Google Drive → Settings → Manage apps → PE LOG → Delete hidden app data. Revoke access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
-      <li>PE LOG's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</li>
-      <li>Contact: <a href="https://github.com/huhonduk-glitch/physical-education-/issues">GitHub Issues</a>.</li>
-    </ul>
-  </section>
+<!-- privacy:start -->
+<h1>PE LOG 개인정보 처리방침</h1>
+<p>PE LOG(체육수업 종합 플랫폼, 영문 PE LOG)를 만든 제작자(이하 &quot;제작자&quot;)는 「개인정보 보호법」에 따라 이용자의 개인정보를 보호하고 관련 고충을 빠르게 처리하려고 이 처리방침을 둡니다. 이 방침은 앱(huhonduk-glitch.github.io/physical-education-/)과 웹 사용 설명서에 똑같이 적용됩니다.</p>
+<section>
+<h2>한눈에 보기</h2>
+<ul><li>PE LOG에는 회원 가입 · 로그인이 없습니다. 제작자는 학생 정보를 받지도, 모으지도, 보관하지도 않습니다.</li><li>학생 명렬과 모든 수업 기록은 <b>선생님 기기의 브라우저 저장 공간에만</b> 저장됩니다.</li><li>제작자가 실제로 받아 보관하는 개인정보는 선생님이 고를 때만 쓰는 <b>학교 공유 공간</b>(교구 대여 장부 · 체육관 예약)의 선생님 이름과 기록뿐입니다. 학생 정보는 받지 않습니다.</li><li>구글 동기화 · AI · 나이스 · 컴시간 · 날씨 같은 선택 기능은 선생님이 켜거나 버튼을 누를 때만 정해진 내용이 그 기능의 상대 회사로 갑니다(제6조 표). AI로 보낼 때 학생 이름은 '학생'으로 가립니다.</li><li>광고 · 분석 · 추적 도구와 쿠키를 쓰지 않습니다.</li></ul>
+</section>
+<section>
+<h2>제1조(개인정보의 처리 목적)</h2>
+<p>① 제작자는 다음 목적에만 개인정보를 처리합니다. 목적이 바뀌면 미리 알리고, 필요하면 다시 동의를 받습니다.</p>
+<ol><li>학교 공유 공간 운영: 같은 학교 체육 선생님끼리 교구 대여 장부와 체육관 · 운동장 예약을 함께 보게 합니다.</li><li>문의 · 요청 처리: 개인정보 열람 · 정정 · 삭제 요청, 오류 제보, 불만에 답합니다.</li></ol>
+<p>② 제2조 ②항의 정보(학생 명렬 · 수업 기록 등)는 선생님이 체육 수업 기록(출결 · 누가기록 · 학생건강체력평가(PAPS) · 수행평가 · 과목별 세부능력 및 특기사항 초안 등)을 정리하려고 <b>선생님 기기 안에서만</b> 처리합니다. 제작자는 이 정보를 받거나 처리하지 않습니다. 학생 정보를 앱에 넣는 근거와 범위는 소속 학교 · 교육청의 개인정보 보호 지침을 따릅니다.</p>
+</section>
+<section>
+<h2>제2조(처리하는 개인정보의 항목과 수집 방법)</h2>
+<p>① <b>제작자가 받는 정보</b> — 아래 표가 전부입니다.</p>
+<div class="tbl"><table><thead><tr><th>구분</th><th>항목</th><th>수집 방법</th><th>필수 여부</th></tr></thead><tbody><tr><td>학교 공유 공간 · 공간</td><td>공간 이름(예: 학교 이름), 공유 코드, 공간 비밀번호를 되돌릴 수 없게 바꾼 값(해시, 원래 비밀번호는 저장하지 않음), 만든 시각</td><td>선생님이 [학교 공유 공간 → 새로 만들기]를 누를 때</td><td>선택</td></tr><tr><td>학교 공유 공간 · 기록</td><td>교구 이름 · 수량 · 보관 장소, 빌린 선생님 이름 · 빌린 날 · 반납 예정일 · 반납한 날 · 용도 메모(60자까지), 예약한 장소 · 날짜 · 교시 · 선생님 이름, 마지막으로 고친 시각과 고친 선생님 이름(30자까지)</td><td>선생님이 교구 대여 장부 · 체육관 예약에 기록을 저장할 때</td><td>선택</td></tr><tr><td>문의</td><td>보낸 분의 메일 주소, 적은 경우 이름, 문의 내용</td><td>이용자가 제10조 연락처로 메일을 보낼 때</td><td>선택</td></tr></tbody></table></div>
+<ul><li>학교 공유 공간에는 학생 칸이 없고, 서버는 학생 정보 칸(학생 id · 학생 목록 · 점수)이 든 자료를 거부합니다. 메모 칸에도 학생 이름을 적지 말라고 화면에 안내합니다.</li><li>인터넷 요청의 성질상 제작자의 서버(학교 공유 공간 · 중계 서버, Cloudflare)에는 접속한 기기의 IP 주소가 함께 전달됩니다. 서버 코드는 IP 주소와 요청 내용을 따로 저장하거나 기록하지 않습니다.</li><li>중계 서버(제6조)로 가는 학교 이름 · 학교 코드 · 날짜 · 주 번호 · 날씨 격자 번호 · 시도 이름은 개인을 알아볼 수 없는 정보이며 저장하지 않습니다.</li></ul>
+<p>② <b>이용자 기기에만 남는 정보</b> — 제작자에게 오지 않습니다.</p>
+<ul><li>학생 명렬: 학년도 · 학년 · 반 · 번호 · 이름 · 성별 · 학번 · 과정명 · 계열명 · 학과명 · 반코드 · 재학 상태. 생년월일은 명렬 파일에 있어도 읽지 않고 저장하지 않습니다.</li><li>수업 기록: 칭찬 · 지도 · 관찰 메모, 체육부장 · 수업 역할, 출결, 견학(사유 포함), PAPS 측정 기록(신장 · 체중 · 체력 측정값), 수행평가 점수 · 글, 세특 초안 · 확정 글, 설문 · 자기평가 결과, 수업 일지 · 진도표, 팀 · 리그전.</li><li>앱 설정: 학교 정보 · 시간표, 선생님 이름(컴시간 · 공유 공간에서 쓰는 이름), 앱 잠금 PIN을 되돌릴 수 없게 바꾼 값, AI 연결 키, 구글 동기화 비밀번호 · 연결한 구글 계정 메일, 학교 공유 공간 연결 정보(비밀번호 포함), 날씨 위치(기상청 격자 번호).</li><li>앱이 만든 자동 백업(업데이트 · 구글에서 내려받기 · 새 학년도 시작 전에 만든 사본)과 선생님이 넣어 둔 공문 PDF.</li><li>저장 위치: 그 기기 브라우저의 IndexedDB · localStorage · sessionStorage. 선생님이 직접 받은 백업 파일은 선생님 기기의 다운로드 폴더에 있습니다.</li><li>견학 사유와 신장 · 체중 같은 건강 정보는 민감한 정보라 목록 화면에서 기본으로 가리고, 눌러야 보입니다.</li></ul>
+<p>③ 최소 수집: 제작자는 회원 정보 · 연락처 · 위치 · 기기 정보를 모으지 않습니다. 날씨 칸의 [현재 위치로]는 기기 안에서 위도 · 경도를 기상청 격자 번호로 바꾼 뒤 위도 · 경도를 버리고 격자 번호만 저장합니다.</p>
+</section>
+<section>
+<h2>제3조(개인정보의 처리 · 보유 기간과 파기)</h2>
+<p>① 제작자가 받는 정보의 보유 기간과 파기는 다음과 같습니다.</p>
+<div class="tbl"><table><thead><tr><th>구분</th><th>보유 기간</th><th>파기 방법</th></tr></thead><tbody><tr><td>학교 공유 공간 · 기록</td><td>선생님이 지울 때까지(자동으로 지우지 않음)</td><td>앱의 [지우기]를 누르면 서버 데이터베이스에서 바로 지웁니다</td></tr><tr><td>학교 공유 공간 · 공간(이름 · 코드 · 비밀번호 해시)</td><td>삭제를 요청할 때까지</td><td>앱에는 공간 전체를 지우는 버튼이 없습니다. 제10조 연락처로 요청하면 받은 날부터 10일 안에 공간과 그 안의 기록을 모두 지우고 알려 드립니다</td></tr><tr><td>중계 서버 임시 보관</td><td>10분</td><td>공개 자료 응답(학교 시간표 · 학사일정 · 날씨)을 같은 요청에 다시 쓰려고 Cloudflare 캐시에 10분 동안 두며, 그 뒤 저절로 지워집니다. 누가 요청했는지는 남기지 않습니다</td></tr><tr><td>문의 메일</td><td>문의 처리가 끝날 때까지</td><td>처리가 끝나면 메일을 지웁니다</td></tr></tbody></table></div>
+<ul><li>서버 데이터베이스(Cloudflare D1)는 장애 복구를 위해 지난 기록을 최대 30일(무료 요금제는 7일) 동안 Cloudflare 안에 보관하는 기능이 늘 켜져 있습니다. 지운 기록은 이 기간이 지나면 완전히 사라집니다.</li></ul>
+<p>② 이용자 기기에 남는 정보는 선생님이 지울 때까지 그 기기에만 있습니다. 자료는 학년도별로 나뉘며 지난 학년도는 읽기 전용으로 남습니다. 자동 백업은 만든 이유마다 최근 3~5개만 남기고 오래된 것은 앱이 지웁니다. 지우는 방법은 제7조에 적었습니다.</p>
+<p>③ 파기 방법: 전자 파일은 복구할 수 없는 방법으로 데이터베이스에서 지웁니다. 제작자는 종이 자료를 두지 않습니다. 선생님이 인쇄한 학생 자료(리포트 · 기록지)는 학교 지침에 따라 파쇄합니다.</p>
+</section>
+<section>
+<h2>제4조(만 14세 미만 아동의 개인정보 보호)</h2>
+<p>① 제작자는 만 14세 미만 아동을 포함한 어떤 학생의 개인정보도 받지 않습니다. PE LOG는 선생님이 쓰는 도구이며, 학생이 가입하거나 직접 정보를 넣는 기능이 없습니다. 그래서 제작자가 법정대리인 동의를 따로 받지 않습니다.</p>
+<p>② 선생님 기기에 넣는 학생 정보는 학교가 교육 목적으로 처리하는 정보입니다. 만 14세 미만 학생(중학교 등)의 정보를 넣을 때는 학교의 개인정보 처리 근거와 지침(필요하면 법정대리인 동의)을 따릅니다.</p>
+<p>③ 학교에서 쓸 때 다음을 지켜 주세요.</p>
+<ol><li>AI에 보내는 글은 앱이 학생 이름을 '학생'으로 가리지만, 선생님이 직접 적는 '추가 요청'과 '내 문체 예시'는 가리지 않습니다. 여기에는 학생 이름을 적지 않습니다.</li><li>학교 공유 공간의 메모에는 학생 이름 · 정보를 적지 않습니다.</li><li>전술 보드로 명단을 보낼 때는 기본값(번호만)을 씁니다.</li><li>수업 중 TV · 빔으로 화면을 보여 주면 학생이 볼 수 있습니다. 학생 카드에는 칭찬 수만 띄우고 지도 횟수는 띄우지 않으며, 견학 사유는 가려 둡니다.</li><li>공용 PC에서 쓰지 않고, 앱 잠금 PIN과 [민감한 화면 다시 잠그기]를 씁니다. PIN은 화면 잠금이며 자료를 암호화하지는 않습니다.</li><li>기기를 바꾸거나 넘길 때는 제7조의 방법으로 자료를 지웁니다.</li><li>다른 선생님 · 학생 앞에서 시연할 때는 시연 모드(가상 학생)를 씁니다.</li></ol>
+</section>
+<section>
+<h2>제5조(개인정보의 제3자 제공)</h2>
+<p>① 제작자는 개인정보를 제3자에게 제공하지 않습니다. 다만 법령에 특별한 규정이 있거나 수사기관이 법령에 정한 절차에 따라 요구하는 경우는 예외입니다.</p>
+<p>② 학교 공유 공간의 기록은 같은 공유 코드와 비밀번호를 아는 선생님끼리만 봅니다. 이것은 선생님들이 정한 사람끼리 함께 쓰는 것이며 제작자가 다른 사람에게 주는 것이 아닙니다.</p>
+<p>③ 제6조 ②항의 선택 기능은 선생님이 직접 켜거나 버튼을 눌러 선생님 기기에서 그 회사로 보내는 것이며, 제작자가 개인정보를 제공하는 것이 아닙니다.</p>
+</section>
+<section>
+<h2>제6조(개인정보 처리의 위탁 · 국외 이전 · 외부 서비스)</h2>
+<p>① <b>위탁과 국외 이전</b>: 제작자는 학교 공유 공간을 저장하고 중계 서버를 운영하려고 다음 회사의 클라우드 서비스를 씁니다. 그 밖에 개인정보 처리를 맡기는 곳은 없습니다.</p>
+<div class="tbl"><table><thead><tr><th>받는 곳(나라)</th><th>맡기는 일</th><th>넘어가는 항목</th><th>시기 · 방법</th><th>보유 기간</th></tr></thead><tbody><tr><td>Cloudflare, Inc.(미국 등 국외, Cloudflare 데이터센터)</td><td>학교 공유 공간 저장, 중계 서버 운영</td><td>제2조 ①항의 학교 공유 공간 항목, 접속 IP 주소</td><td>선생님이 공유 공간에 저장하거나 불러올 때마다 인터넷(HTTPS)으로</td><td>제3조와 같음</td></tr><tr><td>GitHub, Inc.(미국)</td><td>앱 파일 제공(호스팅)</td><td>개인정보를 맡기지 않음. 앱을 열 때 브라우저가 보내는 일반 접속 정보(IP 주소 등)는 GitHub 개인정보 처리방침을 따름</td><td>앱 · 설명서를 열 때</td><td>GitHub 정책에 따름</td></tr></tbody></table></div>
+<ul><li>국외 이전을 원하지 않으면 학교 공유 공간을 쓰지 않으면 됩니다. 쓰지 않으면 제작자에게 넘어가는 개인정보가 없습니다.</li></ul>
+<p>② <b>선생님이 고르는 외부 서비스</b>: 아래 기능은 처음에는 꺼져 있거나 버튼을 누를 때만 동작합니다. 제작자 서버를 거치는지(중계) 선생님 기기에서 바로 가는지(직접)도 적었습니다.</p>
+<div class="tbl"><table><thead><tr><th>기능</th><th>언제</th><th>어디로(회사 · 나라)</th><th>보내는 것</th><th>학생 이름</th><th>경로</th></tr></thead><tbody><tr><td>구글 동기화</td><td>선생님이 연결하고 [올리기] · [내려받기]를 할 때, 연결한 동안 기록 뒤 자동 올리기</td><td>Google LLC(미국) — 선생님 본인 구글 드라이브의 앱 전용 칸</td><td>선생님 비밀번호로 잠근 자료 사본 하나(구글 · 제작자 모두 읽을 수 없음), 연결한 계정 메일 주소 읽기</td><td>잠근 사본 안에만(읽을 수 없음)</td><td>직접</td></tr><tr><td>구글 로그인 스크립트</td><td>[설정 → 백업 · 학년도] 화면을 열 때(연결 버튼이 바로 동작하도록 미리 받음), 구글 동기화를 쓸 때</td><td>Google LLC(미국) accounts.google.com</td><td>PE LOG 자료는 보내지 않음. 브라우저가 보내는 일반 접속 정보만</td><td>없음</td><td>직접</td></tr><tr><td>세특 AI 초안 · 다듬기</td><td>[AI 초안] · [AI로 다듬기]를 누를 때</td><td>선생님이 고른 AI: OpenRouter, Inc.(미국, 선생님이 고른 모델 회사로 전달) 또는 Anthropic PBC(미국)</td><td>과목, 근거 기록 또는 초안, 분량 지시, 선생님이 적은 추가 요청 · 내 문체 예시. 수준 숫자 · 점수는 보내지 않음</td><td>보내지 않음('학생'으로 가림)</td><td>직접(선생님 키)</td></tr><tr><td>AI 보조심판</td><td>[AI에게 묻기]를 누를 때</td><td>같은 AI</td><td>상황 글, 그 종목 규칙 요약, 우리 반 규칙</td><td>보내지 않음('학생'으로 가림)</td><td>직접</td></tr><tr><td>견적서 AI 읽기</td><td>[AI로 읽기]를 누를 때</td><td>같은 AI</td><td>선생님이 위아래를 잘라 낸 견적서 그림, 정해진 요청문</td><td>학생 정보 없음</td><td>직접</td></tr><tr><td>땅콩이 AI 답</td><td>[AI에게 물어보기]를 누를 때</td><td>같은 AI</td><td>선생님이 적은 질문, 앱 사용법 답 목록</td><td>보내지 않음('학생'으로 가림)</td><td>직접</td></tr><tr><td>AI 모델 목록</td><td>AI 연결에서 OpenRouter 모델 목록을 불러올 때</td><td>OpenRouter, Inc.(미국)</td><td>없음(공개 목록을 받기만 함)</td><td>없음</td><td>직접</td></tr><tr><td>나이스 학교 정보 · 시간표 · 학사일정</td><td>불러오기 버튼을 누를 때</td><td>나이스 교육정보 개방 포털(교육부, 대한민국)</td><td>학교 이름, 교육청 · 학교 코드, 날짜, 선생님이 넣은 인증키(넣은 경우)</td><td>없음</td><td>인증키를 넣으면 직접, 아니면 중계</td></tr><tr><td>컴시간 시간표</td><td>[학교 찾기] · [이번 주 받기]를 누를 때</td><td>컴시간알리미(대한민국)</td><td>학교 이름, 학교 코드, 주 번호. 선생님 이름은 받아 온 공개 시간표에서 기기 안에서 찾음</td><td>없음</td><td>중계</td></tr><tr><td>날씨 · 미세먼지</td><td>홈 날씨 칸에서 위치를 정한 뒤 30분마다</td><td>기상청 · 한국환경공단 에어코리아(공공데이터포털, 대한민국)</td><td>기상청 격자 번호, 날짜, 시각, 시도 이름</td><td>없음</td><td>중계</td></tr><tr><td>학교 공유 공간</td><td>연결해 둔 동안</td><td>제작자 서버(제6조 ①항)</td><td>제2조 ①항 항목</td><td>받지 않음</td><td>제작자 서버</td></tr><tr><td>팀 편성(SPORTS BRACKET) · 전술 보드(K-TacticBoard) 보내기</td><td>[팀 편성으로 보내기] · [전술 보드 열기]를 누를 때</td><td>같은 제작자가 만든 다른 웹 앱(앱 파일은 Netlify, Inc., 미국)</td><td>팀 편성: 번호 · 이름 · 성별(실력 수준은 고를 때만, 처음엔 꺼짐)을 클립보드에 복사해 선생님이 붙여 넣음. 전술 보드: 주소의 # 뒤에 번호(이름은 고를 때만)를 담아 엶. # 뒤 내용은 서버로 가지 않고 그 브라우저 안에서만 읽힘</td><td>고를 때만</td><td>기기 안</td></tr><tr><td>진도표 · 수행평가 틀 보내기</td><td>[보내기]를 누를 때</td><td>선생님이 고른 곳(메신저 · 파일)</td><td>진도표 · 평가 틀. 수업반 · 학생 정보는 빼고 만들고, 한 번 더 검사함</td><td>없음</td><td>기기 안</td></tr></tbody></table></div>
+<p>③ AI로 보낸 내용은 그 AI 회사의 정책을 따르며, 무료 AI 모델은 받은 내용을 학습에 쓸 수 있습니다. AI 키 · 동기화 비밀번호 · 공유 공간 비밀번호는 그 기기 설정에만 두고 백업 파일에서도 뺍니다. 중계 서버는 정해진 주소(컴시간의 정해진 경로, 나이스 서비스 6개, 날씨 서비스 3개)만 전달하고 내용을 저장하지 않습니다(제3조의 10분 임시 보관 제외).</p>
+<h3>구글 동기화와 구글 사용자 데이터</h3>
+<p><b>쓰는 권한</b>: <code>https://www.googleapis.com/auth/drive.appdata</code> 하나만 씁니다. 구글 드라이브 안에서 PE LOG 전용 숨은 칸(appDataFolder)만 열 수 있는 권한이라, 선생님 드라이브의 다른 파일(사진 · 문서 등)은 보지도 바꾸지도 못합니다.</p>
+<p><b>읽고 쓰는 것</b></p>
+<ul><li>앱 전용 칸의 파일 <code>pelog-sync.json</code> 하나를 만들고, 읽고, 바꾸고, (선생님이 고르면) 지웁니다.</li><li>이 파일은 선생님 기기에서 선생님이 정한 비밀번호로 잠근 뒤(PBKDF2-SHA256 60만 번 → AES-GCM 256) 올라갑니다. 구글도 제작자도 내용을 볼 수 없습니다. 비밀번호는 그 기기에만 있습니다.</li><li>어느 계정에 연결했는지 화면에 보여 주려고 구글 계정 메일 주소를 읽을 수 있습니다. 그 기기 설정에만 두고 어디로도 보내지 않습니다.</li></ul>
+<p><b>쓰는 목적과 지키는 것</b></p>
+<ul><li>선생님이 자기 기기들(휴대폰 · 교무실 PC 등) 사이에서 자기 자료를 백업하고 옮기는 데에만 씁니다.</li><li>서버를 거치지 않고 선생님 브라우저와 구글 사이에서만 오갑니다. 제작자에게 전송 · 저장되지 않습니다.</li><li>구글 사용자 데이터를 판매 · 공유하거나, 광고에 쓰거나, AI 학습에 쓰지 않습니다.</li><li>구글 로그인 토큰(약 1시간)은 그 브라우저 탭에만 두고, 기기에 오래 남기지 않습니다.</li></ul>
+<p><b>지우기 · 연결 해제</b></p>
+<ul><li>앱: [설정 → 백업 · 학년도 → 구글 동기화 → 구글 연결 끊기]에서 '구글 사본도 지우기'를 고르면 드라이브의 사본을 지웁니다.</li><li>구글 드라이브: 설정 → 앱 관리 → PE LOG → 숨겨진 앱 데이터 삭제</li><li>권한 거두기: <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>에서 PE LOG 연결 삭제</li></ul>
+<p>PE LOG가 구글 API로 받은 정보를 쓰고 옮기는 방식은 제한적 사용(Limited Use) 요건을 포함한 <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API 서비스 사용자 데이터 정책</a>을 따릅니다.</p>
+</section>
+<section>
+<h2>제7조(정보주체와 법정대리인의 권리와 행사 방법)</h2>
+<p>① 정보주체(선생님 · 학생)와 그 법정대리인은 언제든지 자신의 개인정보 열람 · 정정 · 삭제 · 처리정지를 요구할 수 있습니다. 대리인을 통해서도 할 수 있습니다.</p>
+<p>② <b>제작자가 가진 정보(학교 공유 공간 · 문의)</b></p>
+<ol><li>앱에서 바로: [업무 → 같이 쓰기 → 교구 대여 장부] · [체육관 · 운동장 예약]에서 기록을 보고(열람), 고치고(정정), [지우기]로 지웁니다(삭제). 체육관 예약은 자기 예약만 지울 수 있습니다.</li><li>처리정지: [업무 → 같이 쓰기 → 학교 공유 공간 → 연결 끊기]를 누르면 그 기기는 더 이상 보내지 않습니다. 공간의 기록은 남으므로 지우려면 1번이나 3번으로 합니다.</li><li>메일 요청: 제10조 연락처로 요청하면 받은 날부터 10일 안에 처리하고 결과를 알려 드립니다. 그 공간을 쓰는 분인지 확인하려고 공유 코드를 여쭐 수 있습니다. 법정대리인 · 대리인도 같은 방법으로 요청할 수 있습니다.</li></ol>
+<p>③ <b>선생님 기기에만 있는 정보</b> — 제작자는 이 정보를 볼 수 없어 대신 열람 · 삭제할 수 없습니다. 학생과 보호자는 학교(담당 선생님)에 요구하고, 선생님은 앱에서 다음처럼 합니다.</p>
+<ol><li>열람: [수업 → 학생 관리 → 전체 학생 명렬]에서 학생을 누르면 그 학생의 기록과 리포트를 모두 봅니다.</li><li>정정: 명렬을 다시 올리면(이름이 바뀐 학생은 확인 뒤 반영) 고쳐지고, 기록 · 점수는 그 화면에서 고치거나 지우고 다시 넣습니다.</li><li>삭제: 학생 화면의 [최근 기록 → 지우기]로 기록 하나씩, [설정 → 백업 · 학년도 → 전체 데이터 삭제](PIN 확인)를 누르면 명렬 · 기록 · 설정과 앱이 만든 자동 백업 · 넣어 둔 공문 PDF까지 이 기기에서 모두 지워집니다.</li><li>처리정지: 선택 기능을 끕니다 — 구글 연결 끊기('구글 사본도 지우기' 고를 수 있음), AI 키 지우기, 학교 공유 공간 연결 끊기.</li><li>구글 드라이브 사본은 제6조의 '지우기 · 연결 해제' 방법으로 지웁니다.</li></ol>
+</section>
+<section>
+<h2>제8조(개인정보의 안전성 확보 조치)</h2>
+<p>제작자는 다음 조치를 실제로 하고 있습니다.</p>
+<ol><li>관리적 조치: 학생 정보를 제작자 서버로 받지 않도록 설계했습니다. 공개 코드 저장소에는 실제 학생 이름 · 기록을 넣지 않고 가상 자료만 씁니다.</li><li>전송 암호화: 앱 · 학교 공유 공간 · 중계 서버 · 구글 · AI와의 통신은 모두 HTTPS로 합니다.</li><li>비밀번호 보호: 학교 공유 공간 비밀번호는 서버에 원래 값 대신 되돌릴 수 없게 바꾼 값(PBKDF2-SHA256)만 저장합니다. 앱 잠금 PIN도 기기에 바꾼 값(PBKDF2-SHA256 15만 번)만 저장합니다.</li><li>자료 암호화: 구글 동기화 사본과 '다른 기기로 옮기기' 잠금 백업 파일은 선생님 비밀번호로 잠급니다(PBKDF2-SHA256 60만 번 → AES-GCM 256).</li><li>접근 제한: 학교 공유 공간은 공유 코드와 비밀번호가 맞아야 읽고 쓸 수 있습니다. 서버는 학생 정보 칸이 든 자료 · 너무 큰 자료를 거부합니다. 구글 권한은 앱 전용 칸(<code>drive.appdata</code>)만 씁니다.</li><li>키 관리: AI 키 · 동기화 비밀번호 · 공유 공간 비밀번호는 그 기기 설정에만 두고 백업 파일에서 뺍니다. 구글 로그인 토큰은 그 탭에만 약 1시간 둡니다. 중계 서버의 공공 데이터 인증키는 앱 · 코드 저장소가 아닌 서버 비밀 값으로만 둡니다.</li><li>화면 보호: 앱 잠금 PIN, [민감한 화면 다시 잠그기](견학 · 세특 쓰기 · 건강체력교실), 견학 사유 가림, AI로 보낼 때 학생 이름 가림.</li><li>물리적 조치: 제작자는 서버실 · 종이 자료를 두지 않습니다. 서버는 클라우드(Cloudflare)를 씁니다.</li></ol>
+</section>
+<section>
+<h2>제9조(개인정보 자동 수집 장치(쿠키 · 분석 도구))</h2>
+<p>① PE LOG는 쿠키를 쓰지 않으며, 광고 · 분석 · 추적 도구(구글 애널리틱스 등)를 쓰지 않습니다. 글꼴과 앱 프로그램은 앱 안에 들어 있어 다른 서버에서 받지 않습니다(구글 로그인 스크립트만 예외, ③항).</p>
+<p>② 브라우저 저장 공간(IndexedDB · localStorage · sessionStorage)은 앱 기능(기록 저장, 마지막에 본 화면 등)에만 쓰며, 어디로도 보내지 않습니다.</p>
+<p>③ 다음은 다른 회사의 정책을 따릅니다: 앱 파일을 받는 GitHub Pages의 접속 기록, [설정 → 백업 · 학년도] 화면과 구글 동기화에서 받는 구글 로그인 스크립트가 쓰는 구글 쿠키.</p>
+</section>
+<section>
+<h2>제10조(개인정보 보호책임자)</h2>
+<ul><li>개인정보 보호책임자: 허한덕 (개발자, 교사)</li><li>연락처: huhonduk@gmail.com</li><li>개인정보 열람 · 정정 · 삭제 요청, 문의, 불만 처리도 위 연락처로 받습니다.</li></ul>
+<p>오류 제보는 <a href="https://github.com/huhonduk-glitch/physical-education-/issues" target="_blank" rel="noopener">GitHub 저장소 Issues</a>로도 받습니다. Issues는 누구나 볼 수 있으니 개인정보는 적지 말고 메일로 보내 주세요.</p>
+</section>
+<section>
+<h2>제11조(권익침해 구제 방법)</h2>
+<p>개인정보 침해로 상담이나 구제가 필요하면 다음 기관에 문의할 수 있습니다.</p>
+<ul><li>개인정보침해신고센터: 국번 없이 118, <a href="https://privacy.kisa.or.kr" target="_blank" rel="noopener">privacy.kisa.or.kr</a></li><li>개인정보분쟁조정위원회: 1833-6972, <a href="https://www.kopico.go.kr" target="_blank" rel="noopener">www.kopico.go.kr</a></li><li>대검찰청: 국번 없이 1301</li><li>경찰청: 국번 없이 182</li></ul>
+</section>
+<section>
+<h2>제12조(개인정보 처리방침의 변경)</h2>
+<p>① 이 방침은 2026년 12월 12일부터 시행합니다.</p>
+<p>② 방침이 바뀌면 시행일을 고치고, 앱의 [업데이트 소식]과 이 페이지에 알립니다.</p>
+<p>③ 바뀐 기록</p>
+<ul><li>2026년 12월 12일: 조항식(제1조~제12조)으로 다시 썼습니다. 보호책임자 · 보유 기간과 파기 · 만 14세 미만 아동 · 권리 행사 방법 · 위탁과 국외 이전 조항을 더하고, 구글 로그인 스크립트 · 팀 편성과 전술 보드 보내기 · 진도표 보내기를 외부 서비스 표에 더했습니다. [전체 데이터 삭제]가 자동 백업과 넣어 둔 공문 PDF까지 지우도록 앱을 고쳤습니다.</li><li>2026년 11월 13일: 처음 만들었습니다(구글 동기화 안내 포함).</li></ul>
+</section>
+<section lang="en">
+<h2>English summary (Google user data)</h2>
+<ul><li>PE LOG is a free web app for PE teachers with no backend for user records. All records stay in the teacher's own browser. The developer does not collect, receive, or store student data. (The only developer-run storage is an optional &quot;school shared space&quot; for equipment loans and gym booking, which contains no student data and no Google user data.)</li><li><b>Google Drive sync (optional)</b> uses only the <code>drive.appdata</code> scope. PE LOG creates, reads, updates, and (on request) deletes a single file, <code>pelog-sync.json</code>, in the app's hidden appDataFolder. It cannot see any other Drive files.</li><li>The file is encrypted on the teacher's device with a password only the teacher knows (PBKDF2-SHA256, 600,000 iterations → AES-GCM 256) before upload. Neither Google nor the developer can read it. PE LOG may read the account's email address only to show which account is connected; it stays on the device.</li><li>The data is used only to back up and move the teacher's own records between the teacher's own devices. It goes directly between the browser and Google; it is never sent to the developer, sold, shared, used for advertising, or used to train AI models.</li><li>Delete: in the app (Disconnect → also delete the Google copy), or Google Drive → Settings → Manage apps → PE LOG → Delete hidden app data. Revoke access at <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>.</li><li>PE LOG's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</li><li>Contact: huhonduk@gmail.com or <a href="https://github.com/huhonduk-glitch/physical-education-/issues" target="_blank" rel="noopener">GitHub Issues</a>.</li></ul>
+</section>
+<!-- privacy:end -->
 </main>
 
 <footer>

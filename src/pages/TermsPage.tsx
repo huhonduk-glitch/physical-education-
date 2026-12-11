@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import ActionBar from '../components/ActionBar'
 import { APP_NAME, Logo } from '../components/Brand'
 import InstallGuide from '../components/InstallGuide'
@@ -80,7 +81,12 @@ export function TermsGate() {
         </div>
         <InstallGuide place="terms" />
         <TermsFolded />
-        <p className="hint text-center">이 안내는 [설정 → 이용 안내]에서 다시 볼 수 있어요.</p>
+        <p className="hint text-center">
+          이 안내는 [설정 → 이용 안내]에서 다시 볼 수 있어요.{' '}
+          <a href={`${import.meta.env.BASE_URL}privacy/`} target="_blank" rel="noopener" className="font-bold text-brand">
+            개인정보 처리방침
+          </a>
+        </p>
       </main>
       {/* 동의 체크·버튼은 화면 아래에 고정 (예전에는 안내 6개 아래, 화면 밖에 있었음) */}
       <ActionBar edge>
@@ -107,9 +113,9 @@ export default function TermsPage() {
         <InstallGuide place="help" />
         <TermsList />
         <p className="text-center">
-          <a href={`${import.meta.env.BASE_URL}privacy/`} target="_blank" rel="noopener" className="font-bold text-brand">
+          <Link to="/more/privacy" className="font-bold text-brand">
             개인정보 처리방침 보기 ›
-          </a>
+          </Link>
         </p>
         {at && <p className="hint text-center">{new Date(at).toLocaleDateString('ko-KR')}에 확인했어요.</p>}
       </div>

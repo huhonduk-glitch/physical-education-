@@ -14,6 +14,7 @@ import { LockError, isLocked, lockJson, lockedFileName, passwordProblem, unlockJ
 import { PIN_SETTING_KEY, verifyPin, type StoredPin } from '../lib/pin'
 import { useApp } from '../state/AppContext'
 import DriveSyncCard from './DriveSyncCard'
+import { wipeAll } from '../db/wipe'
 
 /** 백업 · 복원 · 학년도 넘기기 · 전체 삭제 (CLAUDE.md 4-11) */
 export default function DataPage() {
@@ -371,8 +372,8 @@ function WipeSheet({ onClose }: { onClose: () => void }) {
       setPin('')
       return
     }
-    if (!confirm('정말 모두 지울까요? 백업 파일이 없으면 되살릴 수 없어요.')) return
-    await db.delete()
+    if (!confirm('정말 모두 지울까요? 업데이트 전 자동 백업과 넣어 둔 자료 파일(PDF)도 함께 지워져요. 백업 파일이 없으면 되살릴 수 없어요.')) return
+    await wipeAll()
     try {
       sessionStorage.clear()
     } catch {
