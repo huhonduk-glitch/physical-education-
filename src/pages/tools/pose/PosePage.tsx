@@ -177,7 +177,8 @@ export default function PosePage() {
   return (
     <>
       <PageHeader
-        title="자세 분석 · 제자리멀리뛰기"
+        title="자세 분석"
+        sub="제자리멀리뛰기"
         back
         right={
           <button type="button" className="btn btn-ghost" onClick={() => setTargetsOpen(true)}>

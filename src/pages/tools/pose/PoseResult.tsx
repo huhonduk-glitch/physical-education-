@@ -118,7 +118,7 @@ export default function PoseResult({ url, frames, aspect, targets, label, onNext
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="순간">
           {CHIPS.map(([k, name]) => (
-            <button key={k} type="button" className="chip" aria-pressed={sel === k} disabled={phases[k] === null} onClick={() => (setSel(sel === k ? null : k), phases[k] !== null && goFrame(phases[k] as number))}>
+            <button key={k} type="button" className="chip disabled:opacity-40" aria-pressed={sel === k} disabled={phases[k] === null} onClick={() => (setSel(sel === k ? null : k), phases[k] !== null && goFrame(phases[k] as number))}>
               {name}
               {moved[k] !== undefined && ' ✎'}
             </button>
@@ -134,9 +134,9 @@ export default function PoseResult({ url, frames, aspect, targets, label, onNext
           <button type="button" className="btn btn-ghost" aria-label="한 장 뒤" onClick={() => step(1)}>
             <Icon name="chevronRight" />
           </button>
-          <div className="segment ml-auto">
+          <div className="segment ml-auto shrink-0">
             {[0.25, 1].map((s) => (
-              <button key={s} type="button" aria-pressed={speed === s} onClick={() => setSpeed(s)}>
+              <button key={s} type="button" className="px-3 whitespace-nowrap" aria-pressed={speed === s} onClick={() => setSpeed(s)}>
                 {s}×
               </button>
             ))}
