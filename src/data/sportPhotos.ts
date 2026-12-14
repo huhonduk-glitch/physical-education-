@@ -29,6 +29,9 @@ export const PHOTOS: Record<string, SportPhoto> = {
   "ai-bb-positions": { src: "sports/ai/bb-positions.jpg", credit: "AI 생성 — 포지션 다섯 자리", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
   "ai-bb-tactics": { src: "sports/ai/bb-tactics.jpg", credit: "AI 생성 — 전술 작전판", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
   "ai-bb-standings": { src: "sports/ai/bb-standings.jpg", credit: "AI 생성 — 리그전 순위", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
+  "ai-bb-vio-1": { src: "sports/ai/bb-vio-1.jpg", credit: "규칙 개념 그림 — 발과 드리블 (장면은 AI 생성)", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
+  "ai-bb-vio-2": { src: "sports/ai/bb-vio-2.jpg", credit: "규칙 개념 그림 — 시간 (장면은 AI 생성)", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
+  "ai-bb-vio-3": { src: "sports/ai/bb-vio-3.jpg", credit: "규칙 개념 그림 — 코트와 슛 (장면은 AI 생성)", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
   "ai-bb-signals": { src: "sports/ai/bb-signals.jpg", credit: "AI 생성 — 심판 신호 7가지", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
   "ai-bb-talk": { src: "sports/ai/bb-sec-talk.jpg", credit: "AI 생성 — 수업 마무리 이야기", license: "AI 생성(Google Gemini)", url: "", ai: true },
   // 자유 이용 삽화 (2026-11-03 교사 요청 "자유 이용 삽화를 최대한 찾아서") — 위키미디어 공용 · rawpixel 퍼블릭 도메인(CC0)

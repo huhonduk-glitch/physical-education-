@@ -6,6 +6,18 @@ import { SPORT_KEYS } from '../src/data/sportKeys'
 import { NETBALL_AREAS } from '../src/components/RuleVisual'
 
 describe('종목 슬라이드', () => {
+  it('개념 그림 장: 그림이 등록돼 있고 줄 번호가 그 절 안에 있다', async () => {
+    const { SLIDE_TEACH } = await import('../src/data/slidePoints')
+    for (const [sport, secs] of Object.entries(SLIDE_TEACH))
+      for (const [title, list] of Object.entries(secs)) {
+        const sec = SPORTS.find((g) => g.id === sport)!.sections.find((x) => x.title === title)!
+        expect(sec, `${sport} ${title}`).toBeTruthy()
+        for (const t of list) {
+          expect(PHOTOS[t.photo]?.illust, t.photo).toBe(true)
+          for (const n of t.items) expect(sec.items[n], `${title} #${n}`).toBeTruthy()
+        }
+      }
+  })
   it('표지 → 절마다(많으면 나눠서) → 출처, 빠지는 줄 없음', () => {
     for (const g of SPORTS) {
       const s = buildSlides(g)

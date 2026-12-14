@@ -3,7 +3,7 @@ import { SPORT_GROUPS } from '../data/sports'
 import { SPORT_KEYS, type KeyRule, type Quiz } from '../data/sportKeys'
 import { PHOTOS, type SportPhoto } from '../data/sportPhotos'
 import { SPORT_POSTERS, type Poster } from '../data/sportPosters'
-import { slidePoints } from '../data/slidePoints'
+import { SLIDE_TEACH, slidePoints } from '../data/slidePoints'
 
 /**
  * 종목 자료 → 슬라이드 (2026-10-30 다시 짬: 교사가 준 강의 사이트처럼 검은 화면 · 큰 사진 · 큰 제목 · 누를 때마다 하나씩).
@@ -58,6 +58,10 @@ export function buildSlides(g: SportGuide): Slide[] {
     if (pts) {
       // 키워드 장: 한 장에 키워드만, 문장은 대본(notes)으로
       out.push({ kind: 'section', chapter: si + 1, title: s.title, items: pts.map((t) => ({ t })), specs: s.specs, figure: s.figure, notes: [...(s.lead ? [{ t: s.lead }] : []), ...s.items] })
+      const teach = SLIDE_TEACH[g.id]?.[s.title] ?? []
+      teach.forEach((t, i) =>
+        out.push({ kind: 'section', chapter: si + 1, title: s.title, part: `${i + 1}/${teach.length}`, items: [], figure: { kind: 'photo', photo: t.photo, caption: '' }, notes: t.items.map((n) => s.items[n]) }),
+      )
       return
     }
     const per = s.figure || s.specs?.length ? PER_SLIDE_WITH_FIGURE : PER_SLIDE
