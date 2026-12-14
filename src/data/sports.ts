@@ -169,6 +169,7 @@ const RULES: SportGuide[] = [
   {
     id: 'badminton',
     group: 'net',
+    cover: 'ai-bd-overview',
     bracket: {
       formats: '🏆 토너먼트 또는 📊 리그전',
       scoreMode: '3세트제',

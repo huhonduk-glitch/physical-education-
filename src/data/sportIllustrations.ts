@@ -48,7 +48,12 @@ export const SECTION_ILLUST: Record<string, Record<string, Figure>> = {
   badminton: {
     경기장: { kind: 'photo', photo: 'il-bd-court', caption: '배드민턴 코트 — 안쪽 세로선은 단식, 바깥 세로선은 복식 옆줄. 네트 가까운 가로선이 짧은 서비스 라인' },
     서브: { kind: 'photo', photo: 'il-bd-serve', caption: '서브가 떨어져야 하는 곳(초록) — 서버 점수가 짝수면 오른쪽, 홀수면 왼쪽 서비스 코트에서 대각선으로. 단식은 길고 좁게, 복식은 짧고 넓게. 맨 아래는 서브 뒤 랠리 때 코트' },
-    기술: { kind: 'photo', photo: 'il-bd-picto', caption: '몸을 뻗어 셔틀콕을 치는 모습(배드민턴 픽토그램)' },
+    '기술': { kind: 'photo', photo: 'ai-bd-skills', caption: '클리어 · 드롭 · 스매시 · 헤어핀' },
+    '점수 · 게임': { kind: 'photo', photo: 'ai-bd-overview', caption: '랠리를 이긴 쪽이 1점' },
+    '폴트 · 렛': { kind: 'photo', photo: 'ai-bd-net', caption: '네트에 닿으면 폴트' },
+    '전술': { kind: 'photo', photo: 'ai-bd-tactics', caption: '네 모서리 · 속도 · 가운데 · 복식' },
+    '안전 · 준비운동': { kind: 'photo', photo: 'ai-bd-warmup', caption: '종아리 · 어깨 · 손목을 풀어요' },
+    '생각해 봅시다': { kind: 'photo', photo: 'ai-bd-talk', caption: '수업을 마치며 둘러앉아 이야기해요' },
   },
   tabletennis: {
     '한눈에 보기': { kind: 'photo', photo: 'il-tt-players', caption: '탁구 경기' },

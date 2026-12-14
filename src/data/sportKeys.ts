@@ -158,10 +158,10 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   badminton: {
     keys: [
-      { title: '서브는 허리 아래', line: '칠 때 셔틀 전체가 바닥에서 1.15 m 아래에 있어야 하고, 라켓은 셔틀 코르크를 먼저 쳐요.', ref: '9.1.5 · 9.1.6', visual: { kind: 'serveHeight' } },
-      { title: '짝수 오른쪽 · 홀수 왼쪽', line: '서브하는 쪽 점수가 0이나 짝수면 오른쪽, 홀수면 왼쪽에서 대각선으로 서브해요.', ref: '10 · 11', visual: { kind: 'serveSide' } },
-      { title: '21점 · 랠리마다 1점', line: '랠리를 이긴 쪽이 1점, 21점을 먼저 내면 게임. 3게임 중 2게임을 이기면 승리예요.', why: '20-20이면 2점 차, 29-29면 30점째에서 끝나요.', ref: '7.1 ~ 7.5', visual: { kind: 'points', items: [{ n: '21', label: '게임' }, { n: '2', label: '20-20이면 점수 차' }, { n: '30', label: '최대' }] } },
-      { title: '네트 닿으면 폴트', line: '경기 중 라켓 · 몸 · 옷이 네트에 닿거나 네트 위로 상대 코트에 들어가면 폴트예요.', ref: '13.4', visual: { kind: 'noContact' } },
+      { title: '서브는 허리 아래', line: '칠 때 셔틀 전체가 바닥에서 1.15 m 아래에 있어야 하고, 라켓은 셔틀 코르크를 먼저 쳐요.', ref: '9.1.5 · 9.1.6', img: 'sports/ai/bd-key-1.jpg', visual: { kind: 'serveHeight' } },
+      { title: '짝수 오른쪽 · 홀수 왼쪽', line: '서브하는 쪽 점수가 0이나 짝수면 오른쪽, 홀수면 왼쪽에서 대각선으로 서브해요.', ref: '10 · 11', img: 'sports/ai/bd-key-2.jpg', visual: { kind: 'serveSide' } },
+      { title: '21점 · 랠리마다 1점', line: '랠리를 이긴 쪽이 1점, 21점을 먼저 내면 게임. 3게임 중 2게임을 이기면 승리예요.', why: '20-20이면 2점 차, 29-29면 30점째에서 끝나요.', ref: '7.1 ~ 7.5', img: 'sports/ai/bd-key-3.jpg', visual: { kind: 'points', items: [{ n: '21', label: '게임' }, { n: '2', label: '20-20이면 점수 차' }, { n: '30', label: '최대' }] } },
+      { title: '네트 닿으면 폴트', line: '경기 중 라켓 · 몸 · 옷이 네트에 닿거나 네트 위로 상대 코트에 들어가면 폴트예요.', ref: '13.4', img: 'sports/ai/bd-key-4.jpg', visual: { kind: 'noContact' } },
     ],
     quiz: [
       { q: '서브하는 쪽 점수가 7점이면 왼쪽에서 서브한다.', a: true, why: '홀수면 왼쪽 서비스 코트예요.', ref: '10 · 11' },
