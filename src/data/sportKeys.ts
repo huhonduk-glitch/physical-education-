@@ -145,10 +145,10 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   volleyball: {
     keys: [
-      { title: '3번 안에 넘기기', line: '블로킹을 빼고 우리 팀은 3번 안에 공을 넘겨야 해요. 4번이면 반칙이에요.', ref: '9.1 · 9.3.1', visual: { kind: 'touches', n: 3 } },
-      { title: '연달아 두 번 금지', line: '한 선수가 공을 연달아 두 번 칠 수 없어요(블로킹 다음은 예외). 잡거나 던져도 반칙이에요.', ref: '9.1.1 · 9.2.2', visual: { kind: 'noDouble' } },
-      { title: '로테이션', line: '서브권을 새로 얻으면 시계 방향으로 한 자리씩 돌고 1번 자리에서 서브해요.', ref: '7.6.2 · 12.2.2.2', visual: { kind: 'rotation' } },
-      { title: '랠리마다 1점 · 25점', line: '랠리를 이긴 팀이 1점. 25점을 먼저 내고 2점 앞서야 세트를 이겨요.', ref: '6.1 · 6.2', visual: { kind: 'points', items: [{ n: '1', label: '랠리마다' }, { n: '25', label: '세트 (2점 차)' }, { n: '15', label: '5세트' }] } },
+      { title: '3번 안에 넘기기', line: '블로킹을 빼고 우리 팀은 3번 안에 공을 넘겨야 해요. 4번이면 반칙이에요.', ref: '9.1 · 9.3.1', img: 'sports/ai/vb-key-1.jpg', visual: { kind: 'touches', n: 3 } },
+      { title: '연달아 두 번 금지', line: '한 선수가 공을 연달아 두 번 칠 수 없어요(블로킹 다음은 예외). 잡거나 던져도 반칙이에요.', ref: '9.1.1 · 9.2.2', img: 'sports/ai/vb-key-2.jpg', visual: { kind: 'noDouble' } },
+      { title: '로테이션', line: '서브권을 새로 얻으면 시계 방향으로 한 자리씩 돌고 1번 자리에서 서브해요.', ref: '7.6.2 · 12.2.2.2', img: 'sports/ai/vb-key-3.jpg', visual: { kind: 'rotation' } },
+      { title: '랠리마다 1점 · 25점', line: '랠리를 이긴 팀이 1점. 25점을 먼저 내고 2점 앞서야 세트를 이겨요.', ref: '6.1 · 6.2', img: 'sports/ai/vb-key-4.jpg', visual: { kind: 'points', items: [{ n: '1', label: '랠리마다' }, { n: '25', label: '세트 (2점 차)' }, { n: '15', label: '5세트' }] } },
     ],
     quiz: [
       { q: '블로킹한 공을 같은 선수가 바로 다시 칠 수 있다.', a: true, why: '블로킹 다음은 연달아 쳐도 돼요.', ref: '9.1.1' },

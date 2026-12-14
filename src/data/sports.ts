@@ -102,6 +102,7 @@ const RULES: SportGuide[] = [
   {
     id: 'volleyball',
     group: 'net',
+    cover: 'ai-vb-overview',
     bracket: {
       formats: '📊 리그전 또는 🏅 조별+토너먼트',
       scoreMode: '3세트제',

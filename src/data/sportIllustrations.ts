@@ -36,8 +36,14 @@ export const SECTION_ILLUST: Record<string, Record<string, Figure>> = {
   volleyball: {
     역사: { kind: 'photo', photo: 'vb-morgan', caption: '윌리엄 G. 모건 — 1895년 홀리오크 YMCA에서 배구(처음 이름 민토네트)를 만들었어요' },
     '경기장 · 인원': { kind: 'photo', photo: 'il-vb-court', caption: '배구 코트 18 m × 9 m — 가운데 점선이 네트, 양쪽 가로선이 공격선(어택 라인)' },
-    포지션: { kind: 'photo', photo: 'il-vb-rotation', caption: '자리 번호 1~6과 로테이션 — 서브권을 얻으면 시계 방향으로 한 칸씩 돌아요' },
-    기술: { kind: 'photo', photo: 'il-vb-picto', caption: '네트 앞에서 뛰어올라 공을 치는 모습(배구 픽토그램)' },
+    '포지션': { kind: 'photo', photo: 'ai-vb-positions', caption: '세터 · 레프트 · 라이트 · 미들 · 리베로' },
+    '기술': { kind: 'photo', photo: 'ai-vb-skills', caption: '언더핸드 · 오버핸드 · 서브 · 스파이크' },
+    '점수 · 세트': { kind: 'photo', photo: 'ai-vb-overview', caption: '랠리를 이긴 팀이 1점' },
+    '경기 방법 · 반칙': { kind: 'photo', photo: 'ai-vb-play', caption: '서브 · 작전시간 · 교체' },
+    '심판 신호 (도표 11)': { kind: 'photo', photo: 'ai-vb-signals', caption: '배구 심판 신호' },
+    '전술': { kind: 'photo', photo: 'ai-vb-tactics', caption: '3번 연결 · 빈 곳 · 블로킹 커버' },
+    '안전 · 준비운동': { kind: 'photo', photo: 'ai-vb-warmup', caption: '어깨 · 손가락 · 발목을 풀어요' },
+    '생각해 봅시다': { kind: 'photo', photo: 'ai-vb-talk', caption: '수업을 마치며 둘러앉아 이야기해요' },
   },
   badminton: {
     경기장: { kind: 'photo', photo: 'il-bd-court', caption: '배드민턴 코트 — 안쪽 세로선은 단식, 바깥 세로선은 복식 옆줄. 네트 가까운 가로선이 짧은 서비스 라인' },
