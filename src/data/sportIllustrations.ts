@@ -21,8 +21,16 @@ export const SECTION_ILLUST: Record<string, Record<string, Figure>> = {
     '순위 정하기': { kind: 'photo', photo: 'ai-bb-standings', caption: '리그전 승점과 같을 때 정하는 순서 (FIBA 부록 D)' },
   },
   football: {
-    '한눈에 보기': { kind: 'photo', photo: 'il-fb-player', caption: '공을 몰고 가는 선수(드리블)' },
+    '한눈에 보기': { kind: 'photo', photo: 'ai-fb-overview', caption: '두 팀이 손을 쓰지 않고 경기해요' },
     '주요 규칙 — 오프사이드': { kind: 'photo', photo: 'il-fb-offside', caption: '오프사이드 위치: 왼쪽 파랑 공격수가 공과 뒤에서 두 번째 수비수(점선)보다 상대 골라인에 가까워요' },
+    '경기 진행': { kind: 'photo', photo: 'ai-fb-restart', caption: '다시 시작하는 4가지' },
+    '반칙과 벌칙': { kind: 'photo', photo: 'ai-fb-foul', caption: '손 반칙과 골키퍼 8초' },
+    '심판 신호': { kind: 'photo', photo: 'ai-fb-signals', caption: '축구 심판 신호와 카드' },
+    '포지션': { kind: 'photo', photo: 'ai-fb-positions', caption: '4-4-2 배치 예' },
+    '기술': { kind: 'photo', photo: 'ai-fb-skills', caption: '인사이드 킥 · 인스텝 킥 · 트래핑 · 드리블' },
+    '전술': { kind: 'photo', photo: 'ai-fb-tactics', caption: '패스 앤 무브 · 넓게 벌리기 · 압박 · 수비 라인' },
+    '안전 · 준비운동': { kind: 'photo', photo: 'ai-fb-warmup', caption: '발목 · 다리를 먼저 풀고 정강이 보호대를 차요' },
+    '생각해 봅시다': { kind: 'photo', photo: 'ai-fb-talk', caption: '수업을 마치며 둘러앉아 이야기해요' },
   },
   futsal: { 포지션: { kind: 'photo', photo: 'il-fs-22', caption: '2-2 배치 — GK 골레이로 · A 뒤 수비(픽소) · F 양쪽(알라) · P 맨 앞(피보)' } },
   volleyball: {

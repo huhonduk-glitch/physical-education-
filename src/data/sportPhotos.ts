@@ -20,6 +20,20 @@ export const photoCredit = (p: SportPhoto) => p.ai ? '그림: AI 생성(Google G
 
 export const PHOTOS: Record<string, SportPhoto> = {
   // AI 생성 장면 그림 (2026-12-14 교사: '종목다운 PPT') — public/sports/ai/, 한 장씩 눈으로 확인
+  "ai-fb-overview": { src: "sports/ai/fb-sec-overview.jpg", credit: "AI 생성 — 학교 축구 경기", license: "AI 생성(Google Gemini)", url: "", ai: true },
+  "ai-fb-throwin": { src: "sports/ai/fb-sec-throwin.jpg", credit: "AI 생성 — 스로인", license: "AI 생성(Google Gemini)", url: "", ai: true },
+  "ai-fb-warmup": { src: "sports/ai/fb-sec-warmup.jpg", credit: "AI 생성 — 준비운동", license: "AI 생성(Google Gemini)", url: "", ai: true },
+  "ai-fb-talk": { src: "sports/ai/fb-sec-talk.jpg", credit: "AI 생성 — 둘러앉아 이야기", license: "AI 생성(Google Gemini)", url: "", ai: true },
+  "ai-fb-restart": { src: "sports/ai/fb-restart.jpg", credit: "다시 시작하는 4가지 (장면은 AI 생성)", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
+  "ai-fb-foul": { src: "sports/ai/fb-foul.jpg", credit: "손과 골키퍼 반칙 (장면은 AI 생성)", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
+  "ai-fb-signals": { src: "sports/ai/fb-signals.jpg", credit: "심판 신호 (AI 생성)", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
+  "ai-fb-skills": { src: "sports/ai/fb-skills.jpg", credit: "기술 4가지 (AI 생성)", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
+  "ai-fb-positions": { src: "sports/ai/fb-positions.jpg", credit: "포지션 4-4-2", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
+  "ai-fb-tactics": { src: "sports/ai/fb-tactics.jpg", credit: "전술 작전판", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
+  "ai-fb-k1": { src: "sports/ai/fb-key-1.jpg", credit: "핵심 규칙 — 손은 골키퍼만", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
+  "ai-fb-k2": { src: "sports/ai/fb-key-2.jpg", credit: "핵심 규칙 — 오프사이드", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
+  "ai-fb-k3": { src: "sports/ai/fb-key-3.jpg", credit: "핵심 규칙 — 반칙과 카드", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
+  "ai-fb-k4": { src: "sports/ai/fb-key-4.jpg", credit: "핵심 규칙 — 9.15 m", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
   "ai-bb-overview": { src: "sports/ai/bb-sec-overview.jpg", credit: "AI 생성 — 5명씩 두 팀 경기", license: "AI 생성(Google Gemini)", url: "", ai: true },
   "ai-bb-jumpball": { src: "sports/ai/bb-sec-jumpball.jpg", credit: "AI 생성 — 점프볼", license: "AI 생성(Google Gemini)", url: "", ai: true },
   "ai-bb-violation": { src: "sports/ai/bb-sec-violation.jpg", credit: "AI 생성 — 트래블링 신호", license: "AI 생성(Google Gemini)", url: "", ai: true },

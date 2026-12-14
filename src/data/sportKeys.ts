@@ -93,10 +93,10 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   football: {
     keys: [
-      { title: '손은 골키퍼만', line: '손 · 팔은 쓸 수 없어요. 골키퍼만 자기 페널티 에어리어 안에서 손을 써요.', why: '일부러 손에 맞히거나 팔을 벌려 몸을 크게 만들면 핸드볼 반칙.', ref: 'Law 12', visual: { kind: 'handsGK' } },
-      { title: '오프사이드', line: '우리 편이 공을 찬 순간 뒤에서 두 번째 수비수보다 골에 가까이 있다가 플레이에 끼어들면 반칙이에요.', why: '그 자리에 서 있기만 하면 괜찮아요. 나란히 서 있어도 괜찮아요.', ref: 'Law 11', visual: { kind: 'offside' } },
-      { title: '반칙과 카드', line: '차기 · 걸기 · 밀기 같은 반칙은 직접 프리킥. 무모하면 경고, 지나친 힘이면 퇴장이에요.', ref: 'Law 12', visual: { kind: 'cards' } },
-      { title: '9.15 m', line: '킥오프 · 프리킥 때 상대는 공에서 9.15 m 떨어져야 해요.', ref: 'Law 8 · 13', visual: { kind: 'distance', label: '9.15 m', note: '공에서 재요' } },
+      { title: '손은 골키퍼만', line: '손 · 팔은 쓸 수 없어요. 골키퍼만 자기 페널티 에어리어 안에서 손을 써요.', why: '일부러 손에 맞히거나 팔을 벌려 몸을 크게 만들면 핸드볼 반칙.', ref: 'Law 12', img: 'sports/ai/fb-key-1.jpg', visual: { kind: 'handsGK' } },
+      { title: '오프사이드', line: '우리 편이 공을 찬 순간 뒤에서 두 번째 수비수보다 골에 가까이 있다가 플레이에 끼어들면 반칙이에요.', why: '그 자리에 서 있기만 하면 괜찮아요. 나란히 서 있어도 괜찮아요.', ref: 'Law 11', img: 'sports/ai/fb-key-2.jpg', visual: { kind: 'offside' } },
+      { title: '반칙과 카드', line: '차기 · 걸기 · 밀기 같은 반칙은 직접 프리킥. 무모하면 경고, 지나친 힘이면 퇴장이에요.', ref: 'Law 12', img: 'sports/ai/fb-key-3.jpg', visual: { kind: 'cards' } },
+      { title: '9.15 m', line: '킥오프 · 프리킥 때 상대는 공에서 9.15 m 떨어져야 해요.', ref: 'Law 8 · 13', img: 'sports/ai/fb-key-4.jpg', visual: { kind: 'distance', label: '9.15 m', note: '공에서 재요' } },
     ],
     quiz: [
       { q: '오프사이드 위치에 서 있기만 해도 반칙이다.', a: false, why: '공을 찬 순간 그 위치에서 플레이에 끼어들어야 반칙이에요.', ref: 'Law 11' },
