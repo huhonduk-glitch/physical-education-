@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SPORTS } from '../src/data/sports'
 import { PHOTOS } from '../src/data/sportPhotos'
-import { buildSlides, PER_SLIDE, stepsOf } from '../src/lib/sportSlides'
+import { buildSlides, PER_SLIDE, stepsOf, teachImage } from '../src/lib/sportSlides'
 import { SPORT_KEYS } from '../src/data/sportKeys'
 import { NETBALL_AREAS } from '../src/components/RuleVisual'
 
@@ -68,7 +68,7 @@ describe('종목 슬라이드', () => {
   it('누를 때마다 한 줄씩: 절은 줄 수(+규격 칸), 퀴즈는 정답 1번', () => {
     const s = buildSlides(SPORTS.find((g) => g.id === 'netball')!)
     for (const x of s) {
-      if (x.kind === 'section') expect(stepsOf(x)).toBe(x.items.length + (x.specs?.length ? 1 : 0))
+      if (x.kind === 'section') expect(stepsOf(x)).toBe(teachImage(x) ? 0 : x.items.length + (x.specs?.length ? 1 : 0))
       if (x.kind === 'quiz') expect(stepsOf(x)).toBe(1)
       if (x.kind === 'cover' || x.kind === 'sources') expect(stepsOf(x)).toBe(0)
     }

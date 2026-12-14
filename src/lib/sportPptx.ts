@@ -24,6 +24,7 @@ const CARD = '1D1D1F'
 /** 종목마다 바탕 · 강조색 (2026-12-14 교사: '종목다운 PPT'). 없는 종목은 검은 화면 + 파랑 */
 const THEMES: Record<string, { bg: string; accent: string; card: string }> = {
   basketball: { bg: '17110B', accent: 'FF7A1A', card: '2B2016' }, // 마루 · 주황 공
+  netball: { bg: '14101C', accent: 'A066D8', card: '251C30' }, // 넷볼 · 보라
   football: { bg: '0F1A12', accent: '3DBE5B', card: '1C2B20' }, // 잔디 · 초록
 }
 
