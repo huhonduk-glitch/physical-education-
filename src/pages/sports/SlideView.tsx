@@ -65,6 +65,7 @@ export function ZonesPicker({ dark = true }: { dark?: boolean }) {
 
 /** 핵심 규칙 그림: 넷볼 구역은 포지션을 고를 수 있게 */
 export function KeyVisual({ k, dark = true }: { k: KeyRule; dark?: boolean }) {
+  if (k.img) return <img src={`${BASE}${k.img}`} alt={k.title} className="w-full rounded-2xl object-cover" />
   return k.visual.kind === 'zones' ? <ZonesPicker dark={dark} /> : <RuleVisual v={k.visual} />
 }
 

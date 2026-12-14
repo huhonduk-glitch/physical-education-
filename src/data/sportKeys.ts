@@ -14,6 +14,8 @@ export interface KeyRule {
   /** 왜 중요한지 · 수업 팁 (선택) */
   why?: string
   ref: string
+  /** 장면 그림 (public 아래 경로). 있으면 코드 그림(visual) 대신 쓴다 — AI 생성 그림, 규칙과 맞는지 눈으로 확인한 것만 (2026-12-14) */
+  img?: string
   visual: Visual
 }
 
@@ -78,10 +80,10 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   basketball: {
     keys: [
-      { title: '드리블로 이동', line: '공을 든 채 걸을 수 없어요. 튀기며 가거나(드리블) 패스로 옮겨요.', why: '한 발(축발)은 바닥에 붙이고 다른 발로만 돌 수 있어요(피벗).', ref: '제24 · 25조', visual: { kind: 'travel' } },
-      { title: '24초 안에 슛', line: '공을 잡은 팀은 24초 안에 슛해서 링에 맞히거나 넣어야 해요.', why: '우리 코트에서는 8초 안에 넘어가고, 상대 제한구역에는 3초 넘게 서 있으면 안 돼요.', ref: '제26 · 28 · 29조', visual: { kind: 'timer', n: 24, unit: '초', label: '공격 시간' } },
-      { title: '1 · 2 · 3점', line: '어디서 넣었는지에 따라 점수가 달라요.', why: '3점 선 밖 3점, 안쪽 2점, 자유투 1점.', ref: '제16조', visual: { kind: 'points', items: [{ n: '1', label: '자유투' }, { n: '2', label: '3점 선 안' }, { n: '3', label: '3점 선 밖' }] } },
-      { title: '파울 5개면 끝', line: '밀기 · 잡기 · 막기 같은 불법 접촉이 파울이고, 한 선수가 5개면 그 경기에서 더 못 뛰어요.', why: '슛하던 선수에게 파울하면 자유투를 줘요.', ref: '제34 · 41조', visual: { kind: 'fouls', n: 5, label: '5번째 파울 → 그 경기 끝' } },
+      { title: '드리블로 이동', line: '공을 든 채 걸을 수 없어요. 튀기며 가거나(드리블) 패스로 옮겨요.', why: '한 발(축발)은 바닥에 붙이고 다른 발로만 돌 수 있어요(피벗).', ref: '제24 · 25조', img: 'sports/ai/bb-key-1.jpg', visual: { kind: 'travel' } },
+      { title: '24초 안에 슛', line: '공을 잡은 팀은 24초 안에 슛해서 링에 맞히거나 넣어야 해요.', why: '우리 코트에서는 8초 안에 넘어가고, 상대 제한구역에는 3초 넘게 서 있으면 안 돼요.', ref: '제26 · 28 · 29조', img: 'sports/ai/bb-key-2.jpg', visual: { kind: 'timer', n: 24, unit: '초', label: '공격 시간' } },
+      { title: '1 · 2 · 3점', line: '어디서 넣었는지에 따라 점수가 달라요.', why: '3점 선 밖 3점, 안쪽 2점, 자유투 1점.', ref: '제16조', img: 'sports/ai/bb-key-3.jpg', visual: { kind: 'points', items: [{ n: '1', label: '자유투' }, { n: '2', label: '3점 선 안' }, { n: '3', label: '3점 선 밖' }] } },
+      { title: '파울 5개면 끝', line: '밀기 · 잡기 · 막기 같은 불법 접촉이 파울이고, 한 선수가 5개면 그 경기에서 더 못 뛰어요.', why: '슛하던 선수에게 파울하면 자유투를 줘요.', ref: '제34 · 41조', img: 'sports/ai/bb-key-4.jpg', visual: { kind: 'fouls', n: 5, label: '5번째 파울 → 그 경기 끝' } },
     ],
     quiz: [
       { q: '드리블을 멈추고 공을 잡은 뒤 다시 드리블해도 된다.', a: false, why: '더블 드리블이에요(슛 · 상대 터치 뒤에는 다시 할 수 있어요).', ref: '24.2' },

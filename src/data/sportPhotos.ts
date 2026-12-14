@@ -11,12 +11,22 @@ export interface SportPhoto {
   illust?: boolean
   /** 출처 사이트 (없으면 위키미디어 공용) */
   site?: string
+  /** AI 생성 그림 (2026-12-14, Google Gemini) — 규칙과 맞는지 눈으로 확인한 것만 */
+  ai?: boolean
 }
 
 /** '사진: 저작자 · 라이선스 · 사이트' 한 줄 */
-export const photoCredit = (p: SportPhoto) => `${p.illust ? '그림' : '사진'}: ${p.credit} · ${p.license} · ${p.site ?? '위키미디어 공용'}`
+export const photoCredit = (p: SportPhoto) => p.ai ? '그림: AI 생성(Google Gemini) · 규칙과 맞는지 확인한 참고 그림' : `${p.illust ? '그림' : '사진'}: ${p.credit} · ${p.license} · ${p.site ?? '위키미디어 공용'}`
 
 export const PHOTOS: Record<string, SportPhoto> = {
+  // AI 생성 장면 그림 (2026-12-14 교사: '종목다운 PPT') — public/sports/ai/, 한 장씩 눈으로 확인
+  "ai-bb-overview": { src: "sports/ai/bb-sec-overview.jpg", credit: "AI 생성 — 5명씩 두 팀 경기", license: "AI 생성(Google Gemini)", url: "", ai: true },
+  "ai-bb-jumpball": { src: "sports/ai/bb-sec-jumpball.jpg", credit: "AI 생성 — 점프볼", license: "AI 생성(Google Gemini)", url: "", ai: true },
+  "ai-bb-violation": { src: "sports/ai/bb-sec-violation.jpg", credit: "AI 생성 — 트래블링 신호", license: "AI 생성(Google Gemini)", url: "", ai: true },
+  "ai-bb-holding": { src: "sports/ai/bb-sec-holding.jpg", credit: "AI 생성 — 잡기 파울", license: "AI 생성(Google Gemini)", url: "", ai: true },
+  "ai-bb-signal": { src: "sports/ai/bb-sec-signal.jpg", credit: "AI 생성 — 3점 시도 신호", license: "AI 생성(Google Gemini)", url: "", ai: true },
+  "ai-bb-warmup": { src: "sports/ai/bb-sec-warmup.jpg", credit: "AI 생성 — 준비운동", license: "AI 생성(Google Gemini)", url: "", ai: true },
+  "ai-bb-talk": { src: "sports/ai/bb-sec-talk.jpg", credit: "AI 생성 — 수업 마무리 이야기", license: "AI 생성(Google Gemini)", url: "", ai: true },
   // 자유 이용 삽화 (2026-11-03 교사 요청 "자유 이용 삽화를 최대한 찾아서") — 위키미디어 공용 · rawpixel 퍼블릭 도메인(CC0)
   "il-bb-jumpshot": { src: "sports/il-bb-jumpshot.jpg", credit: "johnny_automatic (Open Clip Art Library)", license: "CC0", url: "https://commons.wikimedia.org/wiki/File:Basketball_player.svg", illust: true, site: "위키미디어 공용" },
   "il-fs-22": { src: "sports/il-fs-22.jpg", credit: "Sribit", license: "CC BY-SA 4.0", url: "https://commons.wikimedia.org/wiki/File:Formasi_futsal_2-2_GK_F_F_A_P.svg", illust: true, site: "위키미디어 공용" },

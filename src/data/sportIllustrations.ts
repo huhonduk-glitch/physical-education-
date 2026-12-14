@@ -8,6 +8,13 @@ import type { Figure } from './sports'
  */
 export const SECTION_ILLUST: Record<string, Record<string, Figure>> = {
   basketball: {
+    '한눈에 보기': { kind: 'photo', photo: 'ai-bb-overview', caption: '두 팀이 코트에서 경기해요' },
+    '경기 진행': { kind: 'photo', photo: 'ai-bb-jumpball', caption: '가운데 원에서 점프볼로 시작해요' },
+    '주요 규칙 — 바이얼레이션': { kind: 'photo', photo: 'ai-bb-violation', caption: '공을 든 채 걸으면 트래블링 — 심판이 두 주먹을 돌려요' },
+    '반칙(파울)과 벌칙': { kind: 'photo', photo: 'ai-bb-holding', caption: '상대 팔을 잡으면 파울 — 심판이 주먹을 들어요' },
+    '심판 신호': { kind: 'photo', photo: 'ai-bb-signal', caption: '3점 시도 — 손가락 세 개를 펴서 들어요' },
+    '안전 · 준비운동': { kind: 'photo', photo: 'ai-bb-warmup', caption: '발목 · 손가락 · 다리를 먼저 풀어요' },
+    '생각해 봅시다': { kind: 'photo', photo: 'ai-bb-talk', caption: '수업을 마치며 둘러앉아 이야기해요' },
     기술: { kind: 'photo', photo: 'il-bb-jumpshot', caption: '점프 슛 — 무릎을 굽혔다 펴며 가장 높은 곳에서 손목으로 밀어 던져요' },
     포지션: { kind: 'photo', photo: 'il-bb-positions', caption: '공격 때 다섯 자리 — ① 포인트 가드 ② 슈팅 가드 ③ 스몰 포워드 ④ 파워 포워드 ⑤ 센터' },
     전술: { kind: 'photo', photo: 'il-bb-zone', caption: '2-3 지역 방어 — 앞에 2명(①②), 뒤에 3명(④⑤③)이 사람 대신 구역을 맡아 골 밑을 지켜요' },
