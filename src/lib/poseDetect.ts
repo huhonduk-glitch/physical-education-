@@ -3,18 +3,20 @@
  * 인식 파일은 앱과 같은 주소의 public/pose/ 사본(scripts/fetch-pose-models.mjs) — 구글 주소를 부르지 않는다.
  */
 import type { PoseLandmarker } from '@mediapipe/tasks-vision'
+import { THUMB_H, THUMB_W } from './camMotion'
 import type { PoseFrame } from './poseSeries'
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
 
-export async function loadLandmarker(model: 'lite' | 'full'): Promise<PoseLandmarker> {
+/** lite = 찍는 중 미리보기, heavy = 분석(가장 정밀, 30 MB). numPoses: 화면에 다른 사람이 있어도 뛴 사람을 고를 수 있게 여러 명 */
+export async function loadLandmarker(model: 'lite' | 'full' | 'heavy', numPoses = 1): Promise<PoseLandmarker> {
   const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision')
   const files = await FilesetResolver.forVisionTasks(`${BASE}/pose/wasm`)
   const make = (delegate: 'GPU' | 'CPU') =>
     PoseLandmarker.createFromOptions(files, {
       baseOptions: { modelAssetPath: `${BASE}/pose/models/pose_landmarker_${model}.task`, delegate },
       runningMode: 'VIDEO',
-      numPoses: 1,
+      numPoses,
     })
   try {
     return await make('GPU')
@@ -31,9 +33,27 @@ export function detectAt(lm: PoseLandmarker, src: HTMLVideoElement, t: number, b
   const ms = base + t * 1000
   const r = lm.detectForVideo(src, ms)
   lastStamp.set(lm, ms)
-  const p = r.landmarks[0]
-  return { t, pts: p ? p.map((q) => ({ x: q.x, y: q.y, v: q.visibility ?? 0 })) : null }
+  const people = r.landmarks.map((p) => p.map((q) => ({ x: q.x, y: q.y, v: q.visibility ?? 0 })))
+  return { t, pts: people[0] ?? null, ...(people.length > 1 && { people }), g: thumb(src) }
 }
+// 카메라 움직임 재기용 작은 흑백 그림 (camMotion.withCamera가 쓰고 버림)
+let thumbCtx: CanvasRenderingContext2D | null | undefined
+function thumb(src: HTMLVideoElement): Uint8Array | undefined {
+  if (typeof document === 'undefined') return undefined // 시험(노드)에는 그림이 없다
+  if (thumbCtx === undefined) {
+    const c = document.createElement('canvas')
+    c.width = THUMB_W
+    c.height = THUMB_H
+    thumbCtx = c.getContext('2d', { willReadFrequently: true })
+  }
+  if (!thumbCtx) return undefined
+  thumbCtx.drawImage(src, 0, 0, THUMB_W, THUMB_H)
+  const d = thumbCtx.getImageData(0, 0, THUMB_W, THUMB_H).data
+  const g = new Uint8Array(THUMB_W * THUMB_H)
+  for (let i = 0; i < g.length; i++) g[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29) >> 8
+  return g
+}
+
 export const stampBase = (lm: PoseLandmarker) => (lastStamp.get(lm) ?? 0) + 1
 
 const COMMON_FPS = [24, 25, 30, 50, 60, 120, 240]

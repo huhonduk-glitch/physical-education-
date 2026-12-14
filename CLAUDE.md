@@ -1140,3 +1140,11 @@ attendance      { id, schoolYear, groupId, studentId, date, period?, status: 'ab
 ### 6-36. 에듀집 개인정보 처리방침 마무리 (2026-12-12, 지시서 `physical-education-_2026-12-09_에듀집 마무리(성명 · 배포).md`, 브랜치 `privacy-edujip`)
 - 처리방침 원본 `portfolio/privacy.md`(제1조~제12조, 에듀집 공통틀) → 웹 `/privacy/`는 `node scripts/privacy-page.ts`로 만들고 앱 `/more/privacy`는 같은 md를 읽음. md를 고치면 스크립트를 꼭 다시 돌림(`tests/privacyPolicy.test.ts`가 둘이 같은지 · `{{` 없는지 검사)
 - 보호책임자 성명 · 시행일 2026-12-12(실제 배포일). [전체 데이터 삭제] = `src/db/wipe.ts` `wipeAll`(기록 저장소 + 자료 파일 PDF 저장소 + 자동 백업 저장소, 시연 모드는 실제 자동 백업을 건드리지 않음, 테스트 `tests/wipeAll.test.ts`). 공유 공간 안내 문구 = '제작자가 운영하는 서버'. v1.31.2
+
+### 6-37. 자세 분석 분석판 (2026-12-14 교사 '지금 너무 허접해, 이 릴스처럼 — 인식도 잘하고 결과도 풍부하게 과학적으로', 브랜치 `pose-rich`)
+- 참고: 교사가 준 인스타 릴스(MediaPipe로 만든 운동 분석 앱 — 어두운 분석판 · 단계 탭 · 그래프 · 번호 붙은 실시간 값 · 체크 · 코칭 문구 · 영상 위 번호 · 기준선 · 궤적). 구성만 참고. **점수(/100)는 만들지 않음**(근거 없음, 6-35 결정 유지)
+- 인식: heavy 모델(30.7 MB, `scripts/fetch-pose-models.mjs` SHA-256 고정) · `numPoses 3` → `pickJumper`(엉덩이가 가장 많이 옆으로 간 사람, 같은 사람 겹친 결과 버림 · 끊긴 조각 이어 붙임 — 실제 영상에서 둘 다 발견). `camMotion.ts`: 장면마다 160×90 흑백 그림으로 배경 밀림을 재서(사람 칸 빼고 블록 맞추기) `PoseFrame.bg` → `buildSeries`가 빼고, 그릴 때 더함(손으로 따라 찍은 영상)
+- 순간 찾기 바꿈: 떠 있음 = **뒤꿈치 · 발끝이 둘 다 앞으로 움직임**(1초에 다리 길이 1.2배 넘게). 실제 체육관 영상 4개에서 착지 자리가 원근 때문에 화면에서 더 높아 '발 높이' 방식으론 착지를 못 찾았음. 뜬 구간 0.15~1초 중 엉덩이가 앞으로 가장 많이 간 것, 걸러 내며 번진 2~3장면은 근처 발이 가장 낮은 장면으로 다시 맞춤. 실제 영상 4개를 장면마다 눈으로 본 것과 1~2장면 안
+- 숫자(`sljump.ts` `jumpNumbers`): 키 → 축척 `LEG_OF_HEIGHT 0.491`(넓적다리 + 종아리 = 키 × 0.245 + 0.246, Winter 인체 비율 — **원문 대조 못 함**, 코드에 표시) · 어림 기록 = 이륙 전 발끝 ~ 착지 뒤꿈치 · 이륙 속도 · 방향 · 앉은 깊이 · 밀기 시간 · 단계 `stageStarts` · 실시간 `liveAt` · 체크 색 `checkState`(교사 기준 있을 때만, 팔 흔들기만 근거 있음)
+- 화면 `PoseResult.tsx` 분석판 · `JumpChart.tsx` · `overlay.ts`(바닥선 · 구름선 · 궤적 · 각도 호 · 번호 · 착지 거리, HUD) · [분석 영상 저장](0.5배 재생을 캔버스로 녹화, 최대 1280px). 키는 페이지 메모리에만(PAPS 신장으로 미리 채움)
+- 시험 `tests/sljumpNumbers.test.ts` · `tests/camMotion.test.ts` · `tests/sljump.test.ts`(원근 착지). 실제 학생 영상 · 몸 점은 저장소에 넣지 않음(scratchpad에서만, 끝나고 휴지통)

@@ -29,6 +29,12 @@ describe('findPhases', () => {
     const q = findPhases(buildSeries(j.frames, 1)!)
     expect(Math.abs(q.landing! - j.truth.landing)).toBeLessThanOrEqual(1)
   })
+  it('착지 자리가 원근 때문에 화면에서 더 높아도(실제 체육관 영상) 착지를 ±1장면 안에서 찾는다', () => {
+    const j = synthJump({ landDrop: -0.06 })
+    const q = findPhases(buildSeries(j.frames, 1)!)
+    expect(Math.abs(q.takeoff! - j.truth.takeoff)).toBeLessThanOrEqual(1)
+    expect(Math.abs(q.landing! - j.truth.landing)).toBeLessThanOrEqual(1)
+  })
   it('착지 전에 끊기면 착지 · 체공 · 착지 값이 없다', () => {
     const s = series({ cutBeforeLanding: true })
     const q = findPhases(s)
@@ -129,7 +135,7 @@ describe('armTrunk (몸통 아래 방향 기준, 뒤로 = +)', () => {
   const at = (wrist: { x: number; y: number }): Series => {
     const p = (x: number, y: number) => [{ x, y }]
     return {
-      t: [0], fps: 60, side: 'r', dir: 1, leg: 0.4,
+      t: [0], fps: 60, side: 'r', dir: 1, leg: 0.4, bg: [{ x: 0, y: 0 }],
       j: { shoulder: p(0, 0), hip: p(0, 0.3), wrist: [wrist], elbow: p(0, 0), knee: p(0, 0.5), ankle: p(0, 0.7), heel: p(0, 0.7), toe: p(0, 0.7) },
     }
   }

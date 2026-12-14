@@ -14,8 +14,88 @@ export const LM = {
 
 /** 0~1 정규화 좌표(y는 아래로 +), v = 보임 정도 0~1 */
 export interface LmPt { x: number; y: number; v: number }
-/** t = 영상 시각(초), 사람을 못 찾은 장면은 pts null */
-export interface PoseFrame { t: number; pts: LmPt[] | null }
+/** t = 영상 시각(초), 사람을 못 찾은 장면은 pts null. people = 여러 명을 찾았을 때 모두 (pickJumper가 한 명으로 줄임) */
+export interface PoseFrame {
+  t: number
+  pts: LmPt[] | null
+  people?: LmPt[][]
+  /** 카메라 움직임 재기용 작은 흑백 그림 (withCamera가 bg로 바꾸고 버림) */
+  g?: Uint8Array
+  /** 첫 장면보다 배경이 밀린 양 (화면 비율) — 실제 자리 = 화면 자리 − bg */
+  bg?: { x: number; y: number }
+}
+
+const hipMid = (p: LmPt[]) => ({ x: (p[LM.lHip].x + p[LM.rHip].x) / 2, y: (p[LM.lHip].y + p[LM.rHip].y) / 2 })
+
+/**
+ * 여러 명이 찍힌 영상에서 뛴 사람만 남긴다: 장면마다 사람을 가까운 엉덩이끼리 이어 사람별 줄을 만들고,
+ * 엉덩이가 가로로 가장 많이 움직인 줄(= 멀리뛰기 한 사람)을 고른다. 한 명만 찍힌 장면만 있으면 그대로.
+ */
+export function pickJumper(frames: PoseFrame[]): PoseFrame[] {
+  if (!frames.some((f) => f.people)) return frames
+  const STEP = 0.12 // 한 장면에 엉덩이가 이만큼(화면 비율) 넘게 옮기면 다른 사람으로 본다
+  const tracks: { at: (LmPt[] | null)[]; last: { x: number; y: number }; seen: number }[] = []
+  const world = (p: LmPt[], f: PoseFrame) => {
+    const h = hipMid(p)
+    return { x: h.x - (f.bg?.x ?? 0), y: h.y - (f.bg?.y ?? 0) }
+  }
+  frames.forEach((f, i) => {
+    const cands = f.people ?? (f.pts ? [f.pts] : [])
+    const used = new Set<number>()
+    const taken: { x: number; y: number }[] = []
+    for (const p of cands) {
+      const h = world(p, f)
+      // 같은 사람을 두 번 잡은 겹친 결과는 버린다 (실제 영상에서 이것 때문에 따라가던 학생이 둘로 끊겼다)
+      if (taken.some((q) => Math.hypot(q.x - h.x, q.y - h.y) < 0.06)) continue
+      taken.push(h)
+      let best = -1
+      let bestD = STEP
+      tracks.forEach((tr, k) => {
+        const d = Math.hypot(tr.last.x - h.x, tr.last.y - h.y)
+        if (!used.has(k) && tr.at[i] === undefined && i - tr.seen <= 15 && d < bestD) (best = k), (bestD = d)
+      })
+      if (best < 0) {
+        tracks.push({ at: Array(frames.length).fill(undefined), last: h, seen: i })
+        best = tracks.length - 1
+      }
+      used.add(best)
+      tracks[best].at[i] = p
+      tracks[best].last = h
+      tracks[best].seen = i
+    }
+  })
+  const spread = (tr: (typeof tracks)[number]) => {
+    const xs = tr.at.flatMap((p, i) => (p ? [world(p, frames[i]).x] : []))
+    return xs.length < 10 ? -1 : Math.max(...xs) - Math.min(...xs)
+  }
+  const jumper = tracks.reduce((a, b) => (spread(b) > spread(a) ? b : a))
+  // 놓쳤다가 다시 잡혀 조각난 같은 사람을 앞뒤로 이어 붙인다 (빈틈 0.5초 · 엉덩이 거리 0.15 안)
+  const span = (at: (LmPt[] | null | undefined)[]) => {
+    const idx = at.flatMap((p, i) => (p ? [i] : []))
+    return idx.length ? { a: idx[0], b: idx[idx.length - 1] } : null
+  }
+  const joins = (i: number, pi: LmPt[], j: number, pj: LmPt[]) => {
+    const u = world(pi, frames[i])
+    const w = world(pj, frames[j])
+    return j - i <= 15 && Math.hypot(u.x - w.x, u.y - w.y) < 0.15
+  }
+  for (let grew = true; grew; ) {
+    grew = false
+    const J = span(jumper.at)!
+    for (const tr of tracks) {
+      const T = tr === jumper ? null : span(tr.at)
+      if (!T) continue
+      const after = T.a > J.b && joins(J.b, jumper.at[J.b]!, T.a, tr.at[T.a]!)
+      const before = T.b < J.a && joins(T.b, tr.at[T.b]!, J.a, jumper.at[J.a]!)
+      if (!after && !before) continue
+      tr.at.forEach((p, i) => { if (p) jumper.at[i] = p })
+      tr.at = []
+      grew = true
+      break
+    }
+  }
+  return frames.map((f, i) => ({ t: f.t, pts: jumper.at[i] ?? null, ...(f.bg && { bg: f.bg }) }))
+}
 
 export type Joint = 'shoulder' | 'elbow' | 'wrist' | 'hip' | 'knee' | 'ankle' | 'heel' | 'toe'
 export const JOINTS: Joint[] = ['shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle', 'heel', 'toe']
@@ -34,6 +114,8 @@ export interface Series {
   /** 엉덩이–발목 거리 가운데값 (문턱을 몸 크기에 맞추려고) */
   leg: number
   j: Record<Joint, Pt[]>
+  /** 장면마다 배경 밀림(화면 비율). 그릴 때 화면 자리 = 값 + bg */
+  bg: { x: number; y: number }[]
 }
 
 const MIN_V = 0.5
@@ -99,7 +181,8 @@ export function buildSeries(frames: PoseFrame[], aspect: number): Series | null 
   const s: 0 | 1 = sideV(1) >= sideV(0) ? 1 : 0
   const pick = (f: PoseFrame, j: Joint): Pt | null => {
     const p = f.pts?.[IDX[j][s]]
-    return p && p.v >= MIN_V ? { x: p.x * aspect, y: p.y } : null
+    // 손으로 따라 찍어 카메라가 움직였으면 배경 밀림만큼 빼서 바닥에 붙은 자리로
+    return p && p.v >= MIN_V ? { x: (p.x - (f.bg?.x ?? 0)) * aspect, y: p.y - (f.bg?.y ?? 0) } : null
   }
 
   const legs = frames.flatMap((f) => {
@@ -147,5 +230,6 @@ export function buildSeries(frames: PoseFrame[], aspect: number): Series | null 
     }),
   ) as Record<Joint, Pt[]>
 
-  return { t, fps, side: s ? 'r' : 'l', dir, leg, j }
+  const bg = frames.map((f) => f.bg ?? { x: 0, y: 0 })
+  return { t, fps, side: s ? 'r' : 'l', dir, leg, j, bg }
 }
