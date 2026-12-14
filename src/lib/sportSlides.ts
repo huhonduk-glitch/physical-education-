@@ -27,14 +27,21 @@ export const PER_SLIDE_WITH_FIGURE = 4
 export function stepsOf(s: Slide): number {
   switch (s.kind) {
     case 'key':
-      return s.key.why ? 2 : 1
+      return s.key.img ? 0 : s.key.why ? 2 : 1
     case 'section':
-      return s.items.length + (s.specs?.length ? 1 : 0)
+      return teachImage(s) ? 0 : s.items.length + (s.specs?.length ? 1 : 0)
     case 'quiz':
       return 1
     default:
       return 0
   }
+}
+
+/** 가르치는 그림(AI 장면 + 글자를 합친 도식) — 있으면 장 전체가 이 그림 (2026-12-15) */
+export function teachImage(s: Slide): SportPhoto | undefined {
+  if (s.kind !== 'section' || s.figure?.kind !== 'photo') return undefined
+  const p = PHOTOS[s.figure.photo]
+  return p?.ai && p.illust ? p : undefined
 }
 
 export function buildSlides(g: SportGuide): Slide[] {

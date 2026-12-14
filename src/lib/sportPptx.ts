@@ -5,7 +5,7 @@ import { rulePosterSvg } from '../components/RulePoster'
 import RuleVisual, { type Visual } from '../components/RuleVisual'
 import type { SportGuide } from '../data/sports'
 import { PHOTOS, photoCredit } from '../data/sportPhotos'
-import { buildSlides } from './sportSlides'
+import { buildSlides, teachImage } from './sportSlides'
 import { SPORT_KEYS } from '../data/sportKeys'
 
 /**
@@ -173,18 +173,22 @@ export async function downloadSportPptx(g: SportGuide): Promise<void> {
     const court = s.figure?.kind === 'court' ? s.figure : null
     let x = 0.6
     let w = 12.1
+    const notes = s.notes?.map((it) => `• ${it.t}${it.ref ? ` [${it.ref}]` : ''}`).join('\n')
+    if (ill && teachImage(s)) {
+      // 가르치는 그림(제목 · 키워드가 그림 안에)이 장 전체 — 키워드 · 문장은 발표자 노트
+      slide.addImage(fit(await toPng(`${BASE}${ill.src}`, 1800), 0.25, 0.2, 12.83, 7.2))
+      slide.addNotes([s.items.map((it) => it.t).join(' / '), notes].filter(Boolean).join('\n'))
+      continue
+    }
     if (photo) {
+      // 키워드 장은 그림이 주인공 — 더 넓게
+      const pw = s.notes ? 7 : 6
       const img = await toPng(`${BASE}${photo.src}`, 1400)
-      slide.addImage(cover(img, 0, 0.08, 6, 7.42))
-      slide.addShape(pptx.ShapeType.rect, { x: 4.6, y: 0, w: 1.4, h: 7.5, fill: { color: T.bg, transparency: 45 }, line: { color: T.bg, transparency: 100 } })
-      slide.addText(photoCredit(photo), { x: 0.2, y: 7.05, w: 5.6, h: 0.35, fontFace: FONT, fontSize: 9, color: DIM })
-      x = 6.4
-      w = 6.4
-    } else if (ill?.ai) {
-      // 가르치는 그림(AI 장면 + 글자, 바탕 있음)은 크게
-      w = 3.7
-      const box = fit(await toPng(`${BASE}${ill.src}`, 1800), 4.5, 0.3, 8.6, 6.95)
-      slide.addImage(box)
+      slide.addImage(cover(img, 0, 0.08, pw, 7.42))
+      slide.addShape(pptx.ShapeType.rect, { x: pw - 1.4, y: 0, w: 1.4, h: 7.5, fill: { color: T.bg, transparency: 45 }, line: { color: T.bg, transparency: 100 } })
+      slide.addText(photoCredit(photo), { x: 0.2, y: 7.05, w: pw - 0.4, h: 0.35, fontFace: FONT, fontSize: 9, color: DIM })
+      x = pw + 0.4
+      w = 13.33 - x - 0.4
     } else if (ill && s.figure) {
       w = 5.9
       const img = await toPng(`${BASE}${ill.src}`, 1200, '#ffffff')
@@ -216,10 +220,10 @@ ${photoCredit(ill)}`, { x: 6.8, y: 6.65, w: 6, h: 0.7, fontFace: FONT, fontSize:
     }
     if (s.notes) {
       slide.addText(
-        s.items.map((it) => ({ text: it.t, options: { bullet: { code: '25A0', indent: 30 }, breakLine: true } })),
-        { x, y, w, h: 7.2 - y, fontFace: FONT, fontSize: 30, bold: true, color: WHITE, valign: 'top', paraSpaceAfter: 18, fit: 'shrink' },
+        s.items.flatMap((it) => [{ text: '■  ', options: { color: T.accent } }, { text: it.t, options: { breakLine: true } }]),
+        { x, y, w, h: 7.2 - y, fontFace: FONT, fontSize: 26, bold: true, color: WHITE, valign: 'top', paraSpaceAfter: 18, fit: 'shrink' },
       )
-      slide.addNotes(s.notes.map((it) => `• ${it.t}${it.ref ? ` [${it.ref}]` : ''}`).join('\n'))
+      if (notes) slide.addNotes(notes)
       continue
     }
     slide.addText(

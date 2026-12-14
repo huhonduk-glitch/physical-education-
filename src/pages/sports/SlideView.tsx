@@ -5,7 +5,7 @@ import RuleVisual, { NETBALL_AREAS, NETBALL_ORDER, type NetballPos } from '../..
 import { sportOf, type Figure } from '../../data/sports'
 import { PHOTOS, photoCredit } from '../../data/sportPhotos'
 import { SPORT_KEYS, type KeyRule } from '../../data/sportKeys'
-import type { Slide } from '../../lib/sportSlides'
+import { teachImage, type Slide } from '../../lib/sportSlides'
 
 const BASE = import.meta.env.BASE_URL
 
@@ -269,6 +269,13 @@ export default function SlideView({ slide, step = 99 }: { slide: Slide; step?: n
       </div>
     )
 
+  const teach = teachImage(slide)
+  if (teach)
+    return (
+      <div className="flex h-full items-center justify-center bg-black p-[1.5%]">
+        <img src={`${BASE}${teach.src}`} alt={slide.kind === 'section' ? slide.title : ''} className="max-h-full max-w-full rounded-2xl object-contain" />
+      </div>
+    )
   return <SectionSlide slide={slide} step={step} />
 }
 

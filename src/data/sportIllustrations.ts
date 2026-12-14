@@ -15,9 +15,10 @@ export const SECTION_ILLUST: Record<string, Record<string, Figure>> = {
     '심판 신호': { kind: 'photo', photo: 'ai-bb-signals', caption: '농구 심판 신호 7가지' },
     '안전 · 준비운동': { kind: 'photo', photo: 'ai-bb-warmup', caption: '발목 · 손가락 · 다리를 먼저 풀어요' },
     '생각해 봅시다': { kind: 'photo', photo: 'ai-bb-talk', caption: '수업을 마치며 둘러앉아 이야기해요' },
-    기술: { kind: 'photo', photo: 'il-bb-jumpshot', caption: '점프 슛 — 무릎을 굽혔다 펴며 가장 높은 곳에서 손목으로 밀어 던져요' },
-    포지션: { kind: 'photo', photo: 'il-bb-positions', caption: '공격 때 다섯 자리 — ① 포인트 가드 ② 슈팅 가드 ③ 스몰 포워드 ④ 파워 포워드 ⑤ 센터' },
-    전술: { kind: 'photo', photo: 'il-bb-zone', caption: '2-3 지역 방어 — 앞에 2명(①②), 뒤에 3명(④⑤③)이 사람 대신 구역을 맡아 골 밑을 지켜요' },
+    기술: { kind: 'photo', photo: 'ai-bb-skills', caption: '드리블 · 체스트 패스 · 바운드 패스 · 레이업 · 세트 슛' },
+    포지션: { kind: 'photo', photo: 'ai-bb-positions', caption: '공격 때 다섯 자리' },
+    전술: { kind: 'photo', photo: 'ai-bb-tactics', caption: '속공 · 대인 방어 · 지역 방어 2-3 · 스크린' },
+    '순위 정하기': { kind: 'photo', photo: 'ai-bb-standings', caption: '리그전 승점과 같을 때 정하는 순서 (FIBA 부록 D)' },
   },
   football: {
     '한눈에 보기': { kind: 'photo', photo: 'il-fb-player', caption: '공을 몰고 가는 선수(드리블)' },

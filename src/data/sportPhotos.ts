@@ -25,6 +25,10 @@ export const PHOTOS: Record<string, SportPhoto> = {
   "ai-bb-violation": { src: "sports/ai/bb-sec-violation.jpg", credit: "AI 생성 — 트래블링 신호", license: "AI 생성(Google Gemini)", url: "", ai: true },
   "ai-bb-holding": { src: "sports/ai/bb-sec-holding.jpg", credit: "AI 생성 — 잡기 파울", license: "AI 생성(Google Gemini)", url: "", ai: true },
   "ai-bb-warmup": { src: "sports/ai/bb-sec-warmup.jpg", credit: "AI 생성 — 준비운동", license: "AI 생성(Google Gemini)", url: "", ai: true },
+  "ai-bb-skills": { src: "sports/ai/bb-skills.jpg", credit: "AI 생성 — 기술 5가지 동작", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
+  "ai-bb-positions": { src: "sports/ai/bb-positions.jpg", credit: "AI 생성 — 포지션 다섯 자리", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
+  "ai-bb-tactics": { src: "sports/ai/bb-tactics.jpg", credit: "AI 생성 — 전술 작전판", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
+  "ai-bb-standings": { src: "sports/ai/bb-standings.jpg", credit: "AI 생성 — 리그전 순위", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
   "ai-bb-signals": { src: "sports/ai/bb-signals.jpg", credit: "AI 생성 — 심판 신호 7가지", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
   "ai-bb-talk": { src: "sports/ai/bb-sec-talk.jpg", credit: "AI 생성 — 수업 마무리 이야기", license: "AI 생성(Google Gemini)", url: "", ai: true },
   // 자유 이용 삽화 (2026-11-03 교사 요청 "자유 이용 삽화를 최대한 찾아서") — 위키미디어 공용 · rawpixel 퍼블릭 도메인(CC0)
