@@ -24,8 +24,8 @@ export const PHOTOS: Record<string, SportPhoto> = {
   "ai-bb-jumpball": { src: "sports/ai/bb-sec-jumpball.jpg", credit: "AI 생성 — 점프볼", license: "AI 생성(Google Gemini)", url: "", ai: true },
   "ai-bb-violation": { src: "sports/ai/bb-sec-violation.jpg", credit: "AI 생성 — 트래블링 신호", license: "AI 생성(Google Gemini)", url: "", ai: true },
   "ai-bb-holding": { src: "sports/ai/bb-sec-holding.jpg", credit: "AI 생성 — 잡기 파울", license: "AI 생성(Google Gemini)", url: "", ai: true },
-  "ai-bb-signal": { src: "sports/ai/bb-sec-signal.jpg", credit: "AI 생성 — 3점 시도 신호", license: "AI 생성(Google Gemini)", url: "", ai: true },
   "ai-bb-warmup": { src: "sports/ai/bb-sec-warmup.jpg", credit: "AI 생성 — 준비운동", license: "AI 생성(Google Gemini)", url: "", ai: true },
+  "ai-bb-signals": { src: "sports/ai/bb-signals.jpg", credit: "AI 생성 — 심판 신호 7가지", license: "AI 생성(Google Gemini)", url: "", ai: true, illust: true },
   "ai-bb-talk": { src: "sports/ai/bb-sec-talk.jpg", credit: "AI 생성 — 수업 마무리 이야기", license: "AI 생성(Google Gemini)", url: "", ai: true },
   // 자유 이용 삽화 (2026-11-03 교사 요청 "자유 이용 삽화를 최대한 찾아서") — 위키미디어 공용 · rawpixel 퍼블릭 도메인(CC0)
   "il-bb-jumpshot": { src: "sports/il-bb-jumpshot.jpg", credit: "johnny_automatic (Open Clip Art Library)", license: "CC0", url: "https://commons.wikimedia.org/wiki/File:Basketball_player.svg", illust: true, site: "위키미디어 공용" },

@@ -11,8 +11,9 @@ describe('종목 슬라이드', () => {
       const s = buildSlides(g)
       expect(s[0].kind).toBe('cover')
       expect(s.at(-1)!.kind).toBe('sources')
-      const items = s.flatMap((x) => (x.kind === 'section' ? x.items : []))
-      expect(items.length).toBe(g.sections.reduce((n, sec) => n + sec.items.length, 0))
+      // 키워드 장은 원래 문장이 발표자 노트(notes)로 간다 — 어느 쪽이든 빠지는 줄 없음
+      const shown = new Set(s.flatMap((x) => (x.kind === 'section' ? (x.notes ?? x.items).map((it) => it.t) : [])))
+      for (const sec of g.sections) for (const it of sec.items) expect(shown.has(it.t), `${g.id} ${sec.title}`).toBe(true)
       for (const x of s) if (x.kind === 'section') expect(x.items.length).toBeLessThanOrEqual(PER_SLIDE)
     }
   })

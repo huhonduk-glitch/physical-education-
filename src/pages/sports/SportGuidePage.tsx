@@ -9,7 +9,7 @@ import { SPORT_POSTERS } from '../../data/sportPosters'
 import { downloadSvgPng } from '../../lib/rulePoster'
 import { REF_BOARDS } from '../../data/refCalls'
 import { SPORT_KEYS } from '../../data/sportKeys'
-import { FigureView, KeyVisual } from './SlideView'
+import { FigureView, KeyImageGrid, KeyVisual } from './SlideView'
 
 /** 종목 한 개: 공식 규칙서를 줄인 요약. 줄마다 조항, 맨 아래 출처(규칙서 판) */
 export default function SportGuidePage() {
@@ -206,6 +206,7 @@ function PosterSection({ s }: { s: SportGuide }) {
           </figcaption>
         </figure>
       ))}
+      {KeyImageGrid({ sportId: s.id, className: 'rounded-3xl bg-white p-2 shadow-[var(--shadow-card)]' }) ?? (
       <figure className="overflow-hidden rounded-3xl bg-white shadow-[var(--shadow-card)]">
         <div className="[&>svg]:h-auto [&>svg]:w-full">
           <RulePoster sport={s} />
@@ -218,6 +219,7 @@ function PosterSection({ s }: { s: SportGuide }) {
         </figcaption>
         {err && <p className="px-3 pb-3 text-sm font-bold text-danger">{err}</p>}
       </figure>
+      )}
       </div>
     </section>
   )

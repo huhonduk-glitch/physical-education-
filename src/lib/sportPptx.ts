@@ -114,26 +114,12 @@ export async function downloadSportPptx(g: SportGuide): Promise<void> {
         slide.addImage(fit(img, 0.2, 0.15, 12.93, s.poster.note ? 6.55 : 7.2))
         slide.addText(`${s.poster.credit}${s.poster.note ? ` · 바로잡기 — ${s.poster.note}` : ''}`, { x: 0.3, y: s.poster.note ? 6.75 : 7.05, w: 12.7, h: s.poster.note ? 0.7 : 0.35, fontFace: FONT, fontSize: 11, color: s.poster.note ? 'FFD60A' : DIM, align: 'center', valign: 'top', fit: 'shrink' })
       } else if (keyImgs) {
-        const keys = keys0
-        heading(slide, s.title, 0.6, 0.35, 12, 0.7, 28)
-        const cols = keys.length === 4 ? 2 : Math.min(keys.length, 3)
-        const rows = Math.ceil(keys.length / cols)
-        const cw = (12.13 - (cols - 1) * 0.25) / cols
-        const ch = (6.35 - (rows - 1) * 0.2) / rows
-        for (const [i, k] of keys.entries()) {
-          const cx = 0.6 + (i % cols) * (cw + 0.25)
-          const cy = 1.0 + Math.floor(i / cols) * (ch + 0.2)
-          const iw = Math.min(cw * 0.48, (ch * 4) / 3)
-          slide.addImage(cover(await toPng(`${BASE}${k.img}`, 800), cx, cy, iw, ch))
-          slide.addText(
-            [
-              { text: `${i + 1}  `, options: { color: T.accent, fontSize: 20, bold: true } },
-              { text: k.title, options: { color: WHITE, fontSize: 20, bold: true, breakLine: true } },
-              { text: k.line, options: { color: MUTED, fontSize: 13 } },
-            ],
-            { x: cx + iw + 0.15, y: cy, w: cw - iw - 0.15, h: ch, fontFace: FONT, valign: 'middle', fit: 'shrink' },
-          )
-        }
+        // 핵심 규칙 그림(제목 · 키워드가 그림 안에 있음)을 2 × 2 · 한 줄로
+        const cols = keys0.length === 4 ? 2 : Math.min(keys0.length, 3)
+        const rows = Math.ceil(keys0.length / cols)
+        const cw = (12.73 - (cols - 1) * 0.2) / cols
+        const ch = (7.1 - (rows - 1) * 0.2) / rows
+        for (const [i, k] of keys0.entries()) slide.addImage(fit(await toPng(`${BASE}${k.img}`, 1200), 0.3 + (i % cols) * (cw + 0.2), 0.25 + Math.floor(i / cols) * (ch + 0.2), cw, ch))
       } else {
         const img = await toPng(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(rulePosterSvg(g))}`, 2400)
         slide.addImage({ data: img.data, x: 0, y: 0, w: 13.33, h: 7.5 })
@@ -142,10 +128,12 @@ export async function downloadSportPptx(g: SportGuide): Promise<void> {
     }
     if (s.kind === 'key') {
       if (s.key.img) {
-        // 장면 그림은 왼쪽에 꽉 채우고 오른쪽 끝을 바탕색으로 녹인다
-        slide.addImage(cover(await toPng(`${BASE}${s.key.img}`, 1400), 0, 0.08, 7.2, 7.42))
-        slide.addShape(pptx.ShapeType.rect, { x: 6.4, y: 0.08, w: 0.8, h: 7.42, fill: { color: T.bg, transparency: 35 }, line: { color: T.bg, transparency: 100 } })
-      } else slide.addImage(fit(await visualPng(s.key.visual), 0.4, 0.6, 6.8, 6.3))
+        // 가르치는 그림(제목 · 키워드 포함)이 장 전체 — 설명은 발표자 노트
+        slide.addImage(fit(await toPng(`${BASE}${s.key.img}`, 1800), 0.25, 0.2, 12.83, 7.2))
+        slide.addNotes([s.key.line, s.key.why, `[${s.key.ref}]`].filter(Boolean).join('\n'))
+        continue
+      }
+      slide.addImage(fit(await visualPng(s.key.visual), 0.4, 0.6, 6.8, 6.3))
       eyebrow(slide, String(s.no), `핵심 규칙 · ${s.total}가지 중`, 7.6, 1.2, 5.3)
       heading(slide, s.key.title, 7.6, 1.7, 5.3, 1.2, 38)
       slide.addText(s.key.line, { x: 7.6, y: 3, w: 5.3, h: 1.8, fontFace: FONT, fontSize: 22, bold: true, color: WHITE, valign: 'top', fit: 'shrink' })
@@ -192,6 +180,11 @@ export async function downloadSportPptx(g: SportGuide): Promise<void> {
       slide.addText(photoCredit(photo), { x: 0.2, y: 7.05, w: 5.6, h: 0.35, fontFace: FONT, fontSize: 9, color: DIM })
       x = 6.4
       w = 6.4
+    } else if (ill?.ai) {
+      // 가르치는 그림(AI 장면 + 글자, 바탕 있음)은 크게
+      w = 3.7
+      const box = fit(await toPng(`${BASE}${ill.src}`, 1800), 4.5, 0.3, 8.6, 6.95)
+      slide.addImage(box)
     } else if (ill && s.figure) {
       w = 5.9
       const img = await toPng(`${BASE}${ill.src}`, 1200, '#ffffff')
@@ -220,6 +213,14 @@ ${photoCredit(ill)}`, { x: 6.8, y: 6.65, w: 6, h: 0.7, fontFace: FONT, fontSize:
         slide.addText([{ text: sp.label, options: { fontSize: 11, color: MUTED, breakLine: true } }, { text: sp.value, options: { fontSize: 17, bold: true, color: WHITE } }], { x: cx + 0.1, y: cy, w: cw - 0.2, h: 0.85, fontFace: FONT, valign: 'middle', fit: 'shrink' })
       })
       y += Math.ceil(s.specs.length / cols) * 0.95 + 0.15
+    }
+    if (s.notes) {
+      slide.addText(
+        s.items.map((it) => ({ text: it.t, options: { bullet: { code: '25A0', indent: 30 }, breakLine: true } })),
+        { x, y, w, h: 7.2 - y, fontFace: FONT, fontSize: 30, bold: true, color: WHITE, valign: 'top', paraSpaceAfter: 18, fit: 'shrink' },
+      )
+      slide.addNotes(s.notes.map((it) => `• ${it.t}${it.ref ? ` [${it.ref}]` : ''}`).join('\n'))
+      continue
     }
     slide.addText(
       s.items.flatMap((it) => [

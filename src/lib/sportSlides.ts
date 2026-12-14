@@ -3,6 +3,7 @@ import { SPORT_GROUPS } from '../data/sports'
 import { SPORT_KEYS, type KeyRule, type Quiz } from '../data/sportKeys'
 import { PHOTOS, type SportPhoto } from '../data/sportPhotos'
 import { SPORT_POSTERS, type Poster } from '../data/sportPosters'
+import { slidePoints } from '../data/slidePoints'
 
 /**
  * 종목 자료 → 슬라이드 (2026-10-30 다시 짬: 교사가 준 강의 사이트처럼 검은 화면 · 큰 사진 · 큰 제목 · 누를 때마다 하나씩).
@@ -14,7 +15,8 @@ export type Slide =
   /** 한 장 그림: poster가 있으면 선생님이 만든 그림, 없으면 앱이 그린 핵심 규칙 포스터(RulePoster) */
   | { kind: 'poster'; title: string; sportId: string; poster?: Poster }
   | { kind: 'key'; no: number; total: number; key: KeyRule }
-  | { kind: 'section'; chapter: number; title: string; part?: string; lead?: string; items: GuideItem[]; specs?: Spec[]; figure?: Figure }
+  /** notes: 키워드 장일 때 원래 문장(선생님 대본, PPT 발표자 노트) — items는 키워드 */
+  | { kind: 'section'; chapter: number; title: string; part?: string; lead?: string; items: GuideItem[]; specs?: Spec[]; figure?: Figure; notes?: GuideItem[] }
   | { kind: 'quiz'; no: number; total: number; quiz: Quiz }
   | { kind: 'sources'; title: string; sources: GuideSource[]; photos: SportPhoto[]; posters: Poster[] }
 
@@ -45,6 +47,12 @@ export function buildSlides(g: SportGuide): Slide[] {
     keys.forEach((key, i) => out.push({ kind: 'key', no: i + 1, total: keys.length, key }))
   }
   g.sections.forEach((s, si) => {
+    const pts = slidePoints(g.id, s)
+    if (pts) {
+      // 키워드 장: 한 장에 키워드만, 문장은 대본(notes)으로
+      out.push({ kind: 'section', chapter: si + 1, title: s.title, items: pts.map((t) => ({ t })), specs: s.specs, figure: s.figure, notes: [...(s.lead ? [{ t: s.lead }] : []), ...s.items] })
+      return
+    }
     const per = s.figure || s.specs?.length ? PER_SLIDE_WITH_FIGURE : PER_SLIDE
     const chunks: GuideItem[][] = []
     for (let i = 0; i < s.items.length; i += per) chunks.push(s.items.slice(i, i + per))

@@ -4,7 +4,7 @@ import RulePoster from '../../components/RulePoster'
 import RuleVisual, { NETBALL_AREAS, NETBALL_ORDER, type NetballPos } from '../../components/RuleVisual'
 import { sportOf, type Figure } from '../../data/sports'
 import { PHOTOS, photoCredit } from '../../data/sportPhotos'
-import type { KeyRule } from '../../data/sportKeys'
+import { SPORT_KEYS, type KeyRule } from '../../data/sportKeys'
 import type { Slide } from '../../lib/sportSlides'
 
 const BASE = import.meta.env.BASE_URL
@@ -59,6 +59,19 @@ export function ZonesPicker({ dark = true }: { dark?: boolean }) {
           </button>
         ))}
       </div>
+    </div>
+  )
+}
+
+/** 핵심 규칙이 모두 가르치는 그림(img)이면 그 그림들을 한 장에 (2026-12-14) — 아니면 null */
+export function KeyImageGrid({ sportId, className = '' }: { sportId: string; className?: string }) {
+  const keys = SPORT_KEYS[sportId]?.keys ?? []
+  if (!keys.length || !keys.every((k) => k.img)) return null
+  return (
+    <div className={`grid gap-[1.5%] ${keys.length === 4 ? 'grid-cols-2' : 'grid-cols-3'} ${className}`}>
+      {keys.map((k) => (
+        <img key={k.title} src={`${BASE}${k.img}`} alt={k.title} className="h-full min-h-0 w-full rounded-xl object-contain" />
+      ))}
     </div>
   )
 }
@@ -149,16 +162,23 @@ export default function SlideView({ slide, step = 99 }: { slide: Slide; step?: n
             </p>
           </>
         ) : (
-          sp && (
+          sp && (KeyImageGrid({ sportId: sp.id, className: 'h-full w-full content-center' }) ?? (
             <div className="h-full w-full [&>svg]:h-full [&>svg]:w-full">
               <RulePoster sport={sp} />
             </div>
-          )
+          ))
         )}
       </div>
     )
   }
 
+  if (slide.kind === 'key' && slide.key.img)
+    // 가르치는 그림(제목 · 키워드가 그림 안에)이 장 전체
+    return (
+      <div className="flex h-full items-center justify-center bg-black p-[1.5%]">
+        <img src={`${BASE}${slide.key.img}`} alt={slide.key.title} className="max-h-full max-w-full rounded-2xl object-contain" />
+      </div>
+    )
   if (slide.kind === 'key')
     return (
       <div className="grid h-full grid-cols-1 items-center gap-[4%] overflow-y-auto bg-black p-[4%] md:grid-cols-[1.15fr_1fr] tall:grid-cols-1! tall:content-center tall:gap-[3cqh] tall:p-[5%]">
@@ -303,7 +323,7 @@ function SectionSlide({ slide, step }: { slide: Extract<Slide, { kind: 'section'
     <div className="relative h-full overflow-hidden bg-black">
       {photo && <PhotoBleed photo={photo.photo} caption={photo.caption} />}
       <div
-        className={`relative grid h-full gap-[3%] p-[3.5%] tall:overflow-y-auto tall:p-[5%] ${photo ? 'ml-[46%] tall:ml-0 tall:pt-[38cqh]' : court || ill ? 'md:grid-cols-[1fr_1.1fr] tall:grid-cols-1! tall:content-start' : ''}`}
+        className={`relative grid h-full gap-[3%] p-[3.5%] tall:overflow-y-auto tall:p-[5%] ${photo ? 'ml-[46%] tall:ml-0 tall:pt-[38cqh]' : ill && PHOTOS[ill.photo].ai ? 'md:grid-cols-[1fr_2.2fr] tall:grid-cols-1! tall:content-start' : court || ill ? 'md:grid-cols-[1fr_1.1fr] tall:grid-cols-1! tall:content-start' : ''}`}
       >
         <div ref={col} className="flex min-h-0 flex-col">
           <Eyebrow n={slide.chapter} label={slide.part ? `${slide.title} · ${slide.part}` : slide.title} />
@@ -320,7 +340,7 @@ function SectionSlide({ slide, step }: { slide: Extract<Slide, { kind: 'section'
           )}
           <ul ref={list} className="mt-[3%] min-h-0 space-y-[1.2%] overflow-hidden pb-1 tall:overflow-visible tall:pb-4">
             {slide.items.map((it, i) => (
-              <li key={it.t} className={`flex gap-3 text-[clamp(1rem,2vw,1.5rem)] leading-snug font-semibold text-[#f5f5f7] ${show(step >= specOffset + i + 1)}`}>
+              <li key={it.t} className={`flex gap-3 leading-snug text-[#f5f5f7] ${slide.notes ? 'text-[clamp(1.3rem,3vw,2.4rem)] font-black' : 'text-[clamp(1rem,2vw,1.5rem)] font-semibold'} ${show(step >= specOffset + i + 1)}`}>
                 <span className="mt-[0.45em] h-2.5 w-2.5 shrink-0 rounded-full bg-[#2997ff]" aria-hidden />
                 <span>
                   {it.t}
@@ -341,7 +361,7 @@ function SectionSlide({ slide, step }: { slide: Extract<Slide, { kind: 'section'
         {ill && (
           <figure className="flex min-h-0 flex-col items-center justify-center tall:order-first">
             <div className="flex min-h-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-[3%]">
-              <img src={`${BASE}${PHOTOS[ill.photo].src}`} alt={ill.caption} className="max-h-[62cqh] w-auto object-contain tall:max-h-[36cqh]" />
+              <img src={`${BASE}${PHOTOS[ill.photo].src}`} alt={ill.caption} className={`w-auto object-contain ${PHOTOS[ill.photo].ai ? 'max-h-[80cqh] tall:max-h-[40cqh]' : 'max-h-[62cqh] tall:max-h-[36cqh]'}`} />
             </div>
             <figcaption className="mt-2 text-center text-[clamp(0.7rem,1.2vw,0.95rem)] text-[#a1a1a6]">
               {ill.caption}
