@@ -70,7 +70,7 @@ describe('자유 이용 삽화', () => {
         if (f.kind === 'photo') {
           const p = PHOTOS[f.photo]
           expect(p && existsSync(`public/${p.src}`), f.photo).toBe(true)
-          expect(/CC0|CC BY|Public domain/.test(p.license)).toBe(true)
+          expect(p.ai || /CC0|CC BY|Public domain/.test(p.license)).toBe(true) // AI 생성 그림(2026-12-14)은 PE LOG가 만듦
         }
       }
     }

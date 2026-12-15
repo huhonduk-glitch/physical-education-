@@ -1,18 +1,31 @@
 import { describe, expect, it } from 'vitest'
 import { SPORTS } from '../src/data/sports'
 import { PHOTOS } from '../src/data/sportPhotos'
-import { buildSlides, PER_SLIDE, stepsOf } from '../src/lib/sportSlides'
+import { buildSlides, PER_SLIDE, stepsOf, teachImage } from '../src/lib/sportSlides'
 import { SPORT_KEYS } from '../src/data/sportKeys'
 import { NETBALL_AREAS } from '../src/components/RuleVisual'
 
 describe('종목 슬라이드', () => {
+  it('개념 그림 장: 그림이 등록돼 있고 줄 번호가 그 절 안에 있다', async () => {
+    const { SLIDE_TEACH } = await import('../src/data/slidePoints')
+    for (const [sport, secs] of Object.entries(SLIDE_TEACH))
+      for (const [title, list] of Object.entries(secs)) {
+        const sec = SPORTS.find((g) => g.id === sport)!.sections.find((x) => x.title === title)!
+        expect(sec, `${sport} ${title}`).toBeTruthy()
+        for (const t of list) {
+          expect(PHOTOS[t.photo]?.illust, t.photo).toBe(true)
+          for (const n of t.items) expect(sec.items[n], `${title} #${n}`).toBeTruthy()
+        }
+      }
+  })
   it('표지 → 절마다(많으면 나눠서) → 출처, 빠지는 줄 없음', () => {
     for (const g of SPORTS) {
       const s = buildSlides(g)
       expect(s[0].kind).toBe('cover')
       expect(s.at(-1)!.kind).toBe('sources')
-      const items = s.flatMap((x) => (x.kind === 'section' ? x.items : []))
-      expect(items.length).toBe(g.sections.reduce((n, sec) => n + sec.items.length, 0))
+      // 키워드 장은 원래 문장이 발표자 노트(notes)로 간다 — 어느 쪽이든 빠지는 줄 없음
+      const shown = new Set(s.flatMap((x) => (x.kind === 'section' ? (x.notes ?? x.items).map((it) => it.t) : [])))
+      for (const sec of g.sections) for (const it of sec.items) expect(shown.has(it.t), `${g.id} ${sec.title}`).toBe(true)
       for (const x of s) if (x.kind === 'section') expect(x.items.length).toBeLessThanOrEqual(PER_SLIDE)
     }
   })
@@ -55,7 +68,7 @@ describe('종목 슬라이드', () => {
   it('누를 때마다 한 줄씩: 절은 줄 수(+규격 칸), 퀴즈는 정답 1번', () => {
     const s = buildSlides(SPORTS.find((g) => g.id === 'netball')!)
     for (const x of s) {
-      if (x.kind === 'section') expect(stepsOf(x)).toBe(x.items.length + (x.specs?.length ? 1 : 0))
+      if (x.kind === 'section') expect(stepsOf(x)).toBe(teachImage(x) ? 0 : x.items.length + (x.specs?.length ? 1 : 0))
       if (x.kind === 'quiz') expect(stepsOf(x)).toBe(1)
       if (x.kind === 'cover' || x.kind === 'sources') expect(stepsOf(x)).toBe(0)
     }

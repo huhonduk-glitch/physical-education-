@@ -14,6 +14,8 @@ export interface KeyRule {
   /** 왜 중요한지 · 수업 팁 (선택) */
   why?: string
   ref: string
+  /** 장면 그림 (public 아래 경로). 있으면 코드 그림(visual) 대신 쓴다 — AI 생성 그림, 규칙과 맞는지 눈으로 확인한 것만 (2026-12-14) */
+  img?: string
   visual: Visual
 }
 
@@ -38,35 +40,35 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
         line: '상대를 밀기 · 잡기 · 기대기, 들고 있는 공을 치는 것은 모두 반칙이에요.',
         why: '닿아서 상대 플레이를 방해하면 반칙(콘택트). 방해가 없는 가벼운 닿음은 그냥 넘어가요.',
         ref: '규칙 17',
-        visual: { kind: 'noContact' },
+        img: 'sports/ai/nb-key-1.jpg', visual: { kind: 'noContact' },
       },
       {
         title: '0.9 m 떨어져 막기',
         line: '공 가진 선수를 막을 때는 그 선수 착지한 발에서 0.9 m 떨어져야 해요.',
         why: '가까이 붙어 팔을 뻗으면 방해(오브스트럭션) → 페널티 패스.',
         ref: '규칙 16',
-        visual: { kind: 'distance', label: '0.9 m' },
+        img: 'sports/ai/nb-key-2.jpg', visual: { kind: 'distance', label: '0.9 m' },
       },
       {
         title: '드리블 없음',
         line: '공을 놓으면 다른 선수가 닿기 전에는 다시 만질 수 없어요. 혼자 튕기며 갈 수 없고 패스로만 옮겨요.',
         why: '공을 들고 걸을 수도 없어요(풋워크). 잡으면 3초 안에 패스 · 슛.',
         ref: '규칙 11.6 · 13',
-        visual: { kind: 'noDribble' },
+        img: 'sports/ai/nb-key-3.jpg', visual: { kind: 'noDribble' },
       },
       {
         title: '포지션마다 구역',
         line: '7명마다 들어갈 수 있는 구역이 정해져 있어요. 자기 구역 밖으로 나가면 오프사이드예요.',
         why: '슛은 GS · GA만, 상대 골 서클 안에서만 해요. 포지션을 누르면 구역이 보여요.',
         ref: '규칙 3 · 9 · 14',
-        visual: { kind: 'zones' },
+        img: 'sports/ai/nb-key-4.jpg', visual: { kind: 'zones' },
       },
       {
         title: '잡으면 3초',
         line: '공을 잡은 선수는 3초 안에 패스하거나 슛해야 해요.',
         why: '한 서드를 건너뛰는 긴 패스(오버 어 서드)도 반칙이라, 짧고 빠른 패스가 핵심이에요.',
         ref: '규칙 11.4 · 12',
-        visual: { kind: 'timer', n: 3, unit: '초', label: '잡은 순간부터' },
+        img: 'sports/ai/nb-key-5.jpg', visual: { kind: 'timer', n: 3, unit: '초', label: '잡은 순간부터' },
       },
     ],
     quiz: [
@@ -78,10 +80,10 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   basketball: {
     keys: [
-      { title: '드리블로 이동', line: '공을 든 채 걸을 수 없어요. 튀기며 가거나(드리블) 패스로 옮겨요.', why: '한 발(축발)은 바닥에 붙이고 다른 발로만 돌 수 있어요(피벗).', ref: '제24 · 25조', visual: { kind: 'travel' } },
-      { title: '24초 안에 슛', line: '공을 잡은 팀은 24초 안에 슛해서 링에 맞히거나 넣어야 해요.', why: '우리 코트에서는 8초 안에 넘어가고, 상대 제한구역에는 3초 넘게 서 있으면 안 돼요.', ref: '제26 · 28 · 29조', visual: { kind: 'timer', n: 24, unit: '초', label: '공격 시간' } },
-      { title: '1 · 2 · 3점', line: '어디서 넣었는지에 따라 점수가 달라요.', why: '3점 선 밖 3점, 안쪽 2점, 자유투 1점.', ref: '제16조', visual: { kind: 'points', items: [{ n: '1', label: '자유투' }, { n: '2', label: '3점 선 안' }, { n: '3', label: '3점 선 밖' }] } },
-      { title: '파울 5개면 끝', line: '밀기 · 잡기 · 막기 같은 불법 접촉이 파울이고, 한 선수가 5개면 그 경기에서 더 못 뛰어요.', why: '슛하던 선수에게 파울하면 자유투를 줘요.', ref: '제34 · 41조', visual: { kind: 'fouls', n: 5, label: '5번째 파울 → 그 경기 끝' } },
+      { title: '드리블로 이동', line: '공을 든 채 걸을 수 없어요. 튀기며 가거나(드리블) 패스로 옮겨요.', why: '한 발(축발)은 바닥에 붙이고 다른 발로만 돌 수 있어요(피벗).', ref: '제24 · 25조', img: 'sports/ai/bb-key-1.jpg', visual: { kind: 'travel' } },
+      { title: '24초 안에 슛', line: '공을 잡은 팀은 24초 안에 슛해서 링에 맞히거나 넣어야 해요.', why: '우리 코트에서는 8초 안에 넘어가고, 상대 제한구역에는 3초 넘게 서 있으면 안 돼요.', ref: '제26 · 28 · 29조', img: 'sports/ai/bb-key-2.jpg', visual: { kind: 'timer', n: 24, unit: '초', label: '공격 시간' } },
+      { title: '1 · 2 · 3점', line: '어디서 넣었는지에 따라 점수가 달라요.', why: '3점 선 밖 3점, 안쪽 2점, 자유투 1점.', ref: '제16조', img: 'sports/ai/bb-key-3.jpg', visual: { kind: 'points', items: [{ n: '1', label: '자유투' }, { n: '2', label: '3점 선 안' }, { n: '3', label: '3점 선 밖' }] } },
+      { title: '파울 5개면 끝', line: '밀기 · 잡기 · 막기 같은 불법 접촉이 파울이고, 한 선수가 5개면 그 경기에서 더 못 뛰어요.', why: '슛하던 선수에게 파울하면 자유투를 줘요.', ref: '제34 · 41조', img: 'sports/ai/bb-key-4.jpg', visual: { kind: 'fouls', n: 5, label: '5번째 파울 → 그 경기 끝' } },
     ],
     quiz: [
       { q: '드리블을 멈추고 공을 잡은 뒤 다시 드리블해도 된다.', a: false, why: '더블 드리블이에요(슛 · 상대 터치 뒤에는 다시 할 수 있어요).', ref: '24.2' },
@@ -91,10 +93,10 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   football: {
     keys: [
-      { title: '손은 골키퍼만', line: '손 · 팔은 쓸 수 없어요. 골키퍼만 자기 페널티 에어리어 안에서 손을 써요.', why: '일부러 손에 맞히거나 팔을 벌려 몸을 크게 만들면 핸드볼 반칙.', ref: 'Law 12', visual: { kind: 'handsGK' } },
-      { title: '오프사이드', line: '우리 편이 공을 찬 순간 뒤에서 두 번째 수비수보다 골에 가까이 있다가 플레이에 끼어들면 반칙이에요.', why: '그 자리에 서 있기만 하면 괜찮아요. 나란히 서 있어도 괜찮아요.', ref: 'Law 11', visual: { kind: 'offside' } },
-      { title: '반칙과 카드', line: '차기 · 걸기 · 밀기 같은 반칙은 직접 프리킥. 무모하면 경고, 지나친 힘이면 퇴장이에요.', ref: 'Law 12', visual: { kind: 'cards' } },
-      { title: '9.15 m', line: '킥오프 · 프리킥 때 상대는 공에서 9.15 m 떨어져야 해요.', ref: 'Law 8 · 13', visual: { kind: 'distance', label: '9.15 m', note: '공에서 재요' } },
+      { title: '손은 골키퍼만', line: '손 · 팔은 쓸 수 없어요. 골키퍼만 자기 페널티 에어리어 안에서 손을 써요.', why: '일부러 손에 맞히거나 팔을 벌려 몸을 크게 만들면 핸드볼 반칙.', ref: 'Law 12', img: 'sports/ai/fb-key-1.jpg', visual: { kind: 'handsGK' } },
+      { title: '오프사이드', line: '우리 편이 공을 찬 순간 뒤에서 두 번째 수비수보다 골에 가까이 있다가 플레이에 끼어들면 반칙이에요.', why: '그 자리에 서 있기만 하면 괜찮아요. 나란히 서 있어도 괜찮아요.', ref: 'Law 11', img: 'sports/ai/fb-key-2.jpg', visual: { kind: 'offside' } },
+      { title: '반칙과 카드', line: '차기 · 걸기 · 밀기 같은 반칙은 직접 프리킥. 무모하면 경고, 지나친 힘이면 퇴장이에요.', ref: 'Law 12', img: 'sports/ai/fb-key-3.jpg', visual: { kind: 'cards' } },
+      { title: '9.15 m', line: '킥오프 · 프리킥 때 상대는 공에서 9.15 m 떨어져야 해요.', ref: 'Law 8 · 13', img: 'sports/ai/fb-key-4.jpg', visual: { kind: 'distance', label: '9.15 m', note: '공에서 재요' } },
     ],
     quiz: [
       { q: '오프사이드 위치에 서 있기만 해도 반칙이다.', a: false, why: '공을 찬 순간 그 위치에서 플레이에 끼어들어야 반칙이에요.', ref: 'Law 11' },
@@ -143,10 +145,10 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   volleyball: {
     keys: [
-      { title: '3번 안에 넘기기', line: '블로킹을 빼고 우리 팀은 3번 안에 공을 넘겨야 해요. 4번이면 반칙이에요.', ref: '9.1 · 9.3.1', visual: { kind: 'touches', n: 3 } },
-      { title: '연달아 두 번 금지', line: '한 선수가 공을 연달아 두 번 칠 수 없어요(블로킹 다음은 예외). 잡거나 던져도 반칙이에요.', ref: '9.1.1 · 9.2.2', visual: { kind: 'noDouble' } },
-      { title: '로테이션', line: '서브권을 새로 얻으면 시계 방향으로 한 자리씩 돌고 1번 자리에서 서브해요.', ref: '7.6.2 · 12.2.2.2', visual: { kind: 'rotation' } },
-      { title: '랠리마다 1점 · 25점', line: '랠리를 이긴 팀이 1점. 25점을 먼저 내고 2점 앞서야 세트를 이겨요.', ref: '6.1 · 6.2', visual: { kind: 'points', items: [{ n: '1', label: '랠리마다' }, { n: '25', label: '세트 (2점 차)' }, { n: '15', label: '5세트' }] } },
+      { title: '3번 안에 넘기기', line: '블로킹을 빼고 우리 팀은 3번 안에 공을 넘겨야 해요. 4번이면 반칙이에요.', ref: '9.1 · 9.3.1', img: 'sports/ai/vb-key-1.jpg', visual: { kind: 'touches', n: 3 } },
+      { title: '연달아 두 번 금지', line: '한 선수가 공을 연달아 두 번 칠 수 없어요(블로킹 다음은 예외). 잡거나 던져도 반칙이에요.', ref: '9.1.1 · 9.2.2', img: 'sports/ai/vb-key-2.jpg', visual: { kind: 'noDouble' } },
+      { title: '로테이션', line: '서브권을 새로 얻으면 시계 방향으로 한 자리씩 돌고 1번 자리에서 서브해요.', ref: '7.6.2 · 12.2.2.2', img: 'sports/ai/vb-key-3.jpg', visual: { kind: 'rotation' } },
+      { title: '랠리마다 1점 · 25점', line: '랠리를 이긴 팀이 1점. 25점을 먼저 내고 2점 앞서야 세트를 이겨요.', ref: '6.1 · 6.2', img: 'sports/ai/vb-key-4.jpg', visual: { kind: 'points', items: [{ n: '1', label: '랠리마다' }, { n: '25', label: '세트 (2점 차)' }, { n: '15', label: '5세트' }] } },
     ],
     quiz: [
       { q: '블로킹한 공을 같은 선수가 바로 다시 칠 수 있다.', a: true, why: '블로킹 다음은 연달아 쳐도 돼요.', ref: '9.1.1' },
@@ -156,10 +158,10 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   badminton: {
     keys: [
-      { title: '서브는 허리 아래', line: '칠 때 셔틀 전체가 바닥에서 1.15 m 아래에 있어야 하고, 라켓은 셔틀 코르크를 먼저 쳐요.', ref: '9.1.5 · 9.1.6', visual: { kind: 'serveHeight' } },
-      { title: '짝수 오른쪽 · 홀수 왼쪽', line: '서브하는 쪽 점수가 0이나 짝수면 오른쪽, 홀수면 왼쪽에서 대각선으로 서브해요.', ref: '10 · 11', visual: { kind: 'serveSide' } },
-      { title: '21점 · 랠리마다 1점', line: '랠리를 이긴 쪽이 1점, 21점을 먼저 내면 게임. 3게임 중 2게임을 이기면 승리예요.', why: '20-20이면 2점 차, 29-29면 30점째에서 끝나요.', ref: '7.1 ~ 7.5', visual: { kind: 'points', items: [{ n: '21', label: '게임' }, { n: '2', label: '20-20이면 점수 차' }, { n: '30', label: '최대' }] } },
-      { title: '네트 닿으면 폴트', line: '경기 중 라켓 · 몸 · 옷이 네트에 닿거나 네트 위로 상대 코트에 들어가면 폴트예요.', ref: '13.4', visual: { kind: 'noContact' } },
+      { title: '서브는 허리 아래', line: '칠 때 셔틀 전체가 바닥에서 1.15 m 아래에 있어야 하고, 라켓은 셔틀 코르크를 먼저 쳐요.', ref: '9.1.5 · 9.1.6', img: 'sports/ai/bd-key-1.jpg', visual: { kind: 'serveHeight' } },
+      { title: '짝수 오른쪽 · 홀수 왼쪽', line: '서브하는 쪽 점수가 0이나 짝수면 오른쪽, 홀수면 왼쪽에서 대각선으로 서브해요.', ref: '10 · 11', img: 'sports/ai/bd-key-2.jpg', visual: { kind: 'serveSide' } },
+      { title: '21점 · 랠리마다 1점', line: '랠리를 이긴 쪽이 1점, 21점을 먼저 내면 게임. 3게임 중 2게임을 이기면 승리예요.', why: '20-20이면 2점 차, 29-29면 30점째에서 끝나요.', ref: '7.1 ~ 7.5', img: 'sports/ai/bd-key-3.jpg', visual: { kind: 'points', items: [{ n: '21', label: '게임' }, { n: '2', label: '20-20이면 점수 차' }, { n: '30', label: '최대' }] } },
+      { title: '네트 닿으면 폴트', line: '경기 중 라켓 · 몸 · 옷이 네트에 닿거나 네트 위로 상대 코트에 들어가면 폴트예요.', ref: '13.4', img: 'sports/ai/bd-key-4.jpg', visual: { kind: 'noContact' } },
     ],
     quiz: [
       { q: '서브하는 쪽 점수가 7점이면 왼쪽에서 서브한다.', a: true, why: '홀수면 왼쪽 서비스 코트예요.', ref: '10 · 11' },

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { bracketCsv, bracketText, tacticBoardJson, tacticBoardLink } from '../src/lib/teamExport'
+import { bracketCsv, bracketText, tacticBoardJson, tacticBoardLink, tacticPresetLink } from '../src/lib/teamExport'
+import { TACTIC_PRESETS, tacticSectionOf } from '../src/data/tacticPresets'
+import { sportOf } from '../src/data/sports'
 
 const list = [
   { number: 1, name: '김민수', gender: 'M' as const, level: '상' as const },
@@ -51,5 +53,20 @@ describe('전술 보드 바로 열기 링크', () => {
   })
   it('앱 화면 주소를 직접 적었으면 그대로 쓴다', () => {
     expect(tacticBoardLink('https://x.app/static/index.html', '{}')).toBe('https://x.app/static/index.html#tactic=' + btoa('{}'))
+  })
+})
+
+describe('tacticPresetLink · 기본 전술', () => {
+  it('첫 화면 주소 · 앱 주소 모두 static/index.html#preset=', () => {
+    expect(tacticPresetLink('https://k-tacticboard.netlify.app/', 'tpl-basketball-pnr')).toBe('https://k-tacticboard.netlify.app/static/index.html#preset=tpl-basketball-pnr')
+    expect(tacticPresetLink('https://x.app/static/index.html#old', 'tpl-a')).toBe('https://x.app/static/index.html#preset=tpl-a')
+  })
+  it('전술보드에 없는 종목은 버튼 목록이 없고, 있는 종목 id는 모두 tpl-', () => {
+    for (const id of ['ultimate', 'pickleball', 'tennis', 'baseball', 'softball', 'gymnastics', 'jumprope', 'discgolf']) expect(TACTIC_PRESETS[id]).toBeUndefined()
+    const ids = Object.values(TACTIC_PRESETS).flat().map((t) => t.id)
+    expect(ids.length).toBe(44)
+    expect(new Set(ids).size).toBe(ids.length)
+    // 버튼이 실제로 보이려면 그 종목에 붙일 절이 있어야 한다
+    for (const sp of Object.keys(TACTIC_PRESETS)) expect(sportOf(sp)?.sections.some((x) => x.title === tacticSectionOf(sp)), sp).toBe(true)
   })
 })

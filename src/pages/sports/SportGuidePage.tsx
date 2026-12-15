@@ -9,11 +9,15 @@ import { SPORT_POSTERS } from '../../data/sportPosters'
 import { downloadSvgPng } from '../../lib/rulePoster'
 import { REF_BOARDS } from '../../data/refCalls'
 import { SPORT_KEYS } from '../../data/sportKeys'
-import { FigureView, KeyVisual } from './SlideView'
+import { TACTIC_PRESETS, tacticSectionOf } from '../../data/tacticPresets'
+import { tacticPresetLink } from '../../lib/teamExport'
+import { useApp } from '../../state/AppContext'
+import { FigureView, KeyImageGrid, KeyVisual } from './SlideView'
 
 /** 종목 한 개: 공식 규칙서를 줄인 요약. 줄마다 조항, 맨 아래 출처(규칙서 판) */
 export default function SportGuidePage() {
   const { sport = '' } = useParams()
+  const { settings } = useApp()
   const s = sportOf(sport)
   if (!s) return <Navigate to="/sports" replace />
   return (
@@ -101,6 +105,19 @@ export default function SportGuidePage() {
                 </li>
               ))}
             </ul>
+            {sec.title === tacticSectionOf(s.id) && TACTIC_PRESETS[s.id] && (
+              <div className="mx-2 mb-3 space-y-1.5">
+                <p className="text-sm font-bold text-ink-2">전술보드에서 보기 · 수업용 예시 (▶ 재생으로 움직임을 보여 줘요)</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {TACTIC_PRESETS[s.id].map((t) => (
+                    <a key={t.id} className="btn btn-soft min-h-[44px] px-3 text-sm" href={tacticPresetLink(settings.tacticUrl, t.id)} target="_blank" rel="noopener noreferrer">
+                      <Icon name="play" size={16} className="mr-1" />
+                      {t.name}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
           </Collapse>
         ))}
 
@@ -206,6 +223,7 @@ function PosterSection({ s }: { s: SportGuide }) {
           </figcaption>
         </figure>
       ))}
+      {KeyImageGrid({ sportId: s.id, className: 'rounded-3xl bg-white p-2 shadow-[var(--shadow-card)]' }) ?? (
       <figure className="overflow-hidden rounded-3xl bg-white shadow-[var(--shadow-card)]">
         <div className="[&>svg]:h-auto [&>svg]:w-full">
           <RulePoster sport={s} />
@@ -218,6 +236,7 @@ function PosterSection({ s }: { s: SportGuide }) {
         </figcaption>
         {err && <p className="px-3 pb-3 text-sm font-bold text-danger">{err}</p>}
       </figure>
+      )}
       </div>
     </section>
   )
