@@ -263,6 +263,11 @@ export default function SeteukWritePage() {
         back
         right={
           <div className="flex items-center gap-1.5">
+            {!readOnly && group && (
+              <button type="button" className="btn btn-soft" onClick={() => setPasteObs(true)} aria-label="관찰 메모 한꺼번에 넣기" title="관찰 메모 한꺼번에 넣기 (엑셀 · 시트 붙여넣기)">
+                <Icon name="note" />
+              </button>
+            )}
             <button type="button" className="btn btn-soft text-sm" onClick={() => setGuideOpen(true)}>
               <Icon name="book" size={18} /> 기재요령 사전
             </button>
@@ -274,11 +279,11 @@ export default function SeteukWritePage() {
       />
       <div className="page lg:max-w-[72rem] space-y-4 pb-8">
         <FirstTip id="seteuk" manual="seteuk">
-          ① [수준 정하기]로 학생을 나누고 → ② 학생을 눌러 기록으로 틀 초안을 넣고 → ③ 선생님 문장으로 고친 뒤 확인 4개를 체크하면 확정돼요. AI 글을 고치지 않고 그대로 두면 확정되지 않아요(기재요령 5-다).
+          학생을 고르고 → [기록으로 초안 넣기] → 선생님 문장으로 고쳐 [확정]하면 끝이에요.
         </FirstTip>
         {groups && groups.length > 1 && <GroupPicker groups={groups} value={group?.id ?? null} onChange={(g) => setSp({ g }, { replace: true })} />}
 
-        <Collapse title="기재요령 AI 규정 (꼭 읽어 주세요)" sub="AI 글을 그대로 입력하면 안 돼요" defaultOpen={rulesFirst && !settings.claudeApiKey && !settings.openrouterApiKey}>
+        <Collapse title="AI 규정 · 연결" sub="AI 글은 그대로 넣으면 안 돼요 (기재요령 5-다)" defaultOpen={rulesFirst && !settings.claudeApiKey && !settings.openrouterApiKey}>
           <div className="space-y-2 text-sm text-ink-2">
             <p>
               <b>2026학년도 학교생활기록부 기재요령(고등학교) 총칙 5-다</b>: &ldquo;AI를 활용하여 생성한 자료를 학교생활기록부의 서술형 항목에 그대로 입력하는 행위&rdquo;는 금지돼요. 윤문 등 보조로 쓸 때는 최종 입력 전에 허위·과장 여부와 기재요령 유의사항을 꼭 확인해야 해요.
@@ -289,20 +294,14 @@ export default function SeteukWritePage() {
             <Link to="/seteuk/ai-guide" className="btn btn-soft w-full">
               <Icon name="info" /> AI 연결 방법 · 주의사항 자세히 보기
             </Link>
+            <AiSetupCard readOnly={readOnly} />
           </div>
         </Collapse>
 
-        <AiSetupCard readOnly={readOnly} />
-
         {group && members.length > 0 && (
-          <section className="card space-y-3">
-            <div className="flex items-center gap-2">
-              <p className="card-title flex-1">① 수준 나누기 · {count}수준</p>
-              <button type="button" className="btn btn-primary" onClick={() => setLevelSheet(true)} disabled={!basis}>
-                수준 정하기
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="수준으로 보기">
+          <section className="card space-y-2 py-3">
+            <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="수준으로 보기">
+              <span className="mr-1 text-sm font-bold text-ink-3">수준</span>
               <button type="button" role="radio" aria-checked={filter === 0} className="chip" onClick={() => setFilter(0)}>
                 전체 {members.length}
               </button>
@@ -311,18 +310,23 @@ export default function SeteukWritePage() {
                   <b className={LEVEL_TONE(k, count)}>{k}</b> {frameFor(k, count, settings.seteukFrames).name} {n}
                 </button>
               ))}
+              <button type="button" className="btn btn-soft ml-auto min-h-[40px] text-sm" onClick={() => setLevelSheet(true)} disabled={!basis}>
+                수준 정하기
+              </button>
             </div>
-            <p className="hint">
-              수행평가 · 칭찬·관찰 · PAPS · 지도 기록으로 반 안에서 나눈 <b>제안</b>이에요. 수준마다 글 분량과 짜임이 달라요.
-              {thin > 0 && <b className="text-caution"> 근거가 적은 학생 {thin}명 — 수업 중 관찰 메모를 더 남겨 주세요.</b>}
-            </p>
+            {thin > 0 && <p className="hint text-caution">근거가 적은 학생 {thin}명 — 수업 중 관찰 메모를 더 남겨 주세요.</p>}
           </section>
         )}
 
-        {group && classReview.checkedStudents > 0 && (
-          <section className="card space-y-2.5" aria-label="반 전체 정밀 점검 요약">
+        {group && (classReview.errorStudents + classReview.warnStudents > 0 || similarity.pairs.length > 0 || similarity.repeated.length > 0) && (
+          <Collapse
+            className="card py-1"
+            title={<span className="text-caution">고칠 곳이 있는 학생 {classReview.errorStudents + classReview.warnStudents}명{similarity.pairs.length ? ` · 비슷한 글 ${similarity.pairs.length}쌍` : ''}</span>}
+            sub="기재요령 · 맞춤법 · 반 안 비슷한 글 점검 (기기 안에서만)"
+          >
+          <section className="space-y-2.5 pb-3" aria-label="반 전체 정밀 점검 요약">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="card-title flex-1">2026 기재요령 · 맞춤법 반 전체 점검 ({classReview.checkedStudents}명)</p>
+              <p className="card-title flex-1">반 전체 점검 ({classReview.checkedStudents}명)</p>
               <button type="button" className="btn btn-soft min-h-[34px] px-2.5 text-xs" onClick={() => setStatusFilter('warn')}>
                 점검 필요 학생만 보기
               </button>
@@ -352,14 +356,7 @@ export default function SeteukWritePage() {
               )}
             </div>
           </section>
-        )}
-
-        {group && (similarity.pairs.length > 0 || similarity.repeated.length > 0) && (
-          <Collapse
-            title={`반 전체 유사도 · 중복 표현 점검 (유사 ${similarity.pairs.length}쌍 · 반복 문장 ${similarity.repeated.length}건)`}
-            sub="기기 안에서만 검사해요 — 학생을 누르면 바로 편집 화면이 열려요"
-          >
-            <div className="space-y-3 text-sm">
+            <div className="space-y-3 pb-3 text-sm">
               {similarity.pairs.length > 0 && (
                 <div className="space-y-1.5">
                   <p className="font-extrabold text-caution">비슷한 글 (45% 이상 겹침)</p>
@@ -404,14 +401,14 @@ export default function SeteukWritePage() {
             <section className="card overflow-hidden p-0 lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100vh-6rem)] lg:flex-col">
               <div className="flex items-center gap-2 px-5 pt-4 pb-2">
                 <p className="card-title flex-1">
-                  ② 쓰기 · 확정 {confirmed.length}/{members.length}명
+                  학생 {members.length}명 · 확정 {confirmed.length}
                 </p>
                 <button type="button" className="btn btn-soft text-sm" onClick={copyAll} disabled={!confirmed.length}>
-                  <Icon name="copy" size={18} /> 확정 글 복사
+                  <Icon name="copy" size={18} /> 복사
                 </button>
               </div>
               <div className="flex flex-wrap gap-1.5 px-5 pb-3" role="radiogroup" aria-label="상태로 걸러 보기">
-                {statusChips.map((c) => {
+                {statusChips.filter((c) => c.id === 'all' || statusCounts[c.id] > 0 || statusFilter === c.id).map((c) => {
                   const n = statusCounts[c.id]
                   return (
                     <button
@@ -473,7 +470,7 @@ export default function SeteukWritePage() {
                             {errCnt === 0 && warnCnt > 0 && <span className="badge bg-caution-light text-caution">확인 {warnCnt}</span>}
                             {topSim && <span className="badge bg-caution-light text-caution">유사 {Math.round(topSim.score * 100)}%</span>}
                           </b>
-                          <span className="hint block truncate">{t || '아직 안 씀'}</span>
+                          {t && <span className="hint block truncate">{t}</span>}
                         </span>
                         <StatusBadge d={d} stale={!!(d?.basisKey && openBasisKey(basis, s.id, d) !== d.basisKey)} />
                       </button>
@@ -516,8 +513,8 @@ export default function SeteukWritePage() {
         )}
 
         {aiReady && !readOnly && group && (
-          <section className="card space-y-2">
-            <p className="card-title">여러 명 AI 초안</p>
+          <Collapse className="card py-1" title="여러 명 한 번에 AI 초안" sub="목록에서 학생을 체크한 뒤">
+          <section className="space-y-2 pb-3">
             <p className="hint">위 목록에서 학생을 체크하면 학생마다 그 수준의 분량 · 짜임으로 AI 초안을 넣어요(이름 가림). 넣은 뒤 학생마다 열어 선생님 문장으로 고쳐야 확정할 수 있어요.</p>
             <input className="field text-sm" value={batchReq} onChange={(e) => setBatchReq(e.target.value)} placeholder="(선택) 모두에게 줄 요청 — 예: 협력한 장면을 앞에" aria-label="공통 요청" />
             {batch ? (
@@ -549,18 +546,8 @@ export default function SeteukWritePage() {
               </div>
             )}
           </section>
+          </Collapse>
         )}
-        {!readOnly && group && (
-          <button type="button" className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl bg-white px-4 text-left shadow-[var(--shadow-card)]" onClick={() => setPasteObs(true)}>
-            <Icon name="note" className="text-brand" />
-            <span className="min-w-0 flex-1">
-              <b className="block">관찰 메모 한꺼번에 넣기</b>
-              <span className="hint">엑셀 · 시트의 [학번 · 이름 · 내용]을 붙여 넣으면 학생마다 관찰 기록으로 → 세특 근거</span>
-            </span>
-            <Icon name="chevronRight" className="text-ink-3" />
-          </button>
-        )}
-        <p className="hint px-1">나이스에는 확정한 글을 학생마다 [복사]해서 붙여 넣거나, 엑셀로 받아 옮겨 주세요. 나이스 화면에 자동으로 입력하지 않아요.</p>
       </div>
 
       {pasteObs && group && <ObservePasteSheet group={group} members={members} onClose={() => setPasteObs(false)} />}
