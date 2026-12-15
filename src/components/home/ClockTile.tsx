@@ -31,22 +31,22 @@ export default function ClockTile({
   const lc = lessonClock(now, timetable, periodStarts, periodMinutes, changes)
   const name = lc ? nameOf(lc.groupId) : undefined
   return (
-    <section className="dash-tile flex flex-col items-center justify-center bg-gradient-to-br from-[#eef4ff] to-[#f6f0ff] text-center" aria-label="지금 시각">
-      <p className="text-[0.82rem] font-bold text-ink-3">
+    <section className="dash-tile flex flex-col items-center justify-center bg-white text-center" aria-label="지금 시각">
+      <p className="text-[0.78rem] font-bold text-ink-3">
         {now.getMonth() + 1}월 {now.getDate()}일 ({DAYS[now.getDay()]})
       </p>
-      <p className="font-black tracking-tight whitespace-nowrap tabular-nums" aria-live="off">
-        <span className="text-[2.05rem] leading-none sm:text-[2.3rem] xl:text-[2.7rem]">
+      <p className="mt-0.5 font-black tracking-tight whitespace-nowrap text-ink tabular-nums" aria-live="off">
+        <span className="text-[1.95rem] leading-none sm:text-[2.2rem] xl:text-[2.5rem]">
           {p2(now.getHours())}:{p2(now.getMinutes())}
         </span>
-        <span className="ml-1 text-[1rem] text-ink-3 sm:text-[1.15rem]">{p2(now.getSeconds())}</span>
+        <span className="ml-1 text-[0.95rem] text-ink-3 sm:text-[1.05rem]">{p2(now.getSeconds())}</span>
       </p>
       {lc && name ? (
-        <p className={`mt-1.5 max-w-full truncate rounded-full px-2.5 py-0.5 text-[0.8rem] font-bold ${lc.kind === 'now' ? 'bg-brand text-white' : 'bg-white text-ink-2'}`}>
+        <p className={`mt-2 max-w-full truncate rounded-full px-2.5 py-0.5 text-[0.76rem] font-bold ${lc.kind === 'now' ? 'bg-brand text-white' : 'bg-fill text-ink-2'}`}>
           {lc.kind === 'now' ? `${lc.period}교시 ${name} · 끝까지 ${leftText(lc.seconds)}` : `${lc.period}교시 ${name}까지 ${leftText(lc.seconds)}`}
         </p>
       ) : (
-        <p className="mt-1.5 text-[0.8rem] font-semibold text-ink-3">{now.getDay() === 0 || now.getDay() === 6 ? '주말이에요' : timetable.length ? '오늘 남은 수업이 없어요' : ' '}</p>
+        <p className="mt-1.5 text-[0.78rem] font-semibold text-ink-3">{now.getDay() === 0 || now.getDay() === 6 ? '주말이에요' : timetable.length ? '오늘 남은 수업이 없어요' : ' '}</p>
       )}
     </section>
   )

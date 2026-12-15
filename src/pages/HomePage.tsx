@@ -384,12 +384,12 @@ export default function HomePage() {
           <DdayTile list={ddays} />
         </div>
 
-        {/* 칸들: 폰은 순서대로 한 줄, 넓은 화면은 두 단에 높이가 고르게 나뉜다 */}
-        <div className="flex flex-col gap-5 xl:block xl:columns-2 xl:gap-6">
+        {/* 칸들: 폰은 순서대로 한 줄, 넓은 화면은 예측 가능한 2열 그리드로 정갈하게 정렬 */}
+        <div className="flex flex-col gap-5 xl:grid xl:grid-cols-2 xl:items-start xl:gap-5">
           {layout.order
             .filter((id) => !layout.hidden.has(id))
             .map((id) => (
-              <div key={id} className={`break-inside-avoid empty:hidden xl:mb-5 ${layout.wide.has(id) ? 'xl:[column-span:all]' : ''}`}>
+              <div key={id} className={`min-w-0 empty:hidden ${layout.wide.has(id) ? 'xl:col-span-2' : ''}`}>
                 {blocks[id]}
               </div>
             ))}

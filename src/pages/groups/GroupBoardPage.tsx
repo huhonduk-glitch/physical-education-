@@ -425,7 +425,7 @@ export default function GroupBoardPage() {
       </div>
 
       {multi && (
-        <div className="anim-pop fixed inset-x-0 bottom-[calc(62px+env(safe-area-inset-bottom))] z-30 p-3 lg:bottom-0 lg:left-60">
+        <div className="anim-pop fixed inset-x-0 bottom-[calc(62px+env(safe-area-inset-bottom))] z-30 p-3 lg:bottom-0 lg:left-56">
           <div className="page flex gap-2 rounded-2xl bg-white p-2 shadow-[var(--shadow-float)]">
             <button type="button" className="btn btn-soft" onClick={() => setSelected(selected.length === list.length ? [] : list.map((s) => s.id))}>
               {selected.length === list.length ? '모두 해제' : '전체'}

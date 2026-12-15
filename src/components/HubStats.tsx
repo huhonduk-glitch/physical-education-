@@ -6,8 +6,8 @@ import type { SectionId } from '../lib/nav'
 import { useApp } from '../state/AppContext'
 
 /**
- * 큰 메뉴 화면 맨 위 요약 숫자 4칸 (2026-11-05 교사 선택: 밝은 카드). 숫자는 세기만 하고 점수 · 등급으로 바꾸지 않는다.
- * 수업: 오늘 수업 · 오늘 칭찬 · 오늘 지도 · 오늘 견학 / 평가: 수행평가 · 채점한 학생 칸 · 세특 확정 · 세특 초안
+ * 큰 메뉴 화면 맨 위 요약 스트립 (스쿨보드풍 통합 KPI 바).
+ * 숫자는 세기만 하고 점수 · 등급으로 바꾸지 않는다.
  */
 export default function HubStats({ section }: { section: SectionId }) {
   const { settings } = useApp()
@@ -19,8 +19,8 @@ export default function HubStats({ section }: { section: SectionId }) {
       const abs = await db.absences.where('date').equals(today).count()
       return [
         { label: '오늘 수업', value: todaysLessons(new Date(), settings.timetable, settings.timetableChanges).length, unit: '교시' },
-        { label: '오늘 칭찬', value: recs.filter((r) => r.schoolYear === year && r.type === 'exemplary').length, unit: '번' },
-        { label: '오늘 지도', value: recs.filter((r) => r.schoolYear === year && r.type === 'unprepared').length, unit: '번', warn: true },
+        { label: '오늘 칭찬', value: recs.filter((r) => r.schoolYear === year && r.type === 'exemplary').length, unit: '건' },
+        { label: '오늘 지도', value: recs.filter((r) => r.schoolYear === year && r.type === 'unprepared').length, unit: '건', warn: true },
         { label: '오늘 견학', value: abs, unit: '명' },
       ]
     }
@@ -32,7 +32,7 @@ export default function HubStats({ section }: { section: SectionId }) {
       return [
         { label: '수행평가', value: list.length, unit: '개' },
         { label: '채점한 학생', value: scored, unit: '칸' },
-        { label: '세특 확정', value: drafts.filter((d) => d.status === 'confirmed').length, unit: '명' },
+        { label: '세특 확정', value: drafts.filter((d) => d.status === 'confirmed').length, unit: '명', accent: true },
         { label: '세특 초안', value: drafts.filter((d) => d.status !== 'confirmed').length, unit: '명' },
       ]
     }
@@ -40,13 +40,13 @@ export default function HubStats({ section }: { section: SectionId }) {
   }, [section, today, year, settings.timetable, settings.timetableChanges])
   if (!stats) return null
   return (
-    <section className="grid grid-cols-2 gap-2 md:grid-cols-4" aria-label="요약">
+    <section className="grid grid-cols-2 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] sm:grid-cols-4 sm:divide-x sm:divide-y-0" aria-label="요약">
       {stats.map((s) => (
-        <div key={s.label} className="card px-4 py-3">
-          <p className="text-sm font-bold text-ink-3">{s.label}</p>
-          <p className={`text-[1.7rem] leading-tight font-black tabular-nums ${s.warn && s.value > 0 ? 'text-danger' : ''}`}>
+        <div key={s.label} className="flex items-baseline justify-between gap-2 px-4 py-3 sm:flex-col sm:items-start sm:gap-0.5">
+          <p className="text-xs font-bold text-ink-3">{s.label}</p>
+          <p className={`text-[1.35rem] leading-tight font-black tabular-nums ${'warn' in s && s.warn && s.value > 0 ? 'text-danger' : 'accent' in s && s.accent && s.value > 0 ? 'text-brand' : 'text-ink'}`}>
             {s.value}
-            <span className="ml-0.5 text-base font-bold text-ink-3">{s.unit}</span>
+            <span className="ml-0.5 text-xs font-bold text-ink-3">{s.unit}</span>
           </p>
         </div>
       ))}
