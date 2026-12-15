@@ -25,16 +25,9 @@ export default function RoundBar({ rounds, readOnly }: { rounds: PapsRoundState;
     setMsg(ok ? `${cur.round}회차를 지웠어요.` : '이 회차에는 기록이 있어서 지우지 않았어요.')
   }
   return (
-    <section className="card space-y-2.5" aria-label="측정 회차">
-      <div className="flex items-center justify-between gap-2">
-        <p className="card-title">측정 회차</p>
-        {!readOnly && (
-          <button type="button" className="btn btn-outline min-h-[44px] px-3 text-sm" onClick={() => void add()}>
-            <Icon name="plus" size={18} /> 새 회차
-          </button>
-        )}
-      </div>
-      <div className="-mx-1 flex gap-2 overflow-x-auto md:flex-wrap md:overflow-visible px-1 pb-1" role="tablist">
+    <section className="card space-y-1.5 py-3" aria-label="측정 회차">
+      <div className="flex flex-wrap items-center gap-2" role="tablist">
+        <span className="text-sm font-bold text-ink-3">회차</span>
         {rounds.rounds.map((r) => (
           <button
             key={r.id ?? 'first'}
@@ -47,21 +40,21 @@ export default function RoundBar({ rounds, readOnly }: { rounds: PapsRoundState;
             {roundLabel(r)}
           </button>
         ))}
-      </div>
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="min-w-0 flex-1">
-          <span className="label">{cur.round}회차 측정한 날</span>
-          <input type="date" className="field" value={cur.date ?? ''} disabled={readOnly} onChange={(e) => e.target.value && void rounds.setDate(cur, e.target.value)} />
+        {!readOnly && (
+          <button type="button" className="btn btn-soft min-h-[40px] px-3 text-sm" onClick={() => void add()}>
+            <Icon name="plus" size={16} /> 새 회차
+          </button>
+        )}
+        <label className="ml-auto flex items-center gap-1.5 text-sm font-bold text-ink-3">
+          측정한 날
+          <input type="date" className="field min-h-[40px] w-auto py-1 text-sm" value={cur.date ?? ''} disabled={readOnly} onChange={(e) => e.target.value && void rounds.setDate(cur, e.target.value)} aria-label={`${cur.round}회차 측정한 날`} />
         </label>
         {cur.id && !readOnly && (
-          <button type="button" className="btn btn-ghost text-sm text-ink-3" onClick={() => void remove()}>
+          <button type="button" className="text-xs font-bold text-ink-3 underline" onClick={() => void remove()}>
             이 회차 지우기
           </button>
         )}
       </div>
-      <p className="hint">
-        지금 <b className="text-ink-2">{cur.round}회차</b>를 보고 있어요. 입력하면 이 회차에 저장돼요.{rounds.rounds.length > 1 ? ' 회차별 비교는 [결과 보기]에서 봐요.' : ' 예전 기록은 모두 1회차예요.'}
-      </p>
       {msg && <p className="text-sm font-bold text-ok">{msg}</p>}
     </section>
   )
