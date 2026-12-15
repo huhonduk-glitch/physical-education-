@@ -10,7 +10,7 @@ import { backupOverdue } from '../db/backup'
 import { NAV, visibleGroups } from '../lib/nav'
 import { useApp } from '../state/AppContext'
 
-const T = 'bg-brand-light text-brand'
+const T = 'bg-fill text-ink-2'
 
 /**
  * 설정 (6-12, 예전 ‘더보기’): 기초 설정 · 앱 · 도움. 메뉴 표는 src/lib/nav.ts (PC 왼쪽 메뉴와 같은 목록).

@@ -190,6 +190,9 @@ export default function GroupBoardPage() {
         back
         right={
           <>
+            <Link to={`/groups/${id}/stats?tab=timeline`} className="btn btn-soft px-3" aria-label="누가기록 타임라인 · 검색" title="누가기록 타임라인 · 검색">
+              <Icon name="search" size={20} />
+            </Link>
             {/* 아이콘 두 개(뜻을 알기 어려움)를 ⋯ 하나로: 누적 기록 · 수업 도구가 그 안에 */}
             <button type="button" className="btn btn-soft px-3" aria-label="누적 기록 · 수업 도구" onClick={() => setToolsOpen(true)}>
               <Icon name="dots" strokeWidth={3.5} />
@@ -422,7 +425,7 @@ export default function GroupBoardPage() {
       </div>
 
       {multi && (
-        <div className="anim-pop fixed inset-x-0 bottom-[calc(62px+env(safe-area-inset-bottom))] z-30 p-3 lg:bottom-0 lg:left-60">
+        <div className="anim-pop fixed inset-x-0 bottom-[calc(62px+env(safe-area-inset-bottom))] z-30 p-3 lg:bottom-0 lg:left-56">
           <div className="page flex gap-2 rounded-2xl bg-white p-2 shadow-[var(--shadow-float)]">
             <button type="button" className="btn btn-soft" onClick={() => setSelected(selected.length === list.length ? [] : list.map((s) => s.id))}>
               {selected.length === list.length ? '모두 해제' : '전체'}

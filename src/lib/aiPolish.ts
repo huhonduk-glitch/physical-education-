@@ -11,6 +11,8 @@
  * 기재요령(총칙 5-다): AI가 만든 글을 그대로 입력하면 안 된다 → 결과는 교사가 고친 뒤에만 확정(seteukRepo.canConfirm).
  */
 
+import { AI_GUIDELINE_CONTEXT } from '../data/seteukGuidelines'
+
 export type AiProvider = 'claude' | 'openrouter' | 'manual'
 export const CLAUDE_MODEL = 'claude-opus-5-5'
 export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
@@ -72,6 +74,32 @@ export function draftPrompt(o: { evidence: string[]; subject?: string; styleExam
   return {
     system: `당신은 한국 고등학교 체육 교사를 돕는 보조입니다. 교사가 수업 중 직접 관찰해 남긴 근거 기록만으로 학교생활기록부 '과목별 세부능력 및 특기사항' 초안을 씁니다. 이 초안은 교사가 반드시 직접 고쳐 쓴 뒤에만 입력됩니다. '(중요)'가 붙은 근거는 꼭 살립니다.\n\n${RULES}${styleBlock(o.styleExamples ?? '')}`,
     user: [o.subject ? `과목: ${o.subject}` : '', '교사의 근거 기록:', ...o.evidence.map((e) => `- ${e}`), ...extraLines(o)].filter(Boolean).join('\n'),
+  }
+}
+
+/** 2단계 AI 정밀 점검: 공식 2026 기재요령 8개 영역 기준으로 JSON 카드 목록을 반환한다 (글을 새로 쓰지 않음) */
+export function reviewPrompt(o: { text: string; subject?: string }): { system: string; user: string } {
+  return {
+    system: `당신은 한국 고등학교 체육 교사가 작성한 학교생활기록부 '과목별 세부능력 및 특기사항' 정밀 점검 보조입니다.
+글을 새로 쓰거나 없는 내용을 추가하지 말고, 아래 공식 지침 8개 영역을 기준으로 고칠 곳만 JSON 배열로 답합니다.
+
+${AI_GUIDELINE_CONTEXT}
+
+출력 형식 (반드시 순수 JSON 배열만 출력, 설명·머리말 없이):
+- 고칠 곳이 없으면 정확히 [] 만 출력합니다.
+- 고칠 곳이 있으면 최대 8개 항목을 아래 모양의 JSON 배열로 출력합니다:
+[
+  {
+    "category": "prohibited | substitute | spelling | style | format | length | duplicate | content",
+    "severity": "error | warn | info",
+    "title": "짧은 지적 제목 (예: 맞춤법 오류, 기재 금지 표현)",
+    "quote": "원문에서 문제가 된 정확한 부분 문자열 (원문에 그대로 있는 글자만, 없으면 생략)",
+    "suggestion": "quote를 바로 바꿀 수 있는 짧은 대체 문구 (확실할 때만, 없으면 생략)",
+    "reason": "왜 고쳐야 하는지와 구체적인 수정 방향 (쉬운 한국어 1~2문장)",
+    "basis": "근거 (예: 기재요령 23쪽 3-나, 한글 맞춤법, 문체 다듬기)"
+  }
+]`,
+    user: [o.subject ? `과목: ${o.subject}` : '', '점검할 글:', o.text.trim()].filter(Boolean).join('\n'),
   }
 }
 

@@ -15,9 +15,13 @@ import { copyText, saveXlsx } from '../lib/download'
 import { memberNo, readLastGroup } from '../lib/groups'
 import { countText } from '../lib/seteukCheck'
 import { assignLevels, frameFor, frameInstruction, levelScores } from '../lib/seteukLevel'
+import { runLocalReview, summarizeClassReview, type ReviewIssue } from '../lib/seteukReview'
+import { analyzeClassSimilarity } from '../lib/seteukSimilarity'
+import { REVIEW_CATEGORY_META, REVIEW_CATEGORY_ORDER } from '../data/seteukGuidelines'
 import { useApp } from '../state/AppContext'
 import { useGroups } from '../state/useGroups'
 import AiSetupCard, { aiSettingsOf } from './seteuk/AiSetupCard'
+import GuidelineGuideSheet from './seteuk/GuidelineGuideSheet'
 import LevelSheet from './seteuk/LevelSheet'
 import SeteukEditor from './seteuk/SeteukEditor'
 import ObservePasteSheet from './seteuk/ObservePasteSheet'
@@ -29,6 +33,20 @@ import { aiEvidence, basisKeyFor, LEVEL_TONE } from './seteuk/seteukShared'
  * 기재요령(2026 고등학교) 총칙 5-다: AI 생성 글을 그대로 입력 금지, 윤문 보조는 최종 입력 전 확인.
  */
 const RULES_SEEN = 'pelog.seteukRulesSeen'
+type StatusFilter = 'all' | 'empty' | 'thin' | 'ai' | 'warn' | 'confirmed'
+
+function useIsDesktop(): boolean {
+  const [desktop, setDesktop] = useState(() => (typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 1024px)').matches : false))
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const onChange = () => setDesktop(mq.matches)
+    onChange()
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  return desktop
+}
 
 export default function SeteukWritePage() {
   const { settings, standards, readOnly } = useApp()
@@ -68,13 +86,104 @@ export default function SeteukWritePage() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [levelSheet, setLevelSheet] = useState(false)
   const [pasteObs, setPasteObs] = useState(false)
+  const [guideOpen, setGuideOpen] = useState(false)
   const [filter, setFilter] = useState<number | 0>(0)
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [msg, setMsg] = useState('')
+  const isDesktop = useIsDesktop()
+
+  const similarity = useMemo(
+    () =>
+      group
+        ? analyzeClassSimilarity(
+            members.map((s) => ({
+              id: s.id,
+              label: `${memberNo(group, s)} ${s.name}`,
+              text: byStudent.get(s.id)?.text ?? '',
+            })),
+          )
+        : { pairs: [], byStudent: new Map(), repeated: [] },
+    [group, members, byStudent],
+  )
+
+  // 학생별 8개 영역 오프라인 정밀 점검 (기재 금지 · 유의어 · 맞춤법 · 문체 · 형식 · 분량 · 중복 · 유사도)
+  const issuesByStudent = useMemo(() => {
+    const map = new Map<string, ReviewIssue[]>()
+    for (const s of members) {
+      const t = byStudent.get(s.id)?.text ?? ''
+      if (!t.trim()) continue
+      const f = frameFor(levelOf(s.id), count, settings.seteukFrames)
+      map.set(
+        s.id,
+        runLocalReview(t, {
+          schoolName: settings.schoolName,
+          subject: group?.subject || undefined,
+          minBytes: f.minBytes,
+          maxBytes: f.maxBytes,
+          similarMatches: similarity.byStudent.get(s.id),
+          studentName: s.name,
+          classNames: names,
+        }),
+      )
+    }
+    return map
+  }, [members, byStudent, settings.schoolName, settings.seteukFrames, group?.subject, count, similarity, auto, names])
+
+  const writtenIds = useMemo(() => members.filter((s) => !!(byStudent.get(s.id)?.text ?? '').trim()).map((s) => s.id), [members, byStudent])
+  const classReview = useMemo(() => summarizeClassReview(issuesByStudent, writtenIds), [issuesByStudent, writtenIds])
+
+  const hasWarn = (id: string) => {
+    const list = issuesByStudent.get(id) ?? []
+    return list.some((i) => i.severity === 'error' || i.severity === 'warn')
+  }
+
+  const matchesStatus = (id: string, st: StatusFilter) => {
+    const d = byStudent.get(id)
+    if (st === 'all') return true
+    if (st === 'empty') return !d?.text.trim()
+    if (st === 'thin') return !!scores.get(id)?.thin
+    if (st === 'ai') return !!(d?.aiUsed && d.status !== 'confirmed')
+    if (st === 'warn') return hasWarn(id)
+    if (st === 'confirmed') return d?.status === 'confirmed'
+    return true
+  }
 
   const confirmed = members.filter((s) => byStudent.get(s.id)?.status === 'confirmed')
-  const shown = members.filter((s) => !filter || levelOf(s.id) === filter)
+  const levelMembers = members.filter((s) => !filter || levelOf(s.id) === filter)
+  const shown = levelMembers.filter((s) => matchesStatus(s.id, statusFilter))
+  const statusCounts: Record<StatusFilter, number> = {
+    all: levelMembers.length,
+    empty: levelMembers.filter((s) => matchesStatus(s.id, 'empty')).length,
+    thin: levelMembers.filter((s) => matchesStatus(s.id, 'thin')).length,
+    ai: levelMembers.filter((s) => matchesStatus(s.id, 'ai')).length,
+    warn: levelMembers.filter((s) => matchesStatus(s.id, 'warn')).length,
+    confirmed: levelMembers.filter((s) => matchesStatus(s.id, 'confirmed')).length,
+  }
   const dist = Array.from({ length: count }, (_, i) => count - i).map((k) => ({ k, n: members.filter((s) => levelOf(s.id) === k).length }))
   const thin = scoreList.filter((s) => s.thin).length
+
+  // PC 2단 모드에서 선택된 학생(없으면 현재 목록 첫 학생), 이전/다음 이동 및 Alt+↑/↓ 단축키
+  const activeId = openId && members.some((s) => s.id === openId) ? openId : isDesktop ? (shown[0]?.id ?? null) : null
+  const activeIdx = activeId ? shown.findIndex((s) => s.id === activeId) : -1
+  const goPrev = activeIdx > 0 ? () => setOpenId(shown[activeIdx - 1].id) : undefined
+  const goNext = activeIdx >= 0 && activeIdx < shown.length - 1 ? () => setOpenId(shown[activeIdx + 1].id) : undefined
+  const posLabel = activeIdx >= 0 ? `${activeIdx + 1} / ${shown.length}` : undefined
+
+  useEffect(() => {
+    if (!activeId) return
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+      if (e.key === 'ArrowUp' && goPrev) {
+        e.preventDefault()
+        goPrev()
+      } else if (e.key === 'ArrowDown' && goNext) {
+        e.preventDefault()
+        goNext()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [activeId, goPrev, goNext])
 
   // 여러 명 AI 초안 (살핌의 '여러 학생 한 번에 + 공통 요청'을 참고): 빈칸 · 초안 학생만, 한 명씩 차례로
   const ai$ = aiSettingsOf(settings)
@@ -135,21 +244,35 @@ export default function SeteukWritePage() {
     setMsg(ok ? `확정한 ${confirmed.length}명의 글을 복사했어요.` : '복사하지 못했어요. 엑셀로 받아 주세요.')
   }
 
-  const openBasis = basis?.find((b) => b.student.id === openId)
+  const activeBasis = basis?.find((b) => b.student.id === activeId)
+  const statusChips: { id: StatusFilter; label: string }[] = [
+    { id: 'all', label: '전체' },
+    { id: 'empty', label: '빈칸' },
+    { id: 'thin', label: '근거 부족' },
+    { id: 'ai', label: 'AI 고쳐쓰기' },
+    { id: 'warn', label: '경고·유사' },
+    { id: 'confirmed', label: '확정' },
+  ]
 
   return (
     <>
       <PageHeader
+        wide="xl"
         title="세특 쓰기"
         sub={group?.name}
         back
         right={
-          <button type="button" className="btn btn-soft" onClick={exportXlsx} disabled={!confirmed.length} aria-label="확정한 글 엑셀로 받기">
-            <Icon name="download" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button type="button" className="btn btn-soft text-sm" onClick={() => setGuideOpen(true)}>
+              <Icon name="book" size={18} /> 기재요령 사전
+            </button>
+            <button type="button" className="btn btn-soft" onClick={exportXlsx} disabled={!confirmed.length} aria-label="확정한 글 엑셀로 받기">
+              <Icon name="download" />
+            </button>
+          </div>
         }
       />
-      <div className="page space-y-4 pb-8">
+      <div className="page lg:max-w-[72rem] space-y-4 pb-8">
         <FirstTip id="seteuk" manual="seteuk">
           ① [수준 정하기]로 학생을 나누고 → ② 학생을 눌러 기록으로 틀 초안을 넣고 → ③ 선생님 문장으로 고친 뒤 확인 4개를 체크하면 확정돼요. AI 글을 고치지 않고 그대로 두면 확정되지 않아요(기재요령 5-다).
         </FirstTip>
@@ -196,57 +319,200 @@ export default function SeteukWritePage() {
           </section>
         )}
 
-        {group && (
-          <section className="card overflow-hidden p-0">
-            <div className="flex items-center gap-2 px-5 pt-4 pb-2">
-              <p className="card-title flex-1">
-                ② 쓰기 · 확정 {confirmed.length}/{members.length}명
-              </p>
-              <button type="button" className="btn btn-soft" onClick={copyAll} disabled={!confirmed.length}>
-                <Icon name="copy" /> 확정 글 복사
+        {group && classReview.checkedStudents > 0 && (
+          <section className="card space-y-2.5" aria-label="반 전체 정밀 점검 요약">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="card-title flex-1">2026 기재요령 · 맞춤법 반 전체 점검 ({classReview.checkedStudents}명)</p>
+              <button type="button" className="btn btn-soft min-h-[34px] px-2.5 text-xs" onClick={() => setStatusFilter('warn')}>
+                점검 필요 학생만 보기
               </button>
             </div>
-            {msg && <p className="px-5 pb-2 font-bold text-ok">{msg}</p>}
-            <ul>
-              {shown.map((s) => {
-                const d = byStudent.get(s.id)
-                const t = d?.text ?? ''
-                const lv = levelOf(s.id)
-                const canPick = aiReady && !readOnly && d?.status !== 'confirmed'
-                return (
-                  <li key={s.id} className="flex items-center">
-                    {aiReady && !readOnly && (
-                      <label className="grid h-12 w-11 shrink-0 place-items-center pl-3">
-                        <input
-                          type="checkbox"
-                          className="h-5 w-5"
-                          aria-label={`${s.name} 여러 명 AI 초안에 넣기`}
-                          disabled={!canPick || !!batch}
-                          checked={pick.has(s.id)}
-                          onChange={() => setPick((p) => (p.has(s.id) ? new Set([...p].filter((x) => x !== s.id)) : new Set([...p, s.id])))}
-                        />
-                      </label>
-                    )}
-                    <button type="button" className="list-row min-w-0 flex-1 text-left hover:bg-fill" onClick={() => setOpenId(s.id)}>
-                      <span className="w-10 shrink-0 font-extrabold tabular-nums">{memberNo(group, s)}</span>
-                      <span className="mr-2 shrink-0 rounded-lg bg-fill px-1.5 py-0.5 text-center leading-tight" title="수준 (제안 또는 선생님이 정한 수준)">
-                        <b className={`text-base font-black ${LEVEL_TONE(lv, count)}`}>{lv}</b>
-                        <span className="ml-0.5 text-xs font-bold text-ink-2">{frameFor(lv, count, settings.seteukFrames).name}</span>
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <b className="block">
-                          {s.name}
-                          {scores.get(s.id)?.thin && <span className="ml-1 badge bg-caution-light text-caution">근거 부족</span>}
-                        </b>
-                        <span className="hint block truncate">{t || '아직 안 씀'}</span>
-                      </span>
-                      <StatusBadge d={d} stale={!!(d?.basisKey && openBasisKey(basis, s.id, d) !== d.basisKey)} />
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
+            <div className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-xl border border-line bg-bg text-center">
+              <div className="py-2">
+                <p className={`text-lg font-black tabular-nums ${classReview.errorStudents > 0 ? 'text-danger' : 'text-ink-3'}`}>{classReview.errorStudents}명</p>
+                <p className="text-xs font-bold text-ink-3">필수 수정 (오류)</p>
+              </div>
+              <div className="py-2">
+                <p className={`text-lg font-black tabular-nums ${classReview.warnStudents > 0 ? 'text-caution' : 'text-ink-3'}`}>{classReview.warnStudents}명</p>
+                <p className="text-xs font-bold text-ink-3">확인 필요 (주의)</p>
+              </div>
+              <div className="py-2">
+                <p className="text-lg font-black text-ok tabular-nums">{classReview.cleanStudents}명</p>
+                <p className="text-xs font-bold text-ink-3">로컬 점검 통과</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {REVIEW_CATEGORY_ORDER.filter((c) => classReview.byCategory[c] > 0).map((c) => (
+                <span key={c} className={`badge ${c === 'prohibited' ? 'bg-danger-light text-danger' : 'bg-fill text-ink-2'}`}>
+                  {REVIEW_CATEGORY_META[c].label} {classReview.byCategory[c]}건
+                </span>
+              ))}
+              {REVIEW_CATEGORY_ORDER.every((c) => classReview.byCategory[c] === 0) && (
+                <span className="text-xs font-bold text-ok">작성된 글에서 금지어 · 유의어 · 맞춤법 · 유사도 이상이 발견되지 않았어요.</span>
+              )}
+            </div>
           </section>
+        )}
+
+        {group && (similarity.pairs.length > 0 || similarity.repeated.length > 0) && (
+          <Collapse
+            title={`반 전체 유사도 · 중복 표현 점검 (유사 ${similarity.pairs.length}쌍 · 반복 문장 ${similarity.repeated.length}건)`}
+            sub="기기 안에서만 검사해요 — 학생을 누르면 바로 편집 화면이 열려요"
+          >
+            <div className="space-y-3 text-sm">
+              {similarity.pairs.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="font-extrabold text-caution">비슷한 글 (45% 이상 겹침)</p>
+                  <ul className="space-y-1.5">
+                    {similarity.pairs.slice(0, 12).map((p) => (
+                      <li key={`${p.aId}-${p.bId}`} className="rounded-xl bg-caution-light px-3 py-2 text-caution">
+                        <div className="flex flex-wrap items-center gap-1.5 font-bold">
+                          <button type="button" className="underline" onClick={() => setOpenId(p.aId)}>
+                            {p.aLabel}
+                          </button>
+                          <span>↔</span>
+                          <button type="button" className="underline" onClick={() => setOpenId(p.bId)}>
+                            {p.bLabel}
+                          </button>
+                          <span className="ml-auto tabular-nums">{Math.round(p.score * 100)}%</span>
+                        </div>
+                        {p.shared[0] && <p className="mt-0.5 truncate text-xs opacity-85">겹친 문장: &ldquo;{p.shared[0]}&rdquo;</p>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {similarity.repeated.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="font-extrabold text-ink-2">3명 이상에게 반복된 문장</p>
+                  <ul className="space-y-1">
+                    {similarity.repeated.map((r) => (
+                      <li key={r.phrase} className="flex items-start gap-2 rounded-xl bg-fill px-3 py-2">
+                        <span className="badge shrink-0 bg-caution-light text-caution">{r.count}명</span>
+                        <span className="min-w-0 flex-1 text-ink-2">&ldquo;{r.phrase}&rdquo;</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </Collapse>
+        )}
+
+        {group && (
+          <div className="space-y-4 lg:grid lg:grid-cols-[minmax(330px,410px)_1fr] lg:items-start lg:gap-4 lg:space-y-0">
+            <section className="card overflow-hidden p-0 lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100vh-6rem)] lg:flex-col">
+              <div className="flex items-center gap-2 px-5 pt-4 pb-2">
+                <p className="card-title flex-1">
+                  ② 쓰기 · 확정 {confirmed.length}/{members.length}명
+                </p>
+                <button type="button" className="btn btn-soft text-sm" onClick={copyAll} disabled={!confirmed.length}>
+                  <Icon name="copy" size={18} /> 확정 글 복사
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5 px-5 pb-3" role="radiogroup" aria-label="상태로 걸러 보기">
+                {statusChips.map((c) => {
+                  const n = statusCounts[c.id]
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={statusFilter === c.id}
+                      className={`chip min-h-[36px] px-2.5 text-xs ${n === 0 && c.id !== 'all' ? 'opacity-50' : ''}`}
+                      onClick={() => setStatusFilter(c.id)}
+                    >
+                      {c.label} <span className="tabular-nums">{n}</span>
+                    </button>
+                  )
+                })}
+              </div>
+              {msg && <p className="px-5 pb-2 font-bold text-ok">{msg}</p>}
+              <ul className="lg:overflow-y-auto">
+                {shown.length === 0 && <li className="px-5 py-8 text-center text-sm text-ink-3">이 조건에 맞는 학생이 없어요.</li>}
+                {shown.map((s) => {
+                  const d = byStudent.get(s.id)
+                  const t = d?.text ?? ''
+                  const lv = levelOf(s.id)
+                  const canPick = aiReady && !readOnly && d?.status !== 'confirmed'
+                  const selectedRow = isDesktop && activeId === s.id
+                  const rowIssues = issuesByStudent.get(s.id) ?? []
+                  const errCnt = rowIssues.filter((i) => i.severity === 'error').length
+                  const warnCnt = rowIssues.filter((i) => i.severity === 'warn').length
+                  const topSim = similarity.byStudent.get(s.id)?.[0]
+                  return (
+                    <li key={s.id} className={`flex items-center ${selectedRow ? 'bg-brand-light/70' : ''}`}>
+                      {aiReady && !readOnly && (
+                        <label className="grid h-12 w-11 shrink-0 place-items-center pl-3">
+                          <input
+                            type="checkbox"
+                            className="h-5 w-5"
+                            aria-label={`${s.name} 여러 명 AI 초안에 넣기`}
+                            disabled={!canPick || !!batch}
+                            checked={pick.has(s.id)}
+                            onChange={() => setPick((p) => (p.has(s.id) ? new Set([...p].filter((x) => x !== s.id)) : new Set([...p, s.id])))}
+                          />
+                        </label>
+                      )}
+                      <button
+                        type="button"
+                        aria-current={selectedRow ? 'true' : undefined}
+                        className={`list-row min-w-0 flex-1 text-left ${selectedRow ? 'bg-brand-light/60' : 'hover:bg-fill'}`}
+                        onClick={() => setOpenId(s.id)}
+                      >
+                        <span className="w-9 shrink-0 font-extrabold tabular-nums">{memberNo(group, s)}</span>
+                        <span className="mr-1.5 shrink-0 rounded-lg bg-fill px-1.5 py-0.5 text-center leading-tight" title="수준 (제안 또는 선생님이 정한 수준)">
+                          <b className={`text-base font-black ${LEVEL_TONE(lv, count)}`}>{lv}</b>
+                          <span className="ml-0.5 text-xs font-bold text-ink-2">{frameFor(lv, count, settings.seteukFrames).name}</span>
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <b className="flex flex-wrap items-center gap-1">
+                            <span>{s.name}</span>
+                            {scores.get(s.id)?.thin && <span className="badge bg-caution-light text-caution">근거 부족</span>}
+                            {errCnt > 0 && <span className="badge bg-danger-light text-danger">오류 {errCnt}</span>}
+                            {errCnt === 0 && warnCnt > 0 && <span className="badge bg-caution-light text-caution">확인 {warnCnt}</span>}
+                            {topSim && <span className="badge bg-caution-light text-caution">유사 {Math.round(topSim.score * 100)}%</span>}
+                          </b>
+                          <span className="hint block truncate">{t || '아직 안 씀'}</span>
+                        </span>
+                        <StatusBadge d={d} stale={!!(d?.basisKey && openBasisKey(basis, s.id, d) !== d.basisKey)} />
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+
+            {/* PC 2단 분할 오른쪽 상시 편집기 */}
+            {isDesktop && (
+              <div className="min-w-0">
+                {activeBasis ? (
+                  <SeteukEditor
+                    key={activeBasis.student.id}
+                    inline
+                    group={group}
+                    basis={activeBasis}
+                    draft={byStudent.get(activeBasis.student.id)}
+                    level={levelOf(activeBasis.student.id)}
+                    autoLevel={auto.get(activeBasis.student.id) ?? 1}
+                    levelCount={count}
+                    frame={frameFor(levelOf(activeBasis.student.id), count, settings.seteukFrames)}
+                    names={names}
+                    onPrev={goPrev}
+                    onNext={goNext}
+                    positionLabel={posLabel}
+                    similarMatches={similarity.byStudent.get(activeBasis.student.id)}
+                    onSelectStudent={(sid) => setOpenId(sid)}
+                    onClose={() => setOpenId(null)}
+                  />
+                ) : (
+                  <section className="card py-12 text-center text-ink-3">
+                    <p className="font-bold">왼쪽 목록에서 학생을 고르면 여기에서 바로 세특을 쓸 수 있어요.</p>
+                  </section>
+                )}
+              </div>
+            )}
+          </div>
         )}
 
         {aiReady && !readOnly && group && (
@@ -299,16 +565,23 @@ export default function SeteukWritePage() {
 
       {pasteObs && group && <ObservePasteSheet group={group} members={members} onClose={() => setPasteObs(false)} />}
       {levelSheet && group && basis && <LevelSheet group={group} basis={basis} scores={scores} auto={auto} drafts={byStudent} onClose={() => setLevelSheet(false)} />}
-      {openBasis && group && (
+      {guideOpen && <GuidelineGuideSheet onClose={() => setGuideOpen(false)} />}
+      {!isDesktop && openId && activeBasis && group && (
         <SeteukEditor
+          key={activeBasis.student.id}
           group={group}
-          basis={openBasis}
-          draft={byStudent.get(openBasis.student.id)}
-          level={levelOf(openBasis.student.id)}
-          autoLevel={auto.get(openBasis.student.id) ?? 1}
+          basis={activeBasis}
+          draft={byStudent.get(activeBasis.student.id)}
+          level={levelOf(activeBasis.student.id)}
+          autoLevel={auto.get(activeBasis.student.id) ?? 1}
           levelCount={count}
-          frame={frameFor(levelOf(openBasis.student.id), count, settings.seteukFrames)}
+          frame={frameFor(levelOf(activeBasis.student.id), count, settings.seteukFrames)}
           names={names}
+          onPrev={goPrev}
+          onNext={goNext}
+          positionLabel={posLabel}
+          similarMatches={similarity.byStudent.get(activeBasis.student.id)}
+          onSelectStudent={(sid) => setOpenId(sid)}
           onClose={() => setOpenId(null)}
         />
       )}
