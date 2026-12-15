@@ -13,12 +13,15 @@ import type { SeteukDraft } from '../db/types'
 import { AiError, draftPrompt, runAi } from '../lib/aiPolish'
 import { copyText, saveXlsx } from '../lib/download'
 import { memberNo, readLastGroup } from '../lib/groups'
-import { checkSeteuk, countText } from '../lib/seteukCheck'
+import { countText } from '../lib/seteukCheck'
 import { assignLevels, frameFor, frameInstruction, levelScores } from '../lib/seteukLevel'
+import { runLocalReview, summarizeClassReview, type ReviewIssue } from '../lib/seteukReview'
 import { analyzeClassSimilarity } from '../lib/seteukSimilarity'
+import { REVIEW_CATEGORY_META, REVIEW_CATEGORY_ORDER } from '../data/seteukGuidelines'
 import { useApp } from '../state/AppContext'
 import { useGroups } from '../state/useGroups'
 import AiSetupCard, { aiSettingsOf } from './seteuk/AiSetupCard'
+import GuidelineGuideSheet from './seteuk/GuidelineGuideSheet'
 import LevelSheet from './seteuk/LevelSheet'
 import SeteukEditor from './seteuk/SeteukEditor'
 import ObservePasteSheet from './seteuk/ObservePasteSheet'
@@ -83,20 +86,11 @@ export default function SeteukWritePage() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [levelSheet, setLevelSheet] = useState(false)
   const [pasteObs, setPasteObs] = useState(false)
+  const [guideOpen, setGuideOpen] = useState(false)
   const [filter, setFilter] = useState<number | 0>(0)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [msg, setMsg] = useState('')
   const isDesktop = useIsDesktop()
-
-  // 학생별 로컬 기재요령 검사 + 반 전체 오프라인 유사도 · 반복 표현 분석
-  const hitsByStudent = useMemo(() => {
-    const map = new Map<string, ReturnType<typeof checkSeteuk>>()
-    for (const s of members) {
-      const t = byStudent.get(s.id)?.text ?? ''
-      if (t.trim()) map.set(s.id, checkSeteuk(t, { schoolName: settings.schoolName, subject: group?.subject || undefined }))
-    }
-    return map
-  }, [members, byStudent, settings.schoolName, group?.subject])
 
   const similarity = useMemo(
     () =>
@@ -112,9 +106,33 @@ export default function SeteukWritePage() {
     [group, members, byStudent],
   )
 
+  // 학생별 8개 영역 오프라인 정밀 점검 (기재 금지 · 유의어 · 맞춤법 · 문체 · 형식 · 분량 · 중복 · 유사도)
+  const issuesByStudent = useMemo(() => {
+    const map = new Map<string, ReviewIssue[]>()
+    for (const s of members) {
+      const t = byStudent.get(s.id)?.text ?? ''
+      if (!t.trim()) continue
+      const f = frameFor(levelOf(s.id), count, settings.seteukFrames)
+      map.set(
+        s.id,
+        runLocalReview(t, {
+          schoolName: settings.schoolName,
+          subject: group?.subject || undefined,
+          minBytes: f.minBytes,
+          maxBytes: f.maxBytes,
+          similarMatches: similarity.byStudent.get(s.id),
+        }),
+      )
+    }
+    return map
+  }, [members, byStudent, settings.schoolName, settings.seteukFrames, group?.subject, count, similarity, auto])
+
+  const writtenIds = useMemo(() => members.filter((s) => !!(byStudent.get(s.id)?.text ?? '').trim()).map((s) => s.id), [members, byStudent])
+  const classReview = useMemo(() => summarizeClassReview(issuesByStudent, writtenIds), [issuesByStudent, writtenIds])
+
   const hasWarn = (id: string) => {
-    const hits = hitsByStudent.get(id) ?? []
-    return hits.some((h) => h.level === 'error' || h.level === 'warn') || similarity.byStudent.has(id)
+    const list = issuesByStudent.get(id) ?? []
+    return list.some((i) => i.severity === 'error' || i.severity === 'warn')
   }
 
   const matchesStatus = (id: string, st: StatusFilter) => {
@@ -242,9 +260,14 @@ export default function SeteukWritePage() {
         sub={group?.name}
         back
         right={
-          <button type="button" className="btn btn-soft" onClick={exportXlsx} disabled={!confirmed.length} aria-label="확정한 글 엑셀로 받기">
-            <Icon name="download" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button type="button" className="btn btn-soft text-sm" onClick={() => setGuideOpen(true)}>
+              <Icon name="book" size={18} /> 기재요령 사전
+            </button>
+            <button type="button" className="btn btn-soft" onClick={exportXlsx} disabled={!confirmed.length} aria-label="확정한 글 엑셀로 받기">
+              <Icon name="download" />
+            </button>
+          </div>
         }
       />
       <div className="page lg:max-w-[72rem] space-y-4 pb-8">
@@ -291,6 +314,41 @@ export default function SeteukWritePage() {
               수행평가 · 칭찬·관찰 · PAPS · 지도 기록으로 반 안에서 나눈 <b>제안</b>이에요. 수준마다 글 분량과 짜임이 달라요.
               {thin > 0 && <b className="text-caution"> 근거가 적은 학생 {thin}명 — 수업 중 관찰 메모를 더 남겨 주세요.</b>}
             </p>
+          </section>
+        )}
+
+        {group && classReview.checkedStudents > 0 && (
+          <section className="card space-y-2.5" aria-label="반 전체 정밀 점검 요약">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="card-title flex-1">2026 기재요령 · 맞춤법 반 전체 점검 ({classReview.checkedStudents}명)</p>
+              <button type="button" className="btn btn-soft min-h-[34px] px-2.5 text-xs" onClick={() => setStatusFilter('warn')}>
+                점검 필요 학생만 보기
+              </button>
+            </div>
+            <div className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-xl border border-line bg-bg text-center">
+              <div className="py-2">
+                <p className={`text-lg font-black tabular-nums ${classReview.errorStudents > 0 ? 'text-danger' : 'text-ink-3'}`}>{classReview.errorStudents}명</p>
+                <p className="text-xs font-bold text-ink-3">필수 수정 (오류)</p>
+              </div>
+              <div className="py-2">
+                <p className={`text-lg font-black tabular-nums ${classReview.warnStudents > 0 ? 'text-caution' : 'text-ink-3'}`}>{classReview.warnStudents}명</p>
+                <p className="text-xs font-bold text-ink-3">확인 필요 (주의)</p>
+              </div>
+              <div className="py-2">
+                <p className="text-lg font-black text-ok tabular-nums">{classReview.cleanStudents}명</p>
+                <p className="text-xs font-bold text-ink-3">로컬 점검 통과</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {REVIEW_CATEGORY_ORDER.filter((c) => classReview.byCategory[c] > 0).map((c) => (
+                <span key={c} className={`badge ${c === 'prohibited' ? 'bg-danger-light text-danger' : 'bg-fill text-ink-2'}`}>
+                  {REVIEW_CATEGORY_META[c].label} {classReview.byCategory[c]}건
+                </span>
+              ))}
+              {REVIEW_CATEGORY_ORDER.every((c) => classReview.byCategory[c] === 0) && (
+                <span className="text-xs font-bold text-ok">작성된 글에서 금지어 · 유의어 · 맞춤법 · 유사도 이상이 발견되지 않았어요.</span>
+              )}
+            </div>
           </section>
         )}
 
@@ -376,7 +434,9 @@ export default function SeteukWritePage() {
                   const lv = levelOf(s.id)
                   const canPick = aiReady && !readOnly && d?.status !== 'confirmed'
                   const selectedRow = isDesktop && activeId === s.id
-                  const hits = hitsByStudent.get(s.id) ?? []
+                  const rowIssues = issuesByStudent.get(s.id) ?? []
+                  const errCnt = rowIssues.filter((i) => i.severity === 'error').length
+                  const warnCnt = rowIssues.filter((i) => i.severity === 'warn').length
                   const topSim = similarity.byStudent.get(s.id)?.[0]
                   return (
                     <li key={s.id} className={`flex items-center ${selectedRow ? 'bg-brand-light/70' : ''}`}>
@@ -407,7 +467,8 @@ export default function SeteukWritePage() {
                           <b className="flex flex-wrap items-center gap-1">
                             <span>{s.name}</span>
                             {scores.get(s.id)?.thin && <span className="badge bg-caution-light text-caution">근거 부족</span>}
-                            {hits.some((h) => h.level === 'error') && <span className="badge bg-danger-light text-danger">오류</span>}
+                            {errCnt > 0 && <span className="badge bg-danger-light text-danger">오류 {errCnt}</span>}
+                            {errCnt === 0 && warnCnt > 0 && <span className="badge bg-caution-light text-caution">확인 {warnCnt}</span>}
                             {topSim && <span className="badge bg-caution-light text-caution">유사 {Math.round(topSim.score * 100)}%</span>}
                           </b>
                           <span className="hint block truncate">{t || '아직 안 씀'}</span>
@@ -502,6 +563,7 @@ export default function SeteukWritePage() {
 
       {pasteObs && group && <ObservePasteSheet group={group} members={members} onClose={() => setPasteObs(false)} />}
       {levelSheet && group && basis && <LevelSheet group={group} basis={basis} scores={scores} auto={auto} drafts={byStudent} onClose={() => setLevelSheet(false)} />}
+      {guideOpen && <GuidelineGuideSheet onClose={() => setGuideOpen(false)} />}
       {!isDesktop && openId && activeBasis && group && (
         <SeteukEditor
           key={activeBasis.student.id}

@@ -31,11 +31,11 @@ describe('세특 AI 요청문', () => {
     expect(p.user).toContain('- 9/1 관찰 — 하이클리어 자세 교정')
     expect(manualPromptText(p)).toContain('---')
   })
-  it('2단계 AI 교열: 글을 새로 쓰지 않고 맞춤법 · 기재요령 주의만 점검', () => {
+  it('2단계 AI 정밀 점검: 공식 2026 기재요령 8개 영역 · JSON 배열 출력', () => {
     const p = reviewPrompt({ text: '배드민턴 랠리를 끝까지 이어감.', subject: '체육1' })
     expect(p.system).toContain('새로 쓰거나')
-    expect(p.system).toContain('맞춤법')
-    expect(p.system).toContain('특이 사항 없음')
+    expect(p.system).toContain('2026학년도 학교생활기록부 기재요령')
+    expect(p.system).toContain('JSON 배열')
     expect(p.user).toBe('과목: 체육1\n점검할 글:\n배드민턴 랠리를 끝까지 이어감.')
   })
 })

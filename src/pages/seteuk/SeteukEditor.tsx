@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import BottomSheet from '../../components/BottomSheet'
 import Collapse from '../../components/Collapse'
 import Icon from '../../components/Icon'
@@ -9,12 +9,15 @@ import type { ClassGroup, SeteukDraft } from '../../db/types'
 import { AiError, draftPrompt, manualPromptText, maskNames, polishPrompt, reviewPrompt, runAi } from '../../lib/aiPolish'
 import { copyText } from '../../lib/download'
 import { memberNo } from '../../lib/groups'
-import { AI_CONFIRM_ITEMS, checkSeteuk, countText, SETEUK_MAX_BYTES } from '../../lib/seteukCheck'
+import { AI_CONFIRM_ITEMS, countText, SETEUK_MAX_BYTES } from '../../lib/seteukCheck'
 import { draftText, partsForLevel } from '../../lib/seteukDraft'
 import { frameInstruction, type LevelFrame } from '../../lib/seteukLevel'
+import { parseAiReview, runLocalReview, type ReviewIssue } from '../../lib/seteukReview'
 import type { SimilarMatch } from '../../lib/seteukSimilarity'
 import { useApp } from '../../state/AppContext'
 import { aiSettingsOf } from './AiSetupCard'
+import GuidelineGuideSheet from './GuidelineGuideSheet'
+import ReviewPanel from './ReviewPanel'
 import { aiEvidence, basisKeyFor, LEVEL_TONE } from './seteukShared'
 import { answersOf } from '../../lib/survey'
 
@@ -71,8 +74,11 @@ export default function SeteukEditor({
   const [text, setText] = useState(draft?.text ?? '')
   const [busy, setBusy] = useState(false)
   const [reviewBusy, setReviewBusy] = useState(false)
-  const [reviewText, setReviewText] = useState<string | null>(null)
-  const [reviewCopied, setReviewCopied] = useState(false)
+  const [aiReviewIssues, setAiReviewIssues] = useState<ReviewIssue[]>([])
+  const [aiReviewChecked, setAiReviewChecked] = useState(false)
+  const [aiReviewFallback, setAiReviewFallback] = useState<string | null>(null)
+  const [reviewPasteBox, setReviewPasteBox] = useState<string | null>(null)
+  const [guideOpen, setGuideOpen] = useState(false)
   const [err, setErr] = useState('')
   const [ai, setAi] = useState<string | null>(null)
   const [request, setRequest] = useState('')
@@ -103,7 +109,17 @@ export default function SeteukEditor({
   const stale = !!draft?.basisKey && draft.basisKey !== curKey && draft.status !== 'confirmed'
   const picked = partsForLevel(basis.parts, { maxParts: frame.maxParts, important, excluded })
 
-  const hits = checkSeteuk(text, { schoolName: settings.schoolName, subject: group.subject || undefined })
+  const localIssues = useMemo(
+    () =>
+      runLocalReview(text, {
+        schoolName: settings.schoolName,
+        subject: group.subject || undefined,
+        minBytes: frame.minBytes,
+        maxBytes: frame.maxBytes,
+        similarMatches,
+      }),
+    [text, settings.schoolName, group.subject, frame.minBytes, frame.maxBytes, similarMatches],
+  )
   const cnt = countText(text)
   const inRange = cnt.bytes >= frame.minBytes && cnt.bytes <= frame.maxBytes
   const confirmedNow = draft?.status === 'confirmed' && draft.confirmedText === text.trim()
@@ -145,20 +161,23 @@ export default function SeteukEditor({
   }
   const askReview = async () => {
     setErr('')
-    setReviewCopied(false)
     await save()
     const p = reviewPrompt({ text: maskNames(text, names), subject: group.subject || undefined })
     if (manual) {
       const ok = await copyText(manualPromptText(p))
-      if (ok) setReviewCopied(true)
-      else setErr('점검 요청문을 복사하지 못했어요.')
+      setReviewPasteBox('')
+      if (!ok) setErr('점검 요청문을 복사하지 못했어요.')
       return
     }
     setReviewBusy(true)
     try {
-      setReviewText((await runAi(ai$, p)).text)
+      const r = await runAi(ai$, p)
+      const parsed = parseAiReview(r.text)
+      setAiReviewIssues(parsed.issues)
+      setAiReviewFallback(parsed.rawFallback ?? null)
+      setAiReviewChecked(true)
     } catch (e) {
-      setErr(e instanceof AiError ? e.message : 'AI 점검 중 문제가 생겼어요.')
+      setErr(e instanceof AiError ? e.message : 'AI 정밀 점검 중 문제가 생겼어요.')
     } finally {
       setReviewBusy(false)
     }
@@ -273,50 +292,42 @@ export default function SeteukEditor({
           <textarea className="field min-h-[180px] py-3 leading-relaxed" value={text} onChange={(e) => setText(e.target.value)} onBlur={save} disabled={readOnly} placeholder="학생이 실제로 한 활동을 선생님이 관찰한 대로 적어 주세요." />
         </label>
 
-        {hits.length > 0 && (
-          <ul className="space-y-1.5">
-            {hits.map((h) => (
-              <li key={h.id} className={`rounded-xl px-3 py-2 text-sm ${h.level === 'error' ? 'bg-danger-light text-danger' : 'bg-caution-light text-caution'}`}>
-                <b>{h.title}</b>
-                {h.words.length > 0 && <span> — {h.words.map((w) => `'${w}'`).join(', ')}</span>}
-                <span className="block text-[0.8rem] opacity-80">{h.basis}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <ReviewPanel
+          text={text}
+          localIssues={localIssues}
+          aiIssues={aiReviewIssues}
+          aiChecked={aiReviewChecked}
+          aiFallback={aiReviewFallback}
+          readOnly={readOnly}
+          onApplyText={(next) => {
+            setText(next)
+            void saveText(db, key, next)
+          }}
+          onOpenGuide={() => setGuideOpen(true)}
+          onClearAi={() => {
+            setAiReviewIssues([])
+            setAiReviewFallback(null)
+            setAiReviewChecked(false)
+          }}
+        />
 
-        {similarMatches && similarMatches.length > 0 && (
-          <section className="space-y-1.5 rounded-xl bg-caution-light px-3 py-2.5 text-sm text-caution">
-            <p className="font-extrabold">같은 반 다른 학생과 글이 비슷해요 (기기 안 검사)</p>
-            <ul className="space-y-1.5">
-              {similarMatches.slice(0, 3).map((m) => (
-                <li key={m.otherId} className="space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold">
-                      {m.otherLabel} · {Math.round(m.score * 100)}% 유사
-                    </span>
-                    {onSelectStudent && (
-                      <button
-                        type="button"
-                        className="text-xs font-extrabold underline"
-                        onClick={() => {
-                          void save()
-                          onSelectStudent(m.otherId)
-                        }}
-                      >
-                        열어 보기
-                      </button>
-                    )}
-                  </div>
-                  {m.shared.slice(0, 1).map((s) => (
-                    <p key={s} className="truncate text-[0.8rem] opacity-85">
-                      겹친 문장: &ldquo;{s}&rdquo;
-                    </p>
-                  ))}
-                </li>
-              ))}
-            </ul>
-          </section>
+        {similarMatches && similarMatches.length > 0 && onSelectStudent && (
+          <div className="flex flex-wrap items-center gap-1.5 px-1 text-xs font-bold text-caution">
+            <span>유사 학생 바로 열기:</span>
+            {similarMatches.slice(0, 3).map((m) => (
+              <button
+                key={m.otherId}
+                type="button"
+                className="rounded-md bg-caution-light px-2 py-0.5 underline"
+                onClick={() => {
+                  void save()
+                  onSelectStudent(m.otherId)
+                }}
+              >
+                {m.otherLabel} ({Math.round(m.score * 100)}%)
+              </button>
+            ))}
+          </div>
         )}
 
         {!readOnly && (
@@ -349,26 +360,35 @@ export default function SeteukEditor({
                 <Icon name="bolt" /> {busy ? 'AI가 쓰는 중…' : manual ? '다듬기 요청문 복사' : request.trim() ? '요청대로 고치기' : 'AI로 다듬기'}
               </button>
             </div>
-            <button type="button" className="btn btn-soft w-full text-sm" onClick={askReview} disabled={busy || reviewBusy || !ready || !text.trim()}>
-              <Icon name="search" size={18} /> {reviewBusy ? '맞춤법 · 교열 점검 중…' : manual ? '2단계 맞춤법 · 교열 요청문 복사' : '2단계 AI 맞춤법 · 교열 점검 (글 안 바꿈)'}
+            <button type="button" className="btn btn-outline w-full text-sm" onClick={askReview} disabled={busy || reviewBusy || !ready || !text.trim()}>
+              <Icon name="search" size={18} /> {reviewBusy ? '2단계 기재요령 · 맞춤법 정밀 점검 중…' : manual ? '2단계 정밀 점검 요청문 복사 (무료 챗봇용)' : '2단계 AI 정밀 점검 (8개 영역 카드 · 글 안 바꿈)'}
             </button>
             <p className="hint">AI에는 이름을 가린 근거와 분량 지시만 보내요. 학생 이름 · 수준은 보내지 않아요.</p>
           </>
         )}
-        {reviewCopied && (
-          <p className="rounded-xl bg-brand-light px-3 py-2 text-sm font-bold text-brand">
-            맞춤법 · 교열 점검 요청문을 복사했어요. 사용하시는 챗봇에 붙여 넣어 결과를 확인하세요.
-          </p>
-        )}
-        {reviewText !== null && (
-          <section className={`space-y-1.5 rounded-2xl p-3 text-sm ${/특이\s*사항\s*없음/.test(reviewText) ? 'bg-ok-light text-ok' : 'bg-caution-light text-caution'}`}>
-            <div className="flex items-center gap-2">
-              <p className="flex-1 font-extrabold">2단계 AI 맞춤법 · 교열 점검 결과 (참고용 — 직접 고쳐 주세요)</p>
-              <button type="button" className="text-xs font-bold underline" onClick={() => setReviewText(null)}>
+        {reviewPasteBox !== null && (
+          <section className="space-y-2 rounded-2xl border border-line bg-bg p-3">
+            <p className="text-sm font-bold">2단계 정밀 점검 요청문을 복사했어요. 무료 챗봇의 답을 붙여 넣으면 위 점검 카드로 정리돼요.</p>
+            <textarea className="field min-h-[96px] py-2.5 text-sm" value={reviewPasteBox} onChange={(e) => setReviewPasteBox(e.target.value)} placeholder="챗봇의 JSON 답 붙여 넣기" />
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className="btn btn-soft" onClick={() => setReviewPasteBox(null)}>
                 닫기
               </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={!reviewPasteBox.trim()}
+                onClick={() => {
+                  const parsed = parseAiReview(reviewPasteBox)
+                  setAiReviewIssues(parsed.issues)
+                  setAiReviewFallback(parsed.rawFallback ?? null)
+                  setAiReviewChecked(true)
+                  setReviewPasteBox(null)
+                }}
+              >
+                점검 카드로 보기
+              </button>
             </div>
-            <p className="leading-relaxed whitespace-pre-wrap">{reviewText}</p>
           </section>
         )}
         {!ready && <p className="hint">AI를 쓰려면 위 [AI 연결]에서 키(와 모델)를 넣어 주세요.</p>}
@@ -456,24 +476,30 @@ export default function SeteukEditor({
 
   if (inline) {
     return (
-      <section className="card space-y-3" aria-label={`${memberNo(group, student)} ${student.name} 세특 편집`}>
-        <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
-          <div>
-            <h2 className="text-lg font-extrabold">
-              {memberNo(group, student)} {student.name}
-            </h2>
-            <p className="hint">세특 쓰기 · PC 단축키 Alt+↑/↓로 이전·다음 학생 이동</p>
+      <>
+        <section className="card space-y-3" aria-label={`${memberNo(group, student)} ${student.name} 세특 편집`}>
+          <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
+            <div>
+              <h2 className="text-lg font-extrabold">
+                {memberNo(group, student)} {student.name}
+              </h2>
+              <p className="hint">세특 쓰기 · PC 단축키 Alt+↑/↓로 이전·다음 학생 이동</p>
+            </div>
+            {confirmedNow && <span className="badge bg-ok-light text-ok">확정됨</span>}
           </div>
-          {confirmedNow && <span className="badge bg-ok-light text-ok">확정됨</span>}
-        </div>
-        {body}
-      </section>
+          {body}
+        </section>
+        {guideOpen && <GuidelineGuideSheet onClose={() => setGuideOpen(false)} />}
+      </>
     )
   }
 
   return (
-    <BottomSheet title={`${memberNo(group, student)} ${student.name}`} sub="세특 쓰기" onClose={() => (save(), onClose())}>
-      {body}
-    </BottomSheet>
+    <>
+      <BottomSheet title={`${memberNo(group, student)} ${student.name}`} sub="세특 쓰기" onClose={() => (save(), onClose())}>
+        {body}
+      </BottomSheet>
+      {guideOpen && <GuidelineGuideSheet onClose={() => setGuideOpen(false)} />}
+    </>
   )
 }
