@@ -245,9 +245,10 @@ export default function GroupBoardPage() {
       />
       <div className={`page space-y-3 pb-4 ${mode === 'ledger' ? 'lg:max-w-[72rem]' : ''}`}>
         <FirstTip id="board" manual="class">
-          [기록표] 위 [입력]에서 결석 · 지각이나 칭찬 · 지도 항목을 고르면 칸을 누를 때마다 바로 기록되고, 다시 누르면 지워져요. 아무것도 안 고르면 칸을 눌러 그날 기록 창을 열어요. 오른쪽 위 ⋯에 수업 역할 · 누적 기록 · 수업 도구가 있어요.
+          항목(결석 · 칭찬 · 지도…)을 고르고 표의 칸을 누르면 바로 기록돼요. 다시 누르면 지워져요.
         </FirstTip>
-        {groups && groups.length > 1 && <GroupPicker groups={groups} value={id} onChange={choose} />}
+        {/* PC는 왼쪽 메뉴에 반 이름이 있어 폰에서만 */}
+        {groups && groups.length > 1 && <div className="lg:hidden"><GroupPicker groups={groups} value={id} onChange={choose} /></div>}
         {/* 넓은 화면: 날짜 · 수업 일지를 한 줄로 (표가 더 위로 올라오게, 2026-11-12) */}
         <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3 lg:space-y-0">
         <DateBar value={date} onChange={setDate} marked={marked} />
@@ -286,6 +287,8 @@ export default function GroupBoardPage() {
             <Icon name="chevronRight" size={18} className="shrink-0 text-ink-3" />
           </Link>
         )}
+        {/* 넓은 화면: 보기 고르기와 요약 숫자를 한 줄로 */}
+        <div className="space-y-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-3 lg:space-y-0">
         <div className="segment" role="tablist" aria-label="기록 방법">
           {(
             [
@@ -310,11 +313,12 @@ export default function GroupBoardPage() {
             { label: '지도', n: stats.unprepared, cls: 'text-danger' },
             { label: '칭찬', n: stats.exemplary, cls: 'text-brand' },
           ].map((x) => (
-            <div key={x.label} className="flex flex-col items-center justify-center rounded-2xl bg-white py-2 shadow-[var(--shadow-card)] sm:flex-row sm:items-baseline sm:gap-1.5 sm:py-2.5">
+            <div key={x.label} className="flex flex-col items-center justify-center rounded-2xl bg-white py-2 shadow-[var(--shadow-card)] sm:flex-row sm:items-baseline sm:gap-1.5 sm:py-2.5 lg:px-4">
               <p className="order-2 text-[0.78rem] font-bold text-ink-3 sm:order-1 sm:text-[0.9rem]">{x.label}</p>
               <p className={`order-1 text-xl leading-tight font-black tabular-nums sm:order-2 ${x.cls}`}>{x.n}</p>
             </div>
           ))}
+        </div>
         </div>
 
         {group && list.length > 0 && <QuickSay group={group} list={list} items={items} readOnly={readOnly} onApply={applySay} />}
