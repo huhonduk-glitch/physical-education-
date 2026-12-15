@@ -65,9 +65,15 @@ export function tacticBoardLink(baseUrl: string, json: string): string {
   const bytes = new TextEncoder().encode(json)
   let bin = ''
   for (const b of bytes) bin += String.fromCharCode(b)
-  // 전술 보드 첫 화면(/)은 static/index.html로 넘어가면서 # 뒤를 버린다(저장소 index.html·netlify.toml 확인).
-  // 그래서 주소가 사이트 첫 화면이면 앱 화면을 직접 연다.
-  let base = baseUrl.split('#')[0].replace(/\/+$/, '')
-  if (/^https?:\/\/[^/]+$/.test(base)) base += '/static/index.html'
-  return `${base}#tactic=${btoa(bin)}`
+  return `${tacticBoardBase(baseUrl)}#tactic=${btoa(bin)}`
 }
+
+// 전술 보드 첫 화면(/)은 static/index.html로 넘어가면서 # 뒤를 버린다(저장소 index.html·netlify.toml 확인).
+// 그래서 주소가 사이트 첫 화면이면 앱 화면을 직접 연다.
+function tacticBoardBase(baseUrl: string): string {
+  const base = baseUrl.split('#')[0].replace(/\/+$/, '')
+  return /^https?:\/\/[^/]+$/.test(base) ? base + '/static/index.html' : base
+}
+
+/** 전술 보드 기본 전술(#preset=id)을 장면째 여는 링크 — 학생 정보 없음 */
+export const tacticPresetLink = (baseUrl: string, id: string): string => `${tacticBoardBase(baseUrl)}#preset=${encodeURIComponent(id)}`
