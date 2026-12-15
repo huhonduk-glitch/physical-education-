@@ -268,8 +268,8 @@ export default function SeteukWritePage() {
                 <Icon name="note" />
               </button>
             )}
-            <button type="button" className="btn btn-soft text-sm" onClick={() => setGuideOpen(true)}>
-              <Icon name="book" size={18} /> 기재요령 사전
+            <button type="button" className="btn btn-soft text-sm" onClick={() => setGuideOpen(true)} aria-label="기재요령 사전">
+              <Icon name="book" size={18} /> <span className="hidden sm:inline">기재요령 사전</span>
             </button>
             <button type="button" className="btn btn-soft" onClick={exportXlsx} disabled={!confirmed.length} aria-label="확정한 글 엑셀로 받기">
               <Icon name="download" />
