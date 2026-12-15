@@ -36,6 +36,25 @@ describe('세특 8개 영역 정밀 점검 엔진 (오프라인 1단계)', () =>
     const issues = runLocalReview(text, { subject: '체육1', minBytes: 100, maxBytes: 1500 })
     expect(issues.filter((i) => i.severity === 'error' || i.severity === 'warn')).toEqual([])
   })
+
+  it('공식 3종 문서 추가 점검: 한자 · 외국문자 · AI 마크다운 · 이름 뒤바뀜 · 개인정보 · 방과후 스포츠클럽 · 타 영역 혼입', () => {
+    const r1 = runLocalReview('**배드민턴** 體育 수업에서 テスト를 진행함.', { subject: '체육1' })
+    expect(r1.some((i) => i.id === 'local:hanja' && i.severity === 'error')).toBe(true)
+    expect(r1.some((i) => i.id === 'local:foreign-script' && i.severity === 'error')).toBe(true)
+    expect(r1.some((i) => i.id === 'local:ai-markdown' && i.severity === 'error')).toBe(true)
+
+    const r2 = runLocalReview('학생가가 학생나와 협력해 수업을 이끎.', {
+      studentName: '학생가',
+      classNames: ['학생가', '학생나', '학생다'],
+    })
+    expect(r2.some((i) => i.id === 'local:self-name' && i.severity === 'error')).toBe(true)
+    expect(r2.some((i) => i.id === 'local:other-student-name' && i.severity === 'error')).toBe(true)
+
+    const r3 = runLocalReview('특수교육대상학생으로 방과후 스포츠클럽과 교육청 주최 스포츠클럽대회에 참가함. 학생자치회 회장으로서 봉사활동 시간을 채움.')
+    expect(r3.some((i) => i.id === 'local:official-privacy-health')).toBe(true)
+    expect(r3.some((i) => i.id === 'local:official-sports-club-extra' && i.severity === 'error')).toBe(true)
+    expect(r3.some((i) => i.id === 'local:official-cross-area')).toBe(true)
+  })
 })
 
 describe('2단계 AI 정밀 점검 JSON 파서 및 반 전체 집계', () => {

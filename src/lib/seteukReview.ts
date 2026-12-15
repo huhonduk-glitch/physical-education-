@@ -36,6 +36,10 @@ export interface LocalReviewOptions {
   minBytes?: number
   maxBytes?: number
   similarMatches?: readonly SimilarMatch[]
+  /** 현재 작성 중인 학생 이름 (본인 이름 노출 점검용) */
+  studentName?: string
+  /** 이 반 전체 학생 이름 목록 (다른 학생 이름 포함·내용 뒤바뀜 점검용) */
+  classNames?: readonly string[]
 }
 
 const HIT_CATEGORY: Record<string, ReviewCategory> = {
@@ -82,6 +86,150 @@ function mapCheckHit(h: CheckHit): ReviewIssue {
     basis: h.basis,
   }
 }
+
+/** 한자 및 영문 외 외국 문자 검사 (2026 점검도우미 v1.6) */
+function checkForeignChars(text: string): ReviewIssue[] {
+  const out: ReviewIssue[] = []
+  const hanja = [...new Set(text.match(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+/g) ?? [])]
+  if (hanja.length > 0) {
+    out.push({
+      id: 'local:hanja',
+      source: 'local',
+      category: 'format',
+      severity: 'error',
+      title: '한자는 입력할 수 없어요 (한글로 표기)',
+      quote: hanja[0],
+      reason: `발견된 한자: ${hanja.slice(0, 5).map((w) => `'${w}'`).join(', ')} — 한글로 바꾸어 입력해 주세요.`,
+      basis: '2026 기재요령 28쪽 · 2026 점검도우미 v1.6 (한자 입력 불가)',
+    })
+  }
+  // 일본어(히라가나·가타카나), 키릴, 아랍, 그리스 등 영문 외 외국 문자
+  const otherForeign = [...new Set(text.match(/[\u3040-\u30ff\u0400-\u04ff\u0600-\u06ff\u0370-\u03ff]+/g) ?? [])]
+  if (otherForeign.length > 0) {
+    out.push({
+      id: 'local:foreign-script',
+      source: 'local',
+      category: 'format',
+      severity: 'error',
+      title: '영문 외 외국 문자는 입력할 수 없어요',
+      quote: otherForeign[0],
+      reason: `발견된 문자: ${otherForeign.slice(0, 5).map((w) => `'${w}'`).join(', ')} — 한글로 옮겨 써 주세요.`,
+      basis: '2026 기재요령 28쪽 · 2026 점검도우미 v1.6',
+    })
+  }
+  return out
+}
+
+/** 생성형 AI 마크다운 흔적 검사 (2026 점검도우미 v1.6) */
+function checkAiMarkdown(text: string): ReviewIssue | null {
+  const found: string[] = []
+  if (/\*\*[^*\n]{1,40}\*\*/.test(text)) found.push('**굵게**')
+  if (/^\s*#{1,4}\s+/m.test(text)) found.push('## 제목 기호')
+  if (/^\s*[-*•▪▫]\s+/m.test(text)) found.push('불릿 목록(- / •)')
+  if (/^\s*---+\s*$/m.test(text)) found.push('--- 구분선')
+  if (/`[^`\n]+`/.test(text)) found.push('`코드 기호`')
+  if (!found.length) return null
+  return {
+    id: 'local:ai-markdown',
+    source: 'local',
+    category: 'format',
+    severity: 'error',
+    title: '생성형 AI 마크다운 기호 흔적이 있어요',
+    reason: `발견: ${found.join(', ')} — 마크다운 기호를 지우고 교사 문장으로 직접 다듬어 주세요.`,
+    basis: '2026 기재요령 총칙 5-다 · 2026 점검도우미 v1.6',
+  }
+}
+
+/** 학생 본인 이름 노출 및 다른 학생 이름 포함(내용 뒤바뀜) 점검 (2026 점검도우미 v1.6 · 자유-Q08) */
+function checkStudentNames(text: string, studentName?: string, classNames?: readonly string[]): ReviewIssue[] {
+  const out: ReviewIssue[] = []
+  const cleanName = (n: string) => n.replace(/[0-9\s]+$/g, '').trim()
+  const self = studentName ? cleanName(studentName) : ''
+  // 이름 앞뒤에 한글 글자가 붙어 합성어 일부로 우연히 매칭되는 것 방지(단, 뒤에 조사 '은/는/이/가/을/를/의/와/과/도/학생'은 허용)
+  const containsName = (hay: string, name: string) => {
+    if (name.length < 2) return false
+    const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return new RegExp(`(^|[^가-힣])${esc}(?=$|[^가-힣]|[은는이가을를의와과도께]|학생)`).test(hay)
+  }
+
+  if (self && containsName(text, self)) {
+    out.push({
+      id: 'local:self-name',
+      source: 'local',
+      category: 'prohibited',
+      severity: 'error',
+      title: `학생 본인 이름('${self}')이 글에 들어 있어요`,
+      quote: self,
+      reason: '세특에는 학생 이름을 적지 않고 3인칭 관찰 문체로 서술해 주세요.',
+      basis: '2026 기재요령 참고판 자유-Q08 (학생 이름 미기재)',
+    })
+  }
+
+  if (classNames && classNames.length > 0) {
+    const others = [...new Set(classNames.map(cleanName).filter((n) => n.length >= 2 && n !== self && containsName(text, n)))]
+    if (others.length > 0) {
+      out.push({
+        id: 'local:other-student-name',
+        source: 'local',
+        category: 'prohibited',
+        severity: 'error',
+        title: `다른 학생 이름(${others.map((w) => `'${w}'`).join(', ')})이 들어 있어요 — 내용 뒤바뀜 확인`,
+        quote: others[0],
+        reason: '복사·붙여넣기 과정에서 다른 학생 기록이 섞이지 않았는지 반드시 확인해 주세요.',
+        basis: '2026 점검도우미 v1.6 (학생 내용 뒤바뀜 방지) · 통합업무길라잡이',
+      })
+    }
+  }
+  return out
+}
+
+/** 공식 3종 문서 추가 특화 규칙 (특수교육/질병 보호 · 방과후 스포츠클럽/교육청 대회 · 외부기관/단체수상 · 타 영역 혼입) */
+const EXTRA_OFFICIAL_RULES: readonly {
+  id: string
+  category: ReviewCategory
+  severity: ReviewSeverity
+  re: RegExp
+  title: string
+  reason: string
+  basis: string
+}[] = [
+  {
+    id: 'official-privacy-health',
+    category: 'prohibited',
+    severity: 'warn',
+    re: /특수교육\s*대상|장애\s*학생|특수학급|도움반|우울증|공황\s*장애|ADHD|조현병|자폐|지적\s*장애|뇌전증|소아암|당뇨병|정신과/gi,
+    title: '특수교육대상 · 민감 질병명 노출 주의',
+    reason: '학생의 장애 여부나 민감한 질병·진단명은 개인정보 보호를 위해 직접 기재하지 않는 것을 권장해요.',
+    basis: '2026 기재요령 참고판 교과-Q02 · 통합업무길라잡이 (질병명·개인정보 보호)',
+  },
+  {
+    id: 'official-sports-club-extra',
+    category: 'prohibited',
+    severity: 'error',
+    re: /방과\s*후\s*스포츠\s*클럽|교육청\s*주최[^.]{0,15}스포츠\s*클럽|전국\s*학교\s*스포츠\s*클럽\s*대회|학교\s*스포츠\s*클럽\s*대회/g,
+    title: '방과후 스포츠클럽 · 교육청 스포츠클럽대회 기재 불가',
+    reason: '정규교육과정 외 학교스포츠클럽은 동아리란에 클럽명만 입력하며, 교과 세특이나 행특에 대회·방과후 활동 내용을 입력할 수 없어요.',
+    basis: '2026 기재요령 참고판 행특-Q07 · 고 p.78~86',
+  },
+  {
+    id: 'official-external-group-award',
+    category: 'prohibited',
+    severity: 'warn',
+    re: /시민\s*단체|외부\s*기관\s*(주최|주관)|대학\s*(주관|체험\s*활동|캠프)|응원상|당선증|임명장|인증서|수료증/g,
+    title: '외부기관 주관 활동 · 단체수상 · 인증서 주의',
+    reason: '외부기관·시민단체·대학 주관 체험활동이나 학급 단체수상(응원상)·당선증·임명장·인증서는 기재할 수 없어요.',
+    basis: '2026 기재요령 참고판 창체 유의사항(고 p.80) · N-29(고 p.64)',
+  },
+  {
+    id: 'official-cross-area',
+    category: 'content',
+    severity: 'warn',
+    re: /자율\s*동아리|학생\s*자치회|학생회\s*(회장|부회장|임원)|학급\s*(반장|부반장|임원)|봉사\s*활동\s*시간|봉사\s*시간을?\s*받/g,
+    title: '타 영역(창체 · 봉사) 내용의 교과 세특 혼입 확인',
+    reason: '학생자치회·학급 임원·자율동아리·봉사시간 인정 도우미 활동은 해당 창체 영역에만 입력하며, 교과 세특에 중복·대체 입력하지 않아요.',
+    basis: '2026 기재요령 참고판 창체-진로-Q01(p.28) · 교과-Q07',
+  },
+]
 
 /** 괄호 · 따옴표 짝 불일치 검사 */
 function checkBrackets(text: string): string[] {
@@ -229,7 +377,10 @@ export function runLocalReview(text: string, opts: LocalReviewOptions = {}): Rev
     })
   }
 
-  // 5) 괄호 · 따옴표 짝 불일치
+  // 5) 괄호 · 따옴표 짝 불일치 + 한자/외국문자 + AI 마크다운 흔적
+  issues.push(...checkForeignChars(text))
+  const mdIssue = checkAiMarkdown(text)
+  if (mdIssue) issues.push(mdIssue)
   const brackets = checkBrackets(text)
   if (brackets.length > 0) {
     issues.push({
@@ -240,6 +391,23 @@ export function runLocalReview(text: string, opts: LocalReviewOptions = {}): Rev
       title: '괄호 · 따옴표 짝이 맞지 않아요',
       reason: brackets.join(', '),
       basis: '나이스 입력 형식 (기계적 오류 점검)',
+    })
+  }
+
+  // 5-2) 학생 본인 이름 노출 및 다른 학생 이름 뒤바뀜 점검 + 공식 3종 문서 추가 특화 규칙
+  issues.push(...checkStudentNames(text, opts.studentName, opts.classNames))
+  for (const rule of EXTRA_OFFICIAL_RULES) {
+    const words = [...new Set([...text.matchAll(rule.re)].map((m) => m[0].trim()))]
+    if (!words.length) continue
+    issues.push({
+      id: `local:${rule.id}`,
+      source: 'local',
+      category: rule.category,
+      severity: rule.severity,
+      title: rule.title,
+      quote: words[0],
+      reason: `발견: ${words.map((w) => `'${w}'`).join(', ')} — ${rule.reason}`,
+      basis: rule.basis,
     })
   }
 

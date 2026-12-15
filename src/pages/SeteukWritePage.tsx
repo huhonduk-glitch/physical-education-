@@ -121,11 +121,13 @@ export default function SeteukWritePage() {
           minBytes: f.minBytes,
           maxBytes: f.maxBytes,
           similarMatches: similarity.byStudent.get(s.id),
+          studentName: s.name,
+          classNames: names,
         }),
       )
     }
     return map
-  }, [members, byStudent, settings.schoolName, settings.seteukFrames, group?.subject, count, similarity, auto])
+  }, [members, byStudent, settings.schoolName, settings.seteukFrames, group?.subject, count, similarity, auto, names])
 
   const writtenIds = useMemo(() => members.filter((s) => !!(byStudent.get(s.id)?.text ?? '').trim()).map((s) => s.id), [members, byStudent])
   const classReview = useMemo(() => summarizeClassReview(issuesByStudent, writtenIds), [issuesByStudent, writtenIds])

@@ -117,8 +117,10 @@ export default function SeteukEditor({
         minBytes: frame.minBytes,
         maxBytes: frame.maxBytes,
         similarMatches,
+        studentName: student.name,
+        classNames: names,
       }),
-    [text, settings.schoolName, group.subject, frame.minBytes, frame.maxBytes, similarMatches],
+    [text, settings.schoolName, group.subject, frame.minBytes, frame.maxBytes, similarMatches, student.name, names],
   )
   const cnt = countText(text)
   const inRange = cnt.bytes >= frame.minBytes && cnt.bytes <= frame.maxBytes
