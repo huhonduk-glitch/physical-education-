@@ -18,6 +18,7 @@ interface SpeechRecognitionLike {
   lang: string
   interimResults: boolean
   continuous: boolean
+  processLocally?: boolean
   onresult: ((ev: { results: ArrayLike<{ 0: { transcript: string } }> }) => void) | null
   onerror: ((ev: { error: string }) => void) | null
   onend: (() => void) | null
@@ -30,7 +31,10 @@ type SpeechCtor = new () => SpeechRecognitionLike
 function getSpeechCtor(): SpeechCtor | null {
   if (typeof window === 'undefined') return null
   const w = window as unknown as { SpeechRecognition?: SpeechCtor; webkitSpeechRecognition?: SpeechCtor }
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
+  const C = w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
+  // 0-4: 보통 음성 인식은 소리를 구글 · 애플 서버로 보낸다(학생 이름 · 관찰이 기기 밖으로).
+  // 기기 안 인식(processLocally)을 지원하는 브라우저에서만 쓰고, 없으면 버튼을 숨긴다.
+  return C && 'processLocally' in C.prototype ? C : null
 }
 
 interface Props {
@@ -96,6 +100,7 @@ export function QuickSay({ group, list, items, readOnly, onApply }: Props) {
       r.lang = 'ko-KR'
       r.interimResults = true
       r.continuous = false
+      r.processLocally = true
       r.onresult = (ev) => {
         const parts: string[] = []
         for (let i = 0; i < ev.results.length; i++) {
@@ -107,7 +112,7 @@ export function QuickSay({ group, list, items, readOnly, onApply }: Props) {
       r.onerror = (ev) => {
         setListening(false)
         if (ev.error === 'not-allowed') setVoiceErr('마이크 권한을 허용해 주세요.')
-        else if (ev.error !== 'no-speech' && ev.error !== 'aborted') setVoiceErr('음성 인식을 끝내지 못했어요. 다시 눌러 보세요.')
+        else if (ev.error !== 'no-speech' && ev.error !== 'aborted') setVoiceErr('이 기기에서는 기기 안 한국어 음성 인식을 쓸 수 없어요. 글로 적어 주세요.')
       }
       r.onend = () => {
         setListening(false)
