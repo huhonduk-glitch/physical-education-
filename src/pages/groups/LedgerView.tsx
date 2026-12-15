@@ -123,15 +123,15 @@ export default function LedgerView({
       </div>
 
       {!readOnly && (
-        <div className="card space-y-2 p-3">
-          <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+        <div className="card space-y-2 p-3 md:flex md:flex-wrap md:items-center md:gap-1.5 md:space-y-0">
+          <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 md:contents">
             <span className="sticky left-0 w-12 shrink-0 bg-white text-xs font-extrabold text-ink-3">입력</span>
             <button type="button" className={chip(!tool, 'bg-ink text-white')} aria-pressed={!tool} onClick={() => setTool(null)}>
               칸 눌러 기록 창
             </button>
           </div>
-          <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
-            <span className="sticky left-0 w-12 shrink-0 bg-white text-xs font-extrabold text-ink-3">출결</span>
+          <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 md:contents">
+            <span className="sticky left-0 w-12 shrink-0 bg-white text-xs font-extrabold text-ink-3 md:ml-3 md:w-auto">출결</span>
             {(['absent', 'late', 'early', 'result'] as AttendMark[]).map((st) => {
               const on = tool?.kind === 'attend' && tool.status === st
               return (
@@ -142,8 +142,8 @@ export default function LedgerView({
             })}
           </div>
           {praiseTools.length > 0 && (
-            <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
-              <span className="sticky left-0 w-12 shrink-0 bg-white text-xs font-extrabold text-brand">★ 칭찬</span>
+            <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 md:contents">
+              <span className="sticky left-0 w-12 shrink-0 bg-white text-xs font-extrabold text-brand md:ml-3 md:w-auto">★ 칭찬</span>
               {praiseTools.map((it) => {
                 const on = tool?.kind === 'check' && tool.item.key === it.key
                 return (
@@ -155,8 +155,8 @@ export default function LedgerView({
             </div>
           )}
           {guideTools.length > 0 && (
-            <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
-              <span className="sticky left-0 w-12 shrink-0 bg-white text-xs font-extrabold text-danger">▲ 지도</span>
+            <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 md:contents">
+              <span className="sticky left-0 w-12 shrink-0 bg-white text-xs font-extrabold text-danger md:ml-3 md:w-auto">▲ 지도</span>
               {guideTools.map((it) => {
                 const on = tool?.kind === 'check' && tool.item.key === it.key
                 return (
@@ -167,11 +167,11 @@ export default function LedgerView({
               })}
             </div>
           )}
-          <p className={`rounded-xl px-3 py-2 text-sm font-bold ${tool ? 'bg-brand-light text-brand' : 'bg-fill text-ink-2'}`}>
-            {!tool
-              ? '항목을 고르면 칸을 누를 때마다 바로 기록돼요. 안 고르면 칸을 눌러 기록 창.'
-              : `‘${tool.kind === 'attend' ? ATT_NAME[tool.status] : tool.item.label}’ 입력 중 — 칸을 누르면 넣고, 다시 누르면 빼요`}
-          </p>
+          {tool && (
+            <p className="rounded-xl bg-brand-light px-3 py-2 text-sm font-bold text-brand md:basis-full">
+              ‘{tool.kind === 'attend' ? ATT_NAME[tool.status] : tool.item.label}’ 입력 중 — 칸을 누르면 넣고, 다시 누르면 빼요
+            </p>
+          )}
         </div>
       )}
 

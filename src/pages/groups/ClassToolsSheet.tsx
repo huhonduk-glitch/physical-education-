@@ -6,12 +6,13 @@ import { featureOn } from '../../lib/features'
 import { useApp } from '../../state/AppContext'
 
 /** 수업반 화면의 [수업 도구]: 이 반 학생으로 바로 뽑기 · 팀 나누기 · PAPS · 다른 앱으로 보내기 */
-export default function ClassToolsSheet({ group, onClose, onTeamSend }: { group: ClassGroup; onClose: () => void; onTeamSend: () => void }) {
+export default function ClassToolsSheet({ group, onClose, onTeamSend, onRollCall }: { group: ClassGroup; onClose: () => void; onTeamSend: () => void; onRollCall?: () => void }) {
   const { settings } = useApp()
   const tools = featureOn(settings.features, 'tools')
   const paps = featureOn(settings.features, 'paps') && group.kind === 'homeroom'
   const links: { to: string; icon: IconName; title: string; desc: string; show: boolean }[] = [
     { to: `/groups/${group.id}/stats?tab=timeline`, icon: 'search', title: '누가기록 타임라인 · 검색', desc: '이 반 기록을 날짜순 조회 · 검색 · ★ 세특 중요 지정', show: true },
+    { to: `/groups/${group.id}/checklists`, icon: 'check', title: '수업 체크리스트', desc: '수행평가 제출 · 동의서 · 교구 반납 체크 · 미완료 명단 복사', show: true },
     { to: `/groups/${group.id}/stats`, icon: 'list', title: '누적 기록 합계표', desc: '학생별 칭찬 · 지도 · 견학 합계 · 엑셀', show: true },
     { to: `/tools/pick?g=${group.id}`, icon: 'dice', title: '뽑기', desc: '오늘 참여 학생 중에서', show: tools },
     { to: `/tools/teams?g=${group.id}`, icon: 'shuffle', title: '팀 나누기', desc: group.squads ? `저장한 팀 ‘${group.squads.name}’ ${group.squads.teams.length}팀 · 불러오기` : '무작위 · 남녀 고르게 · 실력 고르게 · 팀 저장', show: tools },
@@ -28,6 +29,16 @@ export default function ClassToolsSheet({ group, onClose, onTeamSend }: { group:
   return (
     <BottomSheet title="이 반 메뉴" sub={group.name} onClose={onClose}>
       <div className="space-y-2">
+        {onRollCall && (
+          <button type="button" className="flex min-h-[64px] w-full items-center gap-3 rounded-2xl bg-fill px-4 text-left active:bg-fill-2" onClick={onRollCall}>
+            <Icon name="clipboard" className="text-brand" />
+            <span className="flex-1">
+              <b className="block">간편 인원점검 (점호)</b>
+              <span className="hint">야외·이동수업 원터치 점호 · 미확인 명단 복사 · 결석/견학 바로 기록</span>
+            </span>
+            <Icon name="chevronRight" className="text-ink-3" />
+          </button>
+        )}
         {links
           .filter((l) => l.show)
           .map((l) => (

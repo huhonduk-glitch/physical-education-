@@ -10,7 +10,7 @@ import RecordSheet from '../../components/RecordSheet'
 import TeamSendSheet from '../../components/TeamSendSheet'
 import UndoToast from '../../components/UndoToast'
 import { db } from '../../db/db'
-import { cycleAttendance, setAttendReason, setAttendance } from '../../db/attendanceRepo'
+import { cycleAttendance, setAttendDocStatus, setAttendReason, setAttendance } from '../../db/attendanceRepo'
 import { addAbsences, addRecords, toggleCheck, undo, type UndoToken } from '../../db/recordsRepo'
 import type { Student } from '../../db/types'
 import { actionLabel, type SayAction } from '../../lib/quickSay'
@@ -30,6 +30,7 @@ import Segmented from '../../components/Segmented'
 import ClassToolsSheet from './ClassToolsSheet'
 import { ItemCheckView, TableCheckView } from './CheckViews'
 import LedgerView from './LedgerView'
+import RollCallSheet from './RollCallSheet'
 
 type BoardMode = 'cards' | 'items' | 'table' | 'attend' | 'ledger'
 const MODE_KEY = 'pe.boardMode'
@@ -106,6 +107,7 @@ export default function GroupBoardPage() {
   const [sheetDate, setSheetDate] = useState<string | null>(null)
   const [teamSend, setTeamSend] = useState(false)
   const [toolsOpen, setToolsOpen] = useState(false)
+  const [rollCallOpen, setRollCallOpen] = useState(false)
   useEffect(() => {
     if (group) saveLastGroup(group.id)
   }, [group])
@@ -135,6 +137,23 @@ export default function GroupBoardPage() {
       const r = await addAbsences(db, { ...base, studentIds, reason: action.reason })
       setToast({ token: { recordIds: [], absenceIds: r.added, absenceBefore: r.updated }, message: `${studentIds.length}명 ${actionLabel(action)}`, key: Date.now() })
       return `${studentIds.length}명 ${actionLabel(action)} — 기록했어요.`
+    }
+    if (action.kind === 'observation') {
+      const kws = action.tags.length ? await db.keywords.toArray() : []
+      const norm = (v: string) => v.replace(/\s+/g, '').toLowerCase()
+      const tagSet = new Set(action.tags.map(norm))
+      const keywordIds = kws.filter((k) => tagSet.has(norm(k.label))).map((k) => k.id)
+      const recordIds = await addRecords(db, {
+        ...base,
+        studentIds,
+        type: 'observation',
+        category: '관찰',
+        note: action.note,
+        keywordIds: keywordIds.length ? keywordIds : undefined,
+      })
+      setToast({ token: { recordIds, absenceIds: [], absenceBefore: [] }, message: `${studentIds.length}명 관찰 메모`, key: Date.now() })
+      const kwMsg = keywordIds.length ? ` (키워드 ${keywordIds.length}개 연결)` : ''
+      return `${studentIds.length}명 관찰 메모 — 기록했어요.${kwMsg}`
     }
     const key = `${action.type}|${action.label}`
     const fresh = studentIds.filter((sid) => !dayData?.counts.get(sid)?.get(key))
@@ -190,6 +209,17 @@ export default function GroupBoardPage() {
         back
         right={
           <>
+            {group && list.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-soft px-3"
+                aria-label="간편 인원점검 (점호)"
+                title="간편 인원점검 (점호)"
+                onClick={() => setRollCallOpen(true)}
+              >
+                <Icon name="clipboard" size={20} />
+              </button>
+            )}
             <Link to={`/groups/${id}/stats?tab=timeline`} className="btn btn-soft px-3" aria-label="누가기록 타임라인 · 검색" title="누가기록 타임라인 · 검색">
               <Icon name="search" size={20} />
             </Link>
@@ -215,9 +245,10 @@ export default function GroupBoardPage() {
       />
       <div className={`page space-y-3 pb-4 ${mode === 'ledger' ? 'lg:max-w-[72rem]' : ''}`}>
         <FirstTip id="board" manual="class">
-          [기록표] 위 [입력]에서 결석 · 지각이나 칭찬 · 지도 항목을 고르면 칸을 누를 때마다 바로 기록되고, 다시 누르면 지워져요. 아무것도 안 고르면 칸을 눌러 그날 기록 창을 열어요. 오른쪽 위 ⋯에 수업 역할 · 누적 기록 · 수업 도구가 있어요.
+          항목(결석 · 칭찬 · 지도…)을 고르고 표의 칸을 누르면 바로 기록돼요. 다시 누르면 지워져요.
         </FirstTip>
-        {groups && groups.length > 1 && <GroupPicker groups={groups} value={id} onChange={choose} />}
+        {/* PC는 왼쪽 메뉴에 반 이름이 있어 폰에서만 */}
+        {groups && groups.length > 1 && <div className="lg:hidden"><GroupPicker groups={groups} value={id} onChange={choose} /></div>}
         {/* 넓은 화면: 날짜 · 수업 일지를 한 줄로 (표가 더 위로 올라오게, 2026-11-12) */}
         <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3 lg:space-y-0">
         <DateBar value={date} onChange={setDate} marked={marked} />
@@ -256,6 +287,8 @@ export default function GroupBoardPage() {
             <Icon name="chevronRight" size={18} className="shrink-0 text-ink-3" />
           </Link>
         )}
+        {/* 넓은 화면: 보기 고르기와 요약 숫자를 한 줄로 */}
+        <div className="space-y-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-3 lg:space-y-0">
         <div className="segment" role="tablist" aria-label="기록 방법">
           {(
             [
@@ -280,11 +313,12 @@ export default function GroupBoardPage() {
             { label: '지도', n: stats.unprepared, cls: 'text-danger' },
             { label: '칭찬', n: stats.exemplary, cls: 'text-brand' },
           ].map((x) => (
-            <div key={x.label} className="flex flex-col items-center justify-center rounded-2xl bg-white py-2 shadow-[var(--shadow-card)] sm:flex-row sm:items-baseline sm:gap-1.5 sm:py-2.5">
+            <div key={x.label} className="flex flex-col items-center justify-center rounded-2xl bg-white py-2 shadow-[var(--shadow-card)] sm:flex-row sm:items-baseline sm:gap-1.5 sm:py-2.5 lg:px-4">
               <p className="order-2 text-[0.78rem] font-bold text-ink-3 sm:order-1 sm:text-[0.9rem]">{x.label}</p>
               <p className={`order-1 text-xl leading-tight font-black tabular-nums sm:order-2 ${x.cls}`}>{x.n}</p>
             </div>
           ))}
+        </div>
         </div>
 
         {group && list.length > 0 && <QuickSay group={group} list={list} items={items} readOnly={readOnly} onApply={applySay} />}
@@ -342,6 +376,7 @@ export default function GroupBoardPage() {
             onCycle={(s) => void cycleAttendance(db, attendKey(s))}
             onSet={(s, st) => void setAttendance(db, attendKey(s), st)}
             onReason={(row, reason) => void setAttendReason(db, row.id, reason)}
+            onDocStatus={(row, docStatus) => void setAttendDocStatus(db, row.id, docStatus)}
           />
         )}
         {group && list.length > 0 && (mode === 'items' || mode === 'table') && (
@@ -459,10 +494,25 @@ export default function GroupBoardPage() {
         <ClassToolsSheet
           group={group}
           onClose={() => setToolsOpen(false)}
+          onRollCall={() => {
+            setToolsOpen(false)
+            setRollCallOpen(true)
+          }}
           onTeamSend={() => {
             setToolsOpen(false)
             setTeamSend(true)
           }}
+        />
+      )}
+      {rollCallOpen && group && (
+        <RollCallSheet
+          group={group}
+          students={list}
+          date={date}
+          period={nowHere?.period}
+          readOnly={readOnly}
+          onClose={() => setRollCallOpen(false)}
+          onRecorded={onRecorded}
         />
       )}
       {teamSend && group && <TeamSendSheet students={list} date={date} groupName={group.name} numberOf={(s) => memberNo(group, s)} onClose={() => setTeamSend(false)} />}

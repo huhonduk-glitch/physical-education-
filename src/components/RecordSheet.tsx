@@ -1,10 +1,11 @@
-import { longDateLabel, todayStr } from '../lib/dates'
+import { longDateLabel, shortDateLabel, todayStr } from '../lib/dates'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { db } from '../db/db'
 import { addAbsences, addRecords, type UndoToken } from '../db/recordsRepo'
 import type { Absence, RecordType, Student } from '../db/types'
+import { menstrualSummary } from '../lib/menstrualNotice'
 import type { Points } from '../lib/recordStats'
 import { useApp } from '../state/AppContext'
 import BottomSheet from './BottomSheet'
@@ -45,10 +46,21 @@ export default function RecordSheet({ students, date, period, groupId, numberOf 
   const [obsNote, setObsNote] = useState('')
   const [obsKeywords, setObsKeywords] = useState<string[]>([])
   const [absDetail, setAbsDetail] = useState('')
+  const [menstrualConfirm, setMenstrualConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const single = students.length === 1 ? students[0] : null
   const ids = students.map((s) => s.id)
   const who = single ? `${numberOf(single)}번 ${single.name}` : `${students.length}명`
+
+  // 건강 정보 보호: 기본 화면에는 노출하지 않고, '생리' 버튼을 눌렀을 때만 직전일·이달 횟수를 안내한다.
+  const singleAbsences = useLiveQuery(
+    () => (single ? db.absences.where('studentId').equals(single.id).toArray() : Promise.resolve([] as Absence[])),
+    [single?.id],
+  )
+  const mSummary = useMemo(
+    () => (single && singleAbsences ? menstrualSummary(singleAbsences, date) : null),
+    [single, singleAbsences, date],
+  )
 
   const record = async (type: RecordType, category: string, extra: { note?: string; keywordIds?: string[] } = {}) => {
     if (busy) return
@@ -72,6 +84,14 @@ export default function RecordSheet({ students, date, period, groupId, numberOf 
     setBusy(true)
     const r = await addAbsences(db, { schoolYear: settings.schoolYear, studentIds: ids, date, period, reason, detail: absDetail, groupId })
     onRecorded({ recordIds: [], absenceIds: r.added, absenceBefore: r.updated }, `${who}: 견학`)
+  }
+
+  const tapAbsence = (reason: Absence['reason']) => {
+    if (reason === '생리' && single && mSummary && (mSummary.lastDate || mSummary.alreadyToday || mSummary.monthCount > 0)) {
+      setMenstrualConfirm(true)
+      return
+    }
+    void absent(reason)
   }
 
   const tapCategory = (type: 'unprepared' | 'exemplary', category: string) => {
@@ -147,11 +167,50 @@ export default function RecordSheet({ students, date, period, groupId, numberOf 
               <SectionTitle icon="bandage" tone="bg-fill-2 text-ink-2">견학</SectionTitle>
               <div className="grid grid-cols-4 gap-2">
                 {ABSENCE_REASONS.map((r) => (
-                  <button key={r} type="button" className={btn} disabled={busy} onClick={() => absent(r)}>
+                  <button key={r} type="button" className={btn} disabled={busy} onClick={() => tapAbsence(r)}>
                     {r}
                   </button>
                 ))}
               </div>
+              {menstrualConfirm && mSummary && (
+                <div
+                  className={`anim-pop mt-2.5 space-y-2 rounded-2xl border p-3 ${
+                    mSummary.warnRepeat || mSummary.alreadyToday
+                      ? 'border-caution/40 bg-caution-light'
+                      : 'border-brand/25 bg-brand-light'
+                  }`}
+                  role="status"
+                >
+                  <p className={`text-sm font-extrabold ${mSummary.warnRepeat || mSummary.alreadyToday ? 'text-caution' : 'text-brand'}`}>
+                    {mSummary.alreadyToday
+                      ? '오늘 이미 생리 견학 기록이 있어요'
+                      : mSummary.warnRepeat
+                        ? '생리 견학 이력 확인 (20일 이내 또는 이달 2회 이상)'
+                        : '생리 견학 직전 이력 확인'}
+                  </p>
+                  <p className="text-sm font-bold text-ink">
+                    {mSummary.lastDate ? `직전: ${shortDateLabel(mSummary.lastDate)} (${mSummary.daysAgo}일 전)` : '직전 기록 없음'}
+                    {' · '}
+                    이번 달 {mSummary.monthCount}회
+                  </p>
+                  <div className="flex gap-2">
+                    <button type="button" className="btn btn-soft flex-1 bg-white" onClick={() => setMenstrualConfirm(false)}>
+                      취소
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary flex-[2]"
+                      disabled={busy}
+                      onClick={() => {
+                        setMenstrualConfirm(false)
+                        void absent('생리')
+                      }}
+                    >
+                      생리 견학 저장
+                    </button>
+                  </div>
+                </div>
+              )}
               <input
                 className="field mt-2"
                 value={absDetail}

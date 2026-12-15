@@ -198,37 +198,36 @@ export default function SeteukEditor({
   }
   const preview = canConfirm({ text, aiUsed: draft?.aiUsed, aiText: draft?.aiText, aiConfirm: draft?.aiConfirm }, { schoolName: settings.schoolName })
   const navBar = (onPrev || onNext) && (
-    <div className="flex items-center gap-2">
-      <button type="button" className="btn btn-soft min-h-[42px] px-3 text-sm" disabled={!onPrev} onClick={() => { void save(); onPrev?.() }}>
-        <Icon name="chevronLeft" size={18} /> 이전
+    <div className="flex items-center gap-1">
+      <button type="button" className="btn btn-soft min-h-[40px] px-2.5" aria-label="이전 학생 (Alt+↑)" disabled={!onPrev} onClick={() => { void save(); onPrev?.() }}>
+        <Icon name="chevronLeft" size={18} />
       </button>
-      {positionLabel && <span className="flex-1 text-center text-sm font-bold text-ink-3 tabular-nums">{positionLabel}</span>}
-      <button type="button" className="btn btn-soft min-h-[42px] px-3 text-sm" disabled={!onNext} onClick={() => { void save(); onNext?.() }}>
-        다음 <Icon name="chevronRight" size={18} />
+      {positionLabel && <span className="px-1 text-sm font-bold text-ink-3 tabular-nums">{positionLabel}</span>}
+      <button type="button" className="btn btn-soft min-h-[40px] px-2.5" aria-label="다음 학생 (Alt+↓)" disabled={!onNext} onClick={() => { void save(); onNext?.() }}>
+        <Icon name="chevronRight" size={18} />
       </button>
     </div>
   )
 
   const body = (
     <div className="space-y-3">
-      {navBar}
-      <section className="space-y-2 rounded-2xl bg-fill p-3">
+      {!inline && navBar}
+      <section className="flex flex-wrap items-center gap-x-3 gap-y-1.5" title={frame.guide}>
           <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="수준">
             <span className="mr-1 text-sm font-bold text-ink-3">수준</span>
             {Array.from({ length: levelCount }, (_, i) => levelCount - i).map((k) => (
               <button key={k} type="button" role="radio" aria-checked={level === k} className="chip" disabled={readOnly} onClick={() => setLevel(db, key, k === autoLevel ? undefined : k)}>
                 {k}
-                {k === autoLevel ? ' · 제안' : ''}
+                {k === autoLevel ? '·제안' : ''}
               </button>
             ))}
           </div>
-          <p className="text-sm">
-            <b className={LEVEL_TONE(level, levelCount)}>{frame.name}</b> 틀 · 목표 {frame.minBytes.toLocaleString()}~{frame.maxBytes.toLocaleString()}바이트 · 초안 문장 {frame.maxParts}개까지
+          <p className="text-sm text-ink-3">
+            <b className={LEVEL_TONE(level, levelCount)}>{frame.name}</b> · {frame.minBytes.toLocaleString()}~{frame.maxBytes.toLocaleString()}바이트
           </p>
-          <p className="hint">{frame.guide}</p>
         </section>
 
-        <Collapse title={`근거 ${used.length}/${items.length}개`} sub="#번호 · ☆중요 · 빼기 — AI에 '#2 강조'처럼 요청할 수 있어요" defaultOpen={!text.trim()}>
+        <Collapse title={`근거 기록 ${used.length}개 보기`} sub={used.length ? undefined : '아직 없어요'}>
           {items.length ? (
             <ol className="space-y-1.5 text-sm">
               {items.map((e, i) => {
@@ -277,13 +276,13 @@ export default function SeteukEditor({
 
         {!readOnly && (
           <button type="button" className={`btn w-full ${stale ? 'btn-primary' : 'btn-soft'}`} onClick={fillDraft} disabled={!picked.length}>
-            <Icon name="note" /> 수준 틀로 초안 넣기 {picked.length ? `(${picked.length}문장 · 기기 안에서)` : '(기록 없음)'}
+            <Icon name="note" /> {picked.length ? '기록으로 초안 넣기' : '초안 넣을 기록 없음'}
           </button>
         )}
 
         <label className="block">
           <span className="label flex items-baseline justify-between">
-            <span>세부능력 및 특기사항 (선생님 문장으로)</span>
+            <span>세부능력 및 특기사항</span>
             <span className={`tabular-nums ${cnt.bytes > SETEUK_MAX_BYTES ? 'font-extrabold text-danger' : inRange ? 'font-bold text-ok' : 'text-ink-3'}`}>
               {cnt.bytes}/{SETEUK_MAX_BYTES}바이트 · {cnt.chars}자
             </span>
@@ -294,7 +293,7 @@ export default function SeteukEditor({
           <textarea className="field min-h-[180px] py-3 leading-relaxed" value={text} onChange={(e) => setText(e.target.value)} onBlur={save} disabled={readOnly} placeholder="학생이 실제로 한 활동을 선생님이 관찰한 대로 적어 주세요." />
         </label>
 
-        <ReviewPanel
+        {text.trim() && <ReviewPanel
           text={text}
           localIssues={localIssues}
           aiIssues={aiReviewIssues}
@@ -311,7 +310,7 @@ export default function SeteukEditor({
             setAiReviewFallback(null)
             setAiReviewChecked(false)
           }}
-        />
+        />}
 
         {similarMatches && similarMatches.length > 0 && onSelectStudent && (
           <div className="flex flex-wrap items-center gap-1.5 px-1 text-xs font-bold text-caution">
@@ -333,7 +332,8 @@ export default function SeteukEditor({
         )}
 
         {!readOnly && (
-          <>
+          <Collapse title="AI 도움 (선택)" sub={ready ? '이름은 가리고 근거만 보내요' : 'AI 연결이 아직 없어요 — 위 [AI 규정 · 연결]에서'} className="rounded-2xl bg-fill px-1">
+          <div className="space-y-2 px-2 pb-3">
             <input
               className="field text-sm"
               value={request}
@@ -363,10 +363,10 @@ export default function SeteukEditor({
               </button>
             </div>
             <button type="button" className="btn btn-outline w-full text-sm" onClick={askReview} disabled={busy || reviewBusy || !ready || !text.trim()}>
-              <Icon name="search" size={18} /> {reviewBusy ? '2단계 기재요령 · 맞춤법 정밀 점검 중…' : manual ? '2단계 정밀 점검 요청문 복사 (무료 챗봇용)' : '2단계 AI 정밀 점검 (8개 영역 카드 · 글 안 바꿈)'}
+              <Icon name="search" size={18} /> {reviewBusy ? 'AI가 점검하는 중…' : manual ? 'AI 점검 요청문 복사' : 'AI로 맞춤법 · 기재요령 점검'}
             </button>
-            <p className="hint">AI에는 이름을 가린 근거와 분량 지시만 보내요. 학생 이름 · 수준은 보내지 않아요.</p>
-          </>
+          </div>
+          </Collapse>
         )}
         {reviewPasteBox !== null && (
           <section className="space-y-2 rounded-2xl border border-line bg-bg p-3">
@@ -393,7 +393,6 @@ export default function SeteukEditor({
             </div>
           </section>
         )}
-        {!ready && <p className="hint">AI를 쓰려면 위 [AI 연결]에서 키(와 모델)를 넣어 주세요.</p>}
         {pasteBox !== null && ai === null && (
           <section className="space-y-2 rounded-2xl bg-fill p-3">
             <p className="text-sm font-bold">요청문을 복사했어요. 무료 챗봇에 붙여 넣고, 받은 답을 여기에 붙여 넣으세요.</p>
@@ -480,14 +479,12 @@ export default function SeteukEditor({
     return (
       <>
         <section className="card space-y-3" aria-label={`${memberNo(group, student)} ${student.name} 세특 편집`}>
-          <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
-            <div>
-              <h2 className="text-lg font-extrabold">
-                {memberNo(group, student)} {student.name}
-              </h2>
-              <p className="hint">세특 쓰기 · PC 단축키 Alt+↑/↓로 이전·다음 학생 이동</p>
-            </div>
-            {confirmedNow && <span className="badge bg-ok-light text-ok">확정됨</span>}
+          <div className="flex items-center gap-2 border-b border-line pb-2">
+            <h2 className="flex-1 text-lg font-extrabold">
+              {memberNo(group, student)} {student.name}
+              {confirmedNow && <span className="badge ml-2 bg-ok-light align-middle text-ok">확정됨</span>}
+            </h2>
+            {navBar}
           </div>
           {body}
         </section>

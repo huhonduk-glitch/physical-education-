@@ -51,13 +51,37 @@ export default function SectionHubPage({ section }: { section: SectionId }) {
             </div>
           </section>
         )}
+        {/* 폰: 큰 카드. PC: 왼쪽 메뉴에 같은 항목이 있어 묶음별 글자 링크 한 판으로만 */}
         {normalGroups.map((g) => (
-          <GroupPanel key={g.title} title={g.title} icon={g.icon} count={g.items.length}>
-            {g.items.map((i) => (
-              <PanelItem key={i.to} to={i.to} icon={i.icon} title={i.label} desc={i.desc} fresh={fresh.has(i.to)} />
-            ))}
-          </GroupPanel>
+          <div key={g.title} className="lg:hidden">
+            <GroupPanel title={g.title} icon={g.icon} count={g.items.length}>
+              {g.items.map((i) => (
+                <PanelItem key={i.to} to={i.to} icon={i.icon} title={i.label} desc={i.desc} fresh={fresh.has(i.to)} />
+              ))}
+            </GroupPanel>
+          </div>
         ))}
+        {normalGroups.length > 0 && (
+          <section className="card hidden gap-x-8 gap-y-5 lg:grid lg:grid-cols-3 xl:grid-cols-4" aria-label="바로가기">
+            {normalGroups.map((g) => (
+              <div key={g.title} className="min-w-0">
+                <p className="mb-1.5 flex items-center gap-1.5 text-sm font-extrabold text-ink-3">
+                  <Icon name={g.icon} size={15} /> {g.title}
+                </p>
+                <ul>
+                  {g.items.map((i) => (
+                    <li key={i.to}>
+                      <Link to={i.to} className="flex min-h-[38px] items-center gap-1.5 rounded-lg px-1.5 font-bold text-ink hover:bg-fill hover:text-brand">
+                        <span className="truncate">{i.label}</span>
+                        {fresh.has(i.to) && <span className="shrink-0 rounded-full bg-danger px-1.5 py-px text-[0.62rem] font-extrabold text-white">NEW</span>}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </section>
+        )}
         {rest.length === 0 && !showClasses && <p className="card hint">이 메뉴의 기능을 모두 꺼 두었어요. [설정 → 기능 고르기]에서 켤 수 있어요.</p>}
       </div>
     </>
