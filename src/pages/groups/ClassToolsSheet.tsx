@@ -11,7 +11,8 @@ export default function ClassToolsSheet({ group, onClose, onTeamSend }: { group:
   const tools = featureOn(settings.features, 'tools')
   const paps = featureOn(settings.features, 'paps') && group.kind === 'homeroom'
   const links: { to: string; icon: IconName; title: string; desc: string; show: boolean }[] = [
-    { to: `/groups/${group.id}/stats`, icon: 'list', title: '누적 기록', desc: '학생별 칭찬 · 지도 · 견학 합계 · 엑셀', show: true },
+    { to: `/groups/${group.id}/stats?tab=timeline`, icon: 'search', title: '누가기록 타임라인 · 검색', desc: '이 반 기록을 날짜순 조회 · 검색 · ★ 세특 중요 지정', show: true },
+    { to: `/groups/${group.id}/stats`, icon: 'list', title: '누적 기록 합계표', desc: '학생별 칭찬 · 지도 · 견학 합계 · 엑셀', show: true },
     { to: `/tools/pick?g=${group.id}`, icon: 'dice', title: '뽑기', desc: '오늘 참여 학생 중에서', show: tools },
     { to: `/tools/teams?g=${group.id}`, icon: 'shuffle', title: '팀 나누기', desc: group.squads ? `저장한 팀 ‘${group.squads.name}’ ${group.squads.teams.length}팀 · 불러오기` : '무작위 · 남녀 고르게 · 실력 고르게 · 팀 저장', show: tools },
     { to: '/sports', icon: 'book', title: '종목 수업자료', desc: '규칙 · 경기 방법 · 리그전 · 토너먼트 설정 안내', show: featureOn(settings.features, 'sports') },

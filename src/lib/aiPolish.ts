@@ -75,6 +75,24 @@ export function draftPrompt(o: { evidence: string[]; subject?: string; styleExam
   }
 }
 
+/** 2단계 AI 교열(점검): 글을 새로 쓰지 않고 맞춤법 · 띄어쓰기 · 비문 · 중복 표현 · 기재요령 주의만 짧게 알려 준다 */
+export function reviewPrompt(o: { text: string; subject?: string }): { system: string; user: string } {
+  return {
+    system: `당신은 한국 고등학교 체육 교사가 작성한 학교생활기록부 '과목별 세부능력 및 특기사항' 최종 교열 보조입니다.
+글을 새로 쓰거나 없는 내용을 추가하지 말고, 아래 5가지만 점검해 짧게 알려 줍니다.
+1. 맞춤법 · 띄어쓰기 · 오타
+2. 비문 · 문장 호응 · 명사형 종결어미('~함.', '~임.' 등)
+3. 같은 낱말 · 수식어 반복
+4. 기재요령 주의 사항(대회 · 수상 · 자격증 · 특정 기관명 · 학교명 · 영문 남용 · 과장)
+5. 문장 연결이 어색한 곳
+
+출력 형식:
+- 고칠 곳이 없으면 정확히 '특이 사항 없음' 한 줄만 답합니다.
+- 고칠 곳이 있으면 한 줄씩 '- [구분] 문제 부분 → 고칠 방향' 형식으로 최대 6개만 답합니다. 머리말 · 맺음말 없이.`,
+    user: [o.subject ? `과목: ${o.subject}` : '', '점검할 글:', o.text.trim()].filter(Boolean).join('\n'),
+  }
+}
+
 /** 키 없이 쓰는 경우: 무료 챗봇에 붙여 넣을 한 덩어리 글 */
 export function manualPromptText(p: { system: string; user: string }): string {
   return `${p.system}\n\n---\n${p.user}`

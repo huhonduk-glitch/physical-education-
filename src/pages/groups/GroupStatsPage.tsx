@@ -1,9 +1,10 @@
 import { heldClasses, heldNote, planSessions, termFromSchedule, termSessions } from '../../lib/creditBase'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'
+import Segmented from '../../components/Segmented'
 import { db } from '../../db/db'
 import { ATTEND_LABEL, ATTEND_ORDER, attendTally, creditRisk } from '../../lib/attendance'
 import { checkItems, checkKey, inRange, PERIOD_LABEL, periodRange, tallyByStudent, type Period } from '../../lib/checkBoard'
@@ -12,16 +13,21 @@ import { saveXlsx } from '../../lib/download'
 import { memberNo } from '../../lib/groups'
 import { useApp } from '../../state/AppContext'
 import { useGroups } from '../../state/useGroups'
+import GroupTimelineView from './GroupTimelineView'
 
 type SortKey = 'no' | 'plus' | 'minus' | 'absent'
+type StatsTab = 'summary' | 'timeline'
 
-/** 수업반 누적: 학생별 칭찬·지도·견학·출결 합계와 항목별 횟수 (기간 선택 · 엑셀) */
+/** 수업반 누적: 학생별 칭찬·지도·견학·출결 합계와 통합 누가기록 타임라인·검색 (기간 선택 · 엑셀) */
 export default function GroupStatsPage() {
   const { id = '' } = useParams()
-  const { settings } = useApp()
+  const [sp, setSp] = useSearchParams()
+  const { settings, readOnly } = useApp()
   const { groups, membersOf } = useGroups(true)
   const group = groups?.find((g) => g.id === id)
   const list = useMemo(() => (group ? membersOf(group) : []), [group, membersOf])
+  const tab: StatsTab = sp.get('tab') === 'timeline' ? 'timeline' : 'summary'
+  const setTab = (next: StatsTab) => setSp(next === 'timeline' ? { tab: 'timeline' } : {}, { replace: true })
   const [period, setPeriod] = useState<Period>(group?.semester === 1 ? 'sem1' : group?.semester === 2 ? 'sem2' : 'year')
   const [sort, setSort] = useState<SortKey>('no')
   const [from, to] = periodRange(period, settings.schoolYear, todayStr())
@@ -109,6 +115,15 @@ export default function GroupStatsPage() {
         }
       />
       <div className="page space-y-3 pb-8">
+        <Segmented
+          label="보기 방법"
+          value={tab}
+          options={[
+            { id: 'summary', label: '합계 표' },
+            { id: 'timeline', label: '타임라인 · 검색' },
+          ]}
+          onChange={setTab}
+        />
         <div className="segment" role="tablist" aria-label="기간">
           {(['month', 'sem1', 'sem2', 'year'] as const).map((p) => (
             <button key={p} type="button" role="tab" aria-selected={period === p} onClick={() => setPeriod(p)}>
@@ -116,6 +131,18 @@ export default function GroupStatsPage() {
             </button>
           ))}
         </div>
+
+        {tab === 'timeline' ? (
+          <GroupTimelineView
+            group={group}
+            students={list}
+            records={data?.records ?? []}
+            absences={data?.absences ?? []}
+            range={range}
+            readOnly={readOnly}
+          />
+        ) : (
+          <>
         <p className="hint px-1">
           {range[0]} ~ {range[1]} · 기록한 날 {days}일 · 제목을 누르면 많은 순으로 정렬해요. 학생 이름을 누르면 그 학생의 모든 기록을 봐요.
         </p>
@@ -194,6 +221,8 @@ export default function GroupStatsPage() {
           </table>
         </div>
             <p className="hint px-1 pt-1">결석 칸 노랑 · 빨강 = 고교학점제 출석률 2/3 주의 · 미달 (인정 결석 제외, 담임 확인용 참고) · 수업 {held}번 = {heldNote(heldInfo)}</p>
+          </>
+        )}
       </div>
     </>
   )
