@@ -1,8 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { Attendance, AttendReason, AttendStatus, ClassGroup, Student } from '../../db/types'
+import type { Attendance, AttendDocStatus, AttendReason, AttendStatus, ClassGroup, Student } from '../../db/types'
 import { ATTEND_LABEL, ATTEND_ORDER, ATTEND_REASONS, isMissing } from '../../lib/attendance'
 import { memberNo } from '../../lib/groups'
+
+const DOC_OPTIONS: { value: AttendDocStatus; label: string }[] = [
+  { value: 'none', label: '불필요' },
+  { value: 'pending', label: '미제출' },
+  { value: 'done', label: '제출 완료' },
+]
 
 interface Props {
   group: ClassGroup
@@ -15,12 +21,13 @@ interface Props {
   onCycle: (s: Student) => void
   onSet: (s: Student, status: AttendStatus | null) => void
   onReason: (row: Attendance, reason: AttendReason | undefined) => void
+  onDocStatus?: (row: Attendance, status: AttendDocStatus) => void
 }
 
 const tone = (s: AttendStatus | undefined) => (!s ? 'bg-white text-ink shadow-[var(--shadow-card)]' : isMissing(s) ? 'bg-danger text-white' : 'bg-caution-light text-caution ring-2 ring-[var(--color-caution)]')
 
 /** 출결: 모두 출석에서 시작해 카드를 누를 때마다 결석 → 지각 → 조퇴 → 결과 → 출석 */
-export function AttendView({ group, list, status, absentIds, period, readOnly, onCycle, onSet, onReason }: Props) {
+export function AttendView({ group, list, status, absentIds, period, readOnly, onCycle, onSet, onReason, onDocStatus }: Props) {
   const [showReason, setShowReason] = useState(false)
   const marked = list.filter((s) => status.has(s.id))
   const count = (st: AttendStatus) => marked.filter((s) => status.get(s.id)?.status === st).length
@@ -32,16 +39,25 @@ export function AttendView({ group, list, status, absentIds, period, readOnly, o
       </p>
       <ul className="grid grid-cols-5 gap-1.5 sm:gap-2 md:grid-cols-7" aria-label="출결">
         {list.map((s) => {
-          const st = status.get(s.id)?.status
+          const row = status.get(s.id)
+          const st = row?.status
+          const unsynced = !!row && !row.neisAt
           return (
             <li key={s.id}>
               <button
                 type="button"
-                aria-label={`${memberNo(group, s)}번 ${s.name} ${st ? ATTEND_LABEL[st] : '출석'}`}
+                aria-label={`${memberNo(group, s)}번 ${s.name} ${st ? ATTEND_LABEL[st] : '출석'}${unsynced ? ' (나이스 미반영)' : ''}`}
                 disabled={readOnly}
                 onClick={() => onCycle(s)}
                 className={`relative flex min-h-[66px] w-full flex-col items-center justify-center rounded-2xl px-0.5 pt-1.5 pb-1 transition-[transform,background-color] active:scale-95 ${tone(st)}`}
               >
+                {unsynced && (
+                  <span
+                    title="나이스 미반영"
+                    aria-hidden
+                    className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-white"
+                  />
+                )}
                 <span className={`leading-none font-extrabold tabular-nums ${group.kind === 'elective' ? 'text-[0.95rem]' : 'text-[1.3rem]'}`}>{memberNo(group, s)}</span>
                 <span className="mt-1 w-full truncate text-center text-[0.74rem] leading-tight font-semibold">{s.name}</span>
                 <span className="mt-0.5 h-4 text-[0.72rem] leading-none font-black">{st ? ATTEND_LABEL[st] : absentIds.has(s.id) ? '견학' : ''}</span>
@@ -76,6 +92,13 @@ export function AttendView({ group, list, status, absentIds, period, readOnly, o
                     <b className="mr-1 min-w-0 flex-1 truncate">
                       {memberNo(group, s)} {s.name}
                     </b>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[0.72rem] font-extrabold ${
+                        row.neisAt ? 'bg-ok-light text-ok' : 'bg-caution-light text-caution'
+                      }`}
+                    >
+                      {row.neisAt ? '나이스 반영됨' : '나이스 미반영'}
+                    </span>
                     {ATTEND_ORDER.map((st) => (
                       <button key={st} type="button" className="chip" aria-pressed={row.status === st} disabled={readOnly} onClick={() => onSet(s, st)}>
                         {ATTEND_LABEL[st]}
@@ -85,6 +108,27 @@ export function AttendView({ group, list, status, absentIds, period, readOnly, o
                       출석
                     </button>
                   </div>
+                  {onDocStatus && (
+                    <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label={`${s.name} 증빙 서류`}>
+                      <span className="text-sm font-bold text-ink-3">서류</span>
+                      {DOC_OPTIONS.map((opt) => {
+                        const cur = row.docStatus ?? 'none'
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            role="radio"
+                            className="chip"
+                            aria-checked={cur === opt.value}
+                            disabled={readOnly}
+                            onClick={() => onDocStatus(row, opt.value)}
+                          >
+                            {opt.label}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
                   {showReason && (
                     <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label={`${s.name} 사유`}>
                       <span className="text-sm font-bold text-ink-3">사유</span>

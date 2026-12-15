@@ -1,6 +1,6 @@
 import type { PeDatabase } from './db'
 import { newId } from './db'
-import type { Attendance, AttendReason, AttendStatus } from './types'
+import type { Attendance, AttendDocStatus, AttendReason, AttendStatus } from './types'
 import { nextStatus } from '../lib/attendance'
 
 export interface AttendKey {
@@ -57,4 +57,9 @@ export async function setNeisCarried(db: PeDatabase, ids: readonly string[], don
   await db.transaction('rw', db.attendance, async () => {
     for (const id of ids) await db.attendance.update(id, { neisAt })
   })
+}
+
+/** 출결 서류 제출 여부 (불필요 · 미제출 · 제출) */
+export async function setAttendDocStatus(db: PeDatabase, id: string, docStatus: AttendDocStatus | undefined): Promise<void> {
+  await db.attendance.update(id, { docStatus, updatedAt: Date.now() })
 }

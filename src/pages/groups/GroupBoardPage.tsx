@@ -10,7 +10,7 @@ import RecordSheet from '../../components/RecordSheet'
 import TeamSendSheet from '../../components/TeamSendSheet'
 import UndoToast from '../../components/UndoToast'
 import { db } from '../../db/db'
-import { cycleAttendance, setAttendReason, setAttendance } from '../../db/attendanceRepo'
+import { cycleAttendance, setAttendDocStatus, setAttendReason, setAttendance } from '../../db/attendanceRepo'
 import { addAbsences, addRecords, toggleCheck, undo, type UndoToken } from '../../db/recordsRepo'
 import type { Student } from '../../db/types'
 import { actionLabel, type SayAction } from '../../lib/quickSay'
@@ -30,6 +30,7 @@ import Segmented from '../../components/Segmented'
 import ClassToolsSheet from './ClassToolsSheet'
 import { ItemCheckView, TableCheckView } from './CheckViews'
 import LedgerView from './LedgerView'
+import RollCallSheet from './RollCallSheet'
 
 type BoardMode = 'cards' | 'items' | 'table' | 'attend' | 'ledger'
 const MODE_KEY = 'pe.boardMode'
@@ -106,6 +107,7 @@ export default function GroupBoardPage() {
   const [sheetDate, setSheetDate] = useState<string | null>(null)
   const [teamSend, setTeamSend] = useState(false)
   const [toolsOpen, setToolsOpen] = useState(false)
+  const [rollCallOpen, setRollCallOpen] = useState(false)
   useEffect(() => {
     if (group) saveLastGroup(group.id)
   }, [group])
@@ -135,6 +137,23 @@ export default function GroupBoardPage() {
       const r = await addAbsences(db, { ...base, studentIds, reason: action.reason })
       setToast({ token: { recordIds: [], absenceIds: r.added, absenceBefore: r.updated }, message: `${studentIds.length}명 ${actionLabel(action)}`, key: Date.now() })
       return `${studentIds.length}명 ${actionLabel(action)} — 기록했어요.`
+    }
+    if (action.kind === 'observation') {
+      const kws = action.tags.length ? await db.keywords.toArray() : []
+      const norm = (v: string) => v.replace(/\s+/g, '').toLowerCase()
+      const tagSet = new Set(action.tags.map(norm))
+      const keywordIds = kws.filter((k) => tagSet.has(norm(k.label))).map((k) => k.id)
+      const recordIds = await addRecords(db, {
+        ...base,
+        studentIds,
+        type: 'observation',
+        category: '관찰',
+        note: action.note,
+        keywordIds: keywordIds.length ? keywordIds : undefined,
+      })
+      setToast({ token: { recordIds, absenceIds: [], absenceBefore: [] }, message: `${studentIds.length}명 관찰 메모`, key: Date.now() })
+      const kwMsg = keywordIds.length ? ` (키워드 ${keywordIds.length}개 연결)` : ''
+      return `${studentIds.length}명 관찰 메모 — 기록했어요.${kwMsg}`
     }
     const key = `${action.type}|${action.label}`
     const fresh = studentIds.filter((sid) => !dayData?.counts.get(sid)?.get(key))
@@ -190,6 +209,17 @@ export default function GroupBoardPage() {
         back
         right={
           <>
+            {group && list.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-soft px-3"
+                aria-label="간편 인원점검 (점호)"
+                title="간편 인원점검 (점호)"
+                onClick={() => setRollCallOpen(true)}
+              >
+                <Icon name="clipboard" size={20} />
+              </button>
+            )}
             <Link to={`/groups/${id}/stats?tab=timeline`} className="btn btn-soft px-3" aria-label="누가기록 타임라인 · 검색" title="누가기록 타임라인 · 검색">
               <Icon name="search" size={20} />
             </Link>
@@ -342,6 +372,7 @@ export default function GroupBoardPage() {
             onCycle={(s) => void cycleAttendance(db, attendKey(s))}
             onSet={(s, st) => void setAttendance(db, attendKey(s), st)}
             onReason={(row, reason) => void setAttendReason(db, row.id, reason)}
+            onDocStatus={(row, docStatus) => void setAttendDocStatus(db, row.id, docStatus)}
           />
         )}
         {group && list.length > 0 && (mode === 'items' || mode === 'table') && (
@@ -459,10 +490,25 @@ export default function GroupBoardPage() {
         <ClassToolsSheet
           group={group}
           onClose={() => setToolsOpen(false)}
+          onRollCall={() => {
+            setToolsOpen(false)
+            setRollCallOpen(true)
+          }}
           onTeamSend={() => {
             setToolsOpen(false)
             setTeamSend(true)
           }}
+        />
+      )}
+      {rollCallOpen && group && (
+        <RollCallSheet
+          group={group}
+          students={list}
+          date={date}
+          period={nowHere?.period}
+          readOnly={readOnly}
+          onClose={() => setRollCallOpen(false)}
+          onRecorded={onRecorded}
         />
       )}
       {teamSend && group && <TeamSendSheet students={list} date={date} groupName={group.name} numberOf={(s) => memberNo(group, s)} onClose={() => setTeamSend(false)} />}

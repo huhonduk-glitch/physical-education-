@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import Icon from '../../components/Icon'
 import type { ClassGroup, Student } from '../../db/types'
 import type { CheckItem } from '../../lib/checkBoard'
 import { memberNo } from '../../lib/groups'
@@ -13,6 +14,25 @@ const readOpen = () => {
   }
 }
 
+interface SpeechRecognitionLike {
+  lang: string
+  interimResults: boolean
+  continuous: boolean
+  onresult: ((ev: { results: ArrayLike<{ 0: { transcript: string } }> }) => void) | null
+  onerror: ((ev: { error: string }) => void) | null
+  onend: (() => void) | null
+  start: () => void
+  stop: () => void
+}
+
+type SpeechCtor = new () => SpeechRecognitionLike
+
+function getSpeechCtor(): SpeechCtor | null {
+  if (typeof window === 'undefined') return null
+  const w = window as unknown as { SpeechRecognition?: SpeechCtor; webkitSpeechRecognition?: SpeechCtor }
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
+}
+
 interface Props {
   group: ClassGroup
   list: Student[]
@@ -23,8 +43,8 @@ interface Props {
 }
 
 /**
- * 빠른 입력 (2026-11-11): "3 7 체육복" · "12 견학 부상" · "5 지각"처럼 적으면 읽은 내용을 보여 주고,
- * [기록]을 눌러야 저장한다. 정해진 규칙으로만 읽는다(AI · 인터넷 없음). 기본은 접혀 있다.
+ * 빠른 입력 (2026-11-11, Phase B 고도화): "3 7 체육복" · "12 견학 부상" · "5 지각" · "3 관찰 팀원 격려 #협동심"처럼
+ * 적거나 말하면 읽은 내용을 보여 주고, [기록]을 눌러야 저장한다. 규칙 기반 오프라인 파싱 + 브라우저 음성 입력(지원 기기).
  */
 export function QuickSay({ group, list, items, readOnly, onApply }: Props) {
   const [open, setOpenState] = useState(readOpen)
@@ -32,8 +52,22 @@ export function QuickSay({ group, list, items, readOnly, onApply }: Props) {
   const [asked, setAsked] = useState('')
   const [done, setDone] = useState('')
   const [busy, setBusy] = useState(false)
+  const [listening, setListening] = useState(false)
+  const [voiceErr, setVoiceErr] = useState('')
+  const recogRef = useRef<SpeechRecognitionLike | null>(null)
+  const speechSupported = useMemo(() => getSpeechCtor() !== null, [])
   const members: SayMember[] = useMemo(() => list.map((s) => ({ id: s.id, no: memberNo(group, s), name: s.name })), [group, list])
   const result = useMemo(() => (asked ? parseSay(asked, members, items) : null), [asked, members, items])
+
+  useEffect(() => {
+    return () => {
+      try {
+        recogRef.current?.stop()
+      } catch {
+        /* 무시 */
+      }
+    }
+  }, [])
 
   const setOpen = (v: boolean) => {
     setOpenState(v)
@@ -43,6 +77,50 @@ export function QuickSay({ group, list, items, readOnly, onApply }: Props) {
       /* 무시 */
     }
   }
+
+  const toggleVoice = () => {
+    setVoiceErr('')
+    if (listening) {
+      try {
+        recogRef.current?.stop()
+      } catch {
+        /* 무시 */
+      }
+      setListening(false)
+      return
+    }
+    const Ctor = getSpeechCtor()
+    if (!Ctor) return
+    try {
+      const r = new Ctor()
+      r.lang = 'ko-KR'
+      r.interimResults = true
+      r.continuous = false
+      r.onresult = (ev) => {
+        const parts: string[] = []
+        for (let i = 0; i < ev.results.length; i++) {
+          parts.push(ev.results[i][0].transcript)
+        }
+        const heard = parts.join(' ').trim()
+        if (heard) setText(heard)
+      }
+      r.onerror = (ev) => {
+        setListening(false)
+        if (ev.error === 'not-allowed') setVoiceErr('마이크 권한을 허용해 주세요.')
+        else if (ev.error !== 'no-speech' && ev.error !== 'aborted') setVoiceErr('음성 인식을 끝내지 못했어요. 다시 눌러 보세요.')
+      }
+      r.onend = () => {
+        setListening(false)
+      }
+      recogRef.current = r
+      setListening(true)
+      r.start()
+    } catch {
+      setListening(false)
+      setVoiceErr('이 브라우저에서는 음성 입력을 시작할 수 없어요.')
+    }
+  }
+
   const apply = async () => {
     if (!result?.ok || busy) return
     setBusy(true)
@@ -64,7 +142,7 @@ export function QuickSay({ group, list, items, readOnly, onApply }: Props) {
   if (!open)
     return (
       <button type="button" className="block px-1 text-sm font-bold text-brand" onClick={() => setOpen(true)}>
-        빠른 입력 열기 — “3 7 체육복”처럼 적어서 기록 ›
+        빠른 입력 열기 — “3 7 체육복” · “3 관찰 팀원 격려 #협동심” ›
       </button>
     )
   return (
@@ -80,14 +158,44 @@ export function QuickSay({ group, list, items, readOnly, onApply }: Props) {
         onSubmit={(e) => {
           e.preventDefault()
           setDone('')
+          setVoiceErr('')
           setAsked(text.trim())
         }}
       >
-        <input className="field min-h-[48px] flex-1" value={text} onChange={(e) => setText(e.target.value)} placeholder="예: 3 7 체육복 · 12 견학 부상 · 5 지각" aria-label="빠른 입력 글" enterKeyHint="done" />
+        <input
+          className="field min-h-[48px] flex-1"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="예: 3 7 체육복 · 12 견학 부상 · 3 관찰 팀원 격려 #협동심"
+          aria-label="빠른 입력 글"
+          enterKeyHint="done"
+        />
+        {speechSupported && (
+          <button
+            type="button"
+            className={`btn min-h-[48px] px-3 ${listening ? 'btn-danger' : 'btn-soft'}`}
+            aria-pressed={listening}
+            aria-label={listening ? '음성 입력 멈추기' : '음성으로 입력'}
+            title={listening ? '듣는 중… 누르면 멈춤' : '음성 입력'}
+            onClick={toggleVoice}
+          >
+            <Icon name="mic" size={20} />
+          </button>
+        )}
         <button type="submit" className="btn btn-soft px-4" disabled={!text.trim()}>
           읽기
         </button>
       </form>
+      {listening && (
+        <p className="text-xs font-bold text-danger" role="status">
+          듣고 있어요… “3번 7번 체육복” 또는 “3번 관찰 모둠원 격려”처럼 말해 보세요.
+        </p>
+      )}
+      {voiceErr && (
+        <p className="text-xs font-bold text-caution" role="alert">
+          {voiceErr}
+        </p>
+      )}
       {result && !result.ok && (
         <p className="rounded-xl bg-danger-light px-3 py-2 text-sm font-bold text-danger" role="alert">
           {result.error}
@@ -97,6 +205,20 @@ export function QuickSay({ group, list, items, readOnly, onApply }: Props) {
         <div className="space-y-2 rounded-2xl bg-brand-light p-3">
           <p className="font-extrabold text-brand">{actionLabel(result.action)}</p>
           <p className="leading-relaxed font-bold">{result.students.map((s) => `${s.no} ${s.name}`).join(' · ')}</p>
+          {result.action.kind === 'observation' && (
+            <div className="space-y-1.5 rounded-xl bg-white/80 px-3 py-2 text-sm">
+              <p className="font-semibold text-ink">{result.action.note}</p>
+              {result.action.tags.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {result.action.tags.map((tag) => (
+                    <span key={tag} className="rounded-full bg-brand-light px-2 py-0.5 text-xs font-bold text-brand">
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           <div className="flex gap-2">
             <button type="button" className="btn btn-outline flex-1" onClick={() => setAsked('')}>
               취소
@@ -108,7 +230,11 @@ export function QuickSay({ group, list, items, readOnly, onApply }: Props) {
         </div>
       )}
       {done && <p className="text-sm font-bold text-ok">{done}</p>}
-      {!result && !done && <p className="hint">학생 번호(또는 이름) 여러 개 + 할 일 하나. 항목 이름 · 견학(부상 · 생리 · 질병) · 결석 · 지각 · 조퇴 · 결과. 읽은 내용을 확인한 뒤 저장해요.</p>}
+      {!result && !done && (
+        <p className="hint">
+          학생 번호(또는 이름) + 할 일. 항목 · 견학 · 결석/지각/조퇴/결과 · 자유 관찰 메모(예: 3 관찰 리시브 정확함 #배구). 읽은 내용을 확인한 뒤 저장해요.
+        </p>
+      )}
     </section>
   )
 }

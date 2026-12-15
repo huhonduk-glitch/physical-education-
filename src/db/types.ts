@@ -58,6 +58,8 @@ export interface ClassGroup {
   roleTerms?: import('../lib/classRoles').RoleTerm[]
   /** 저장한 팀 (모둠 · 팀 고정, 2026-11-25) */
   squads?: import('../lib/teams').SavedTeams
+  /** 수업 체크리스트 (제출물 · 동의서 · 교구 반납, 선택 칸) */
+  checklists?: import('../lib/checklist').ClassChecklist[]
 }
 
 export type RecordType = 'unprepared' | 'exemplary' | 'captain' | 'observation'
@@ -368,6 +370,7 @@ export interface Lesson {
 /** 수업 출결 (v9, 2026-10-30 교사 요청). 출석이 기본이라 결석 · 지각 · 조퇴 · 결과만 한 줄씩 저장한다 (나이스 출결 용어) */
 export type AttendStatus = 'absent' | 'late' | 'early' | 'result'
 export type AttendReason = '질병' | '인정' | '미인정' | '기타'
+export type AttendDocStatus = 'none' | 'pending' | 'done'
 export interface Attendance {
   id: string
   schoolYear: number
@@ -379,6 +382,8 @@ export interface Attendance {
   status: AttendStatus
   /** 건강 정보일 수 있어 목록에서는 가린다 */
   reason?: AttendReason
+  /** 결석·인정 서류 제출 여부 (불필요 · 미제출 · 제출) */
+  docStatus?: AttendDocStatus
   /** 나이스에 옮겼다고 교사가 표시한 때 (없으면 아직). 상태 · 사유가 바뀌면 지운다 (2026-11-11) */
   neisAt?: number
   createdAt: number

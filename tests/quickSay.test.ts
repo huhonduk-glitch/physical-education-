@@ -61,4 +61,40 @@ describe('빠른 입력 읽기', () => {
     expect(err('3 체육복 지각')).toContain('하나만')
     expect(err('3 홍길동 체육복')).toContain('홍길동')
   })
+  it('자유 관찰 메모 + #키워드 파싱', () => {
+    const r1 = read('3 관찰 경기 중 팀원을 격려함 #협동심 #리더십')
+    expect(r1.ok).toBe(true)
+    if (r1.ok) {
+      expect(r1.students.map((s) => s.no)).toEqual(['3'])
+      expect(r1.action).toEqual({
+        kind: 'observation',
+        note: '경기 중 팀원을 격려함',
+        tags: ['협동심', '리더십'],
+      })
+    }
+
+    const r2 = read('3 7 메모 2세트 리시브 안정적 #배구')
+    expect(r2.ok).toBe(true)
+    if (r2.ok) {
+      expect(r2.students.map((s) => s.no)).toEqual(['3', '7'])
+      expect(r2.action).toEqual({
+        kind: 'observation',
+        note: '2세트 리시브 안정적',
+        tags: ['배구'],
+      })
+    }
+
+    const r3 = read('5번 모둠 활동에서 역할을 나눠 줌 #배려')
+    expect(r3.ok).toBe(true)
+    if (r3.ok) {
+      expect(r3.students.map((s) => s.no)).toEqual(['5'])
+      expect(r3.action).toEqual({
+        kind: 'observation',
+        note: '모둠 활동에서 역할을 나눠 줌',
+        tags: ['배려'],
+      })
+    }
+
+    expect(err('3 관찰')).toContain('내용')
+  })
 })
