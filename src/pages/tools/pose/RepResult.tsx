@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Icon from '../../../components/Icon'
-import { copyText } from '../../../lib/download'
 import { buildSeries, type PoseFrame } from '../../../lib/poseSeries'
 import {
   findRepsIn, jointAt, measureRep, metricIds, REP_KINDS, repFeedback, repPrompt, targetKey, valueOf, type RepKind, type RepTargets,
 } from '../../../lib/reps'
+import AiCoach from './AiCoach'
 import { drawSkeleton } from './skeleton'
 
 const REP_COLOR = '#2fd3f0'
@@ -29,8 +29,6 @@ export default function RepResult({ kind, url, frames, aspect, targets, label, o
   const [fi, setFi] = useState(0)
   const [speed, setSpeed] = useState(1)
   const [playing, setPlaying] = useState(false)
-  const [memo, setMemo] = useState('')
-  const [copied, setCopied] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
 
@@ -242,14 +240,7 @@ export default function RepResult({ kind, url, frames, aspect, targets, label, o
         </p>
       </section>
 
-      <section className="card space-y-2">
-        <p className="card-title">AI에게 물어보기 (복사만)</p>
-        <p className="hint">회차별 숫자만 담은 질문을 복사해요. 학생 이름 · 영상은 들어가지 않고, 앱은 어디로도 보내지 않아요. 선생님이 쓰는 AI 챗봇에 붙여 넣으세요.</p>
-        <input className="field w-full" placeholder="상황 메모 (선택) 예: 무릎이 아프다고 함" value={memo} onChange={(e) => setMemo(e.target.value)} aria-label="상황 메모" />
-        <button type="button" className="btn btn-ghost w-full" disabled={!rows.length} onClick={() => void copyText(repPrompt(kind, rows, memo)).then((ok) => setCopied(ok))}>
-          <Icon name="clipboard" /> {copied ? '복사했어요' : '질문 복사'}
-        </button>
-      </section>
+      <AiCoach disabled={!rows.length} build={(memo) => repPrompt(kind, rows, memo)} />
 
       <button type="button" className="btn btn-primary w-full" onClick={onNext}>다음 세트 찍기</button>
     </div>

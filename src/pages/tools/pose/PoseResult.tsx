@@ -7,6 +7,8 @@ import {
   checkState, cmPerUnit, findPhases, hipVel, jumpNumbers, liveAt, measure, pickFeedback, stageAt, stageStarts, STAGES, TO_ANGLE_NOTE,
   type Metric, type Phases, type PoseTargets,
 } from '../../../lib/sljump'
+import { autoPrompt } from '../../../lib/motionAuto'
+import AiCoach from './AiCoach'
 import JumpChart from './JumpChart'
 import { BADGE, drawHud, drawOverlay, STAGE_COLORS, type OverlayCtx } from './overlay'
 
@@ -416,6 +418,8 @@ export default function PoseResult({ url, frames, aspect, targets, label, height
           엉덩이 속도는 몸 무게중심이 아니라 엉덩이 점의 속도예요.
         </p>
       </Collapse>
+
+      <AiCoach build={(memo) => autoPrompt('제자리멀리뛰기', 'sljump', [...metrics.map((m) => `${m.label}: ${valueText(m)}`), ...numRows.filter(([, v]) => v !== '키 필요').map(([k, v]) => `${k}: ${v}`)], memo)} />
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <button type="button" className="btn btn-ghost" onClick={saveFrame}>
