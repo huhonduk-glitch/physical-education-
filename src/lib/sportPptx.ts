@@ -6,6 +6,7 @@ import RuleVisual, { type Visual } from '../components/RuleVisual'
 import type { SportGuide } from '../data/sports'
 import { PHOTOS, photoCredit } from '../data/sportPhotos'
 import { buildSlides, teachImage } from './sportSlides'
+import { textWidth } from './rulePoster'
 import { SPORT_KEYS } from '../data/sportKeys'
 
 /**
@@ -16,7 +17,7 @@ const BASE = import.meta.env.BASE_URL
 const FONT = 'Malgun Gothic'
 const BG = '000000'
 const WHITE = 'F5F5F7'
-const MUTED = 'A1A1A6'
+const MUTED = 'C7C7CC' // 밝은 교실 프로젝터에서도 보이게 (2026-12-17, 예전 A1A1A6)
 const DIM = '86868B'
 const BLUE = '2997FF'
 const CARD = '1D1D1F'
@@ -59,6 +60,20 @@ async function toPng(src: string, maxW: number, bg = '#000000'): Promise<Img> {
   return { data: c.toDataURL(src.endsWith('.jpg') ? 'image/jpeg' : 'image/png', 0.88), w, h }
 }
 
+/** 사진 → 바탕색으로 사라지는 띠. pptxgenjs는 그라데이션 채우기가 없어서 그림(PNG)으로 넣는다 (2026-12-17 지시서: 반투명 네모는 회색 띠로 보였음) */
+function fadePng(hex: string): string {
+  const c = document.createElement('canvas')
+  c.width = 256
+  c.height = 4
+  const ctx = c.getContext('2d')!
+  const grad = ctx.createLinearGradient(0, 0, 256, 0)
+  grad.addColorStop(0, `#${hex}00`)
+  grad.addColorStop(1, `#${hex}`)
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, 256, 4)
+  return c.toDataURL('image/png')
+}
+
 const svgPng = (svg: string, w: number) => toPng(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace('<svg ', `<svg width="${w}" `))}`, w)
 const visualPng = (v: Visual) => svgPng(renderToStaticMarkup(createElement(RuleVisual, { v })), 1200)
 const courtPng = (court: CourtId) => svgPng(renderToStaticMarkup(createElement(CourtDiagram, { court })), 1600)
@@ -82,13 +97,14 @@ export async function downloadSportPptx(g: SportGuide): Promise<void> {
   const T = THEMES[g.id] ?? { bg: BG, accent: BLUE, card: CARD }
   const keys0 = SPORT_KEYS[g.id]?.keys ?? []
   const keyImgs = keys0.length > 0 && keys0.every((k) => k.img)
+  const fade = fadePng(T.bg)
   const eyebrow = (slide: ReturnType<typeof pptx.addSlide>, n: string, label: string, x: number, y: number, w: number) =>
     slide.addText(
       [
         ...(n ? [{ text: `${n}  `, options: { color: T.accent } }] : []),
         { text: label, options: { color: MUTED } },
       ],
-      { x, y, w, h: 0.45, fontFace: FONT, fontSize: 16, bold: true },
+      { x, y, w, h: 0.45, fontFace: FONT, fontSize: 18, bold: true },
     )
   const heading = (slide: ReturnType<typeof pptx.addSlide>, text: string, x: number, y: number, w: number, h = 1.1, size = 36) =>
     slide.addText(text, { x, y, w, h, fontFace: FONT, fontSize: size, bold: true, color: WHITE, valign: 'top', fit: 'shrink' })
@@ -101,22 +117,31 @@ export async function downloadSportPptx(g: SportGuide): Promise<void> {
       if (s.cover) {
         const img = await toPng(`${BASE}${s.cover.src}`, 1400)
         slide.addImage(cover(img, 0, 0.08, 7.6, 7.42))
-        slide.addShape(pptx.ShapeType.rect, { x: 5.2, y: 0, w: 2.4, h: 7.5, fill: { color: T.bg, transparency: 40 }, line: { color: T.bg, transparency: 100 } })
+        slide.addImage({ data: fade, x: 4.6, y: 0.08, w: 3.01, h: 7.42 })
         slide.addText(photoCredit(s.cover), { x: 0.2, y: 7.05, w: 7, h: 0.35, fontFace: FONT, fontSize: 9, color: DIM })
       }
       const x = s.cover ? 7.2 : 0.8
       slide.addText(s.group, { x, y: 1.7, w: 5.8, h: 0.5, fontFace: FONT, fontSize: 20, bold: true, color: MUTED })
-      slide.addText(s.title, { x, y: 2.2, w: 5.8, h: 1.6, fontFace: FONT, fontSize: 66, bold: true, color: WHITE, fit: 'shrink' })
+      // 파워포인트가 '자동 줄이기'를 바로 하지 않아 긴 제목이 위 줄과 겹쳤다 → 한 줄(66~50) 또는 두 줄(44, 마지막 띄어쓰기에서 나눔)에 들게 미리 고름
+      const titlePt = [66, 58, 50].find((pt) => textWidth(s.title, pt) <= 5.6 * 72 * 0.92) ?? 44
+      slide.addText(titlePt === 44 ? s.title.replace(/ (?=[^ ]*$)/, '\n') : s.title, { x, y: 2.2, w: 5.8, h: 1.6, fontFace: FONT, fontSize: titlePt, bold: true, color: WHITE, valign: 'middle', fit: 'shrink' })
       slide.addText(s.sub, { x, y: 3.9, w: 5.8, h: 1, fontFace: FONT, fontSize: 20, color: MUTED, valign: 'top' })
-      if (s.keys.length) slide.addText(s.keys.map((k, i) => ({ text: `${i + 1} ${k}`, options: { breakLine: true } })), { x, y: 5, w: 5.8, h: 1.6, fontFace: FONT, fontSize: 15, bold: true, color: WHITE, valign: 'top' })
+      if (s.keys.length) slide.addText(s.keys.map((k, i) => ({ text: `${i + 1} ${k}`, options: { breakLine: true } })), { x, y: 5, w: 5.8, h: 1.6, fontFace: FONT, fontSize: 18, bold: true, color: WHITE, valign: 'top' })
       continue
     }
     if (s.kind === 'poster') {
       // 한 장 그림: 선생님 그림은 그대로, 앱 포스터는 SVG → PNG (1600 × 900 = 슬라이드와 같은 16:9)
       if (s.poster) {
         const img = await toPng(`${BASE}${s.poster.src}`, 2000)
-        slide.addImage(fit(img, 0.2, 0.15, 12.93, s.poster.note ? 6.55 : 7.2))
-        slide.addText(`${s.poster.credit}${s.poster.note ? ` · 바로잡기 — ${s.poster.note}` : ''}`, { x: 0.3, y: s.poster.note ? 6.75 : 7.05, w: 12.7, h: s.poster.note ? 0.7 : 0.35, fontFace: FONT, fontSize: 11, color: s.poster.note ? 'FFD60A' : DIM, align: 'center', valign: 'top', fit: 'shrink' })
+        slide.addImage(fit(img, 0.2, 0.15, 12.93, s.poster.note ? 5.95 : 7.2))
+        // 바로잡기는 내용이라 크게(18pt), 저작자는 작게
+        slide.addText(
+          [
+            ...(s.poster.note ? [{ text: `바로잡기 — ${s.poster.note}`, options: { fontSize: 18, color: 'FFD60A', breakLine: true } }] : []),
+            { text: s.poster.credit, options: { fontSize: 11, color: DIM } },
+          ],
+          { x: 0.3, y: s.poster.note ? 6.15 : 7.05, w: 12.7, h: s.poster.note ? 1.3 : 0.35, fontFace: FONT, align: 'center', valign: 'top', fit: 'shrink' },
+        )
       } else if (keyImgs) {
         // 핵심 규칙 그림(제목 · 키워드가 그림 안에 있음)을 2 × 2 · 한 줄로
         const cols = keys0.length === 4 ? 2 : Math.min(keys0.length, 3)
@@ -125,7 +150,7 @@ export async function downloadSportPptx(g: SportGuide): Promise<void> {
         const ch = (7.1 - (rows - 1) * 0.2) / rows
         for (const [i, k] of keys0.entries()) slide.addImage(fit(await toPng(`${BASE}${k.img}`, 1200), 0.3 + (i % cols) * (cw + 0.2), 0.25 + Math.floor(i / cols) * (ch + 0.2), cw, ch))
       } else {
-        const img = await toPng(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(rulePosterSvg(g))}`, 2400)
+        const img = await toPng(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(rulePosterSvg(g, true))}`, 2400)
         slide.addImage({ data: img.data, x: 0, y: 0, w: 13.33, h: 7.5 })
       }
       continue
@@ -141,7 +166,7 @@ export async function downloadSportPptx(g: SportGuide): Promise<void> {
       eyebrow(slide, String(s.no), `핵심 규칙 · ${s.total}가지 중`, 7.6, 1.2, 5.3)
       heading(slide, s.key.title, 7.6, 1.7, 5.3, 1.2, 38)
       slide.addText(s.key.line, { x: 7.6, y: 3, w: 5.3, h: 1.8, fontFace: FONT, fontSize: 22, bold: true, color: WHITE, valign: 'top', fit: 'shrink' })
-      if (s.key.why) slide.addText(s.key.why, { x: 7.6, y: 4.8, w: 5.3, h: 1.3, fontFace: FONT, fontSize: 16, color: MUTED, valign: 'top', fit: 'shrink' })
+      if (s.key.why) slide.addText(s.key.why, { x: 7.6, y: 4.8, w: 5.3, h: 1.3, fontFace: FONT, fontSize: 18, color: MUTED, valign: 'top', fit: 'shrink' })
       slide.addText(`[${s.key.ref}]`, { x: 7.6, y: 6.2, w: 5.3, h: 0.4, fontFace: FONT, fontSize: 13, bold: true, color: DIM })
       continue
     }
@@ -189,7 +214,7 @@ export async function downloadSportPptx(g: SportGuide): Promise<void> {
       const pw = s.notes ? 7 : 6
       const img = await toPng(`${BASE}${photo.src}`, 1400)
       slide.addImage(cover(img, 0, 0.08, pw, 7.42))
-      slide.addShape(pptx.ShapeType.rect, { x: pw - 1.4, y: 0, w: 1.4, h: 7.5, fill: { color: T.bg, transparency: 45 }, line: { color: T.bg, transparency: 100 } })
+      slide.addImage({ data: fade, x: pw - 2, y: 0.08, w: 2.01, h: 7.42 })
       slide.addText(photoCredit(photo), { x: 0.2, y: 7.05, w: pw - 0.4, h: 0.35, fontFace: FONT, fontSize: 9, color: DIM })
       x = pw + 0.4
       w = 13.33 - x - 0.4
@@ -199,38 +224,65 @@ export async function downloadSportPptx(g: SportGuide): Promise<void> {
       slide.addShape(pptx.ShapeType.roundRect, { x: 6.8, y: 1.0, w: 6, h: 5.6, fill: { color: 'FFFFFF' }, line: { color: 'FFFFFF' }, rectRadius: 0.15 })
       const box = fit(img, 6.95, 1.15, 5.7, 5.3)
       slide.addImage(box)
-      slide.addText(`${s.figure.caption}
-${photoCredit(ill)}`, { x: 6.8, y: 6.65, w: 6, h: 0.7, fontFace: FONT, fontSize: 10, color: DIM, align: 'center', valign: 'top', fit: 'shrink' })
+      slide.addText(
+        [
+          ...(s.figure.caption ? [{ text: s.figure.caption, options: { fontSize: 18, color: MUTED, breakLine: true } }] : []),
+          { text: photoCredit(ill), options: { fontSize: 10, color: DIM } },
+        ],
+        { x: 6.8, y: 6.62, w: 6, h: 0.85, fontFace: FONT, align: 'center', valign: 'top', fit: 'shrink' },
+      )
     } else if (court) {
       w = 5.9
       const img = await courtPng(court.court)
       const box = fit(img, 6.8, 1.2, 6, 5.4)
       slide.addImage(box)
-      slide.addText(court.caption, { x: 6.8, y: box.y + box.h + 0.05, w: 6, h: 0.4, fontFace: FONT, fontSize: 11, color: DIM, align: 'center' })
+      slide.addText(court.caption, { x: 6.8, y: box.y + box.h + 0.05, w: 6, h: 0.5, fontFace: FONT, fontSize: 18, color: MUTED, align: 'center', fit: 'shrink' })
     }
     eyebrow(slide, String(s.chapter), s.part ? `${s.title} · ${s.part}` : s.title, x, 0.35, w)
-    heading(slide, s.lead ?? s.title, x, 0.8, w, 1.2, s.lead ? 26 : 34)
-    let y = 2.1
+    // 파워포인트는 '자동 줄이기'를 파일을 열 때 바로 하지 않는다 → 줄 수를 어림해 칸 높이 · 넘침을 정한다 (20pt ≈ 0.34 in 한 줄)
+    const lines = (t: string, pt: number, bw: number) => Math.max(1, Math.ceil(textWidth(t, pt) / (bw * 72 * 0.92)))
+    const headPt = s.lead ? 26 : 34
+    const headH = lines(s.lead ?? s.title, headPt, w) * headPt * 0.0175
+    heading(slide, s.lead ?? s.title, x, 0.8, w, Math.max(1.2, headH + 0.1), headPt)
+    let y = Math.max(2.1, 0.8 + headH + 0.25)
+    let body = slide
     if (s.specs?.length) {
-      const cols = s.specs.length > 3 ? 2 : 3
+      const cols = w > 8 && s.specs.length % 3 === 0 ? 3 : 2
       const cw = (w - (cols - 1) * 0.15) / cols
+      const hOf = (sp: { label: string; value: string }) => 0.2 + lines(sp.label, 18, cw - 0.3) * 0.32 + lines(sp.value, 20, cw - 0.3) * 0.34
+      const rowH = Array.from({ length: Math.ceil(s.specs.length / cols) }, (_, r) => Math.max(...s.specs!.slice(r * cols, r * cols + cols).map(hOf)))
       s.specs.forEach((sp, k) => {
+        const r = Math.floor(k / cols)
         const cx = x + (k % cols) * (cw + 0.15)
-        const cy = y + Math.floor(k / cols) * 0.95
-        slide.addShape(pptx.ShapeType.roundRect, { x: cx, y: cy, w: cw, h: 0.85, fill: { color: T.card }, line: { color: T.card }, rectRadius: 0.08 })
-        slide.addText([{ text: sp.label, options: { fontSize: 11, color: MUTED, breakLine: true } }, { text: sp.value, options: { fontSize: 17, bold: true, color: WHITE } }], { x: cx + 0.1, y: cy, w: cw - 0.2, h: 0.85, fontFace: FONT, valign: 'middle', fit: 'shrink' })
+        const cy = y + rowH.slice(0, r).reduce((a, b) => a + b + 0.12, 0)
+        slide.addShape(pptx.ShapeType.roundRect, { x: cx, y: cy, w: cw, h: rowH[r], fill: { color: T.card }, line: { color: T.card }, rectRadius: 0.08 })
+        slide.addText([{ text: sp.label, options: { fontSize: 18, color: MUTED, breakLine: true } }, { text: sp.value, options: { fontSize: 20, bold: true, color: WHITE } }], { x: cx + 0.1, y: cy, w: cw - 0.2, h: rowH[r], fontFace: FONT, valign: 'middle', fit: 'shrink' })
       })
-      y += Math.ceil(s.specs.length / cols) * 0.95 + 0.15
+      y += rowH.reduce((a, b) => a + b + 0.12, 0) + 0.05
+      // 규격 칸 아래 목록이 안 들어가면 목록은 다음 장으로 (같은 제목 · 계속)
+      const itemsH = s.notes
+        ? s.items.reduce((a, it) => a + lines(`■  ${it.t}`, 26, w) * 0.45 + 0.25, 0)
+        : s.items.reduce((a, it) => a + lines(it.t + (it.ref ? `  [${it.ref}]` : ''), 18, w - 0.4) * 0.31 + 0.12, 0)
+      if (s.items.length && y + itemsH > 7.2) {
+        body = pptx.addSlide()
+        body.background = { color: T.bg }
+        body.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 13.33, h: 0.08, fill: { color: T.accent }, line: { color: T.accent } })
+        eyebrow(body, String(s.chapter), `${s.title} · 계속`, 0.6, 0.35, 12.1)
+        heading(body, s.title, 0.6, 0.8, 12.1, 1.2, 34)
+        x = 0.6
+        w = 12.1
+        y = 2.1
+      }
     }
     if (s.notes) {
-      slide.addText(
+      body.addText(
         s.items.flatMap((it) => [{ text: '■  ', options: { color: T.accent } }, { text: it.t, options: { breakLine: true } }]),
         { x, y, w, h: 7.2 - y, fontFace: FONT, fontSize: 26, bold: true, color: WHITE, valign: 'top', paraSpaceAfter: 18, fit: 'shrink' },
       )
-      if (notes) slide.addNotes(notes)
+      if (notes) body.addNotes(notes)
       continue
     }
-    slide.addText(
+    body.addText(
       s.items.flatMap((it) => [
         { text: it.t, options: { bullet: { code: '25CF' }, color: WHITE, breakLine: !it.ref } },
         ...(it.ref ? [{ text: `  [${it.ref}]`, options: { fontSize: 12, color: DIM, breakLine: true } }] : []),

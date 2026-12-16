@@ -3,8 +3,8 @@ import { SPORTS } from '../src/data/sports'
 import { SPORT_KEYS } from '../src/data/sportKeys'
 import { SPORT_POSTERS } from '../src/data/sportPosters'
 import { existsSync } from 'fs'
-import { fitText, POSTER_H, POSTER_W, posterLayout, posterRows, textWidth, wrapText } from '../src/lib/rulePoster'
-import { rulePosterSvg } from '../src/components/RulePoster'
+import { fitText, POSTER_H, POSTER_W, posterLayout, posterRows, SLIDE_SIZES, slideCardText, textWidth, wrapText } from '../src/lib/rulePoster'
+import { rulePosterSvg, titleSize } from '../src/components/RulePoster'
 import { buildSlides } from '../src/lib/sportSlides'
 
 describe('핵심 규칙 한 장 그림', () => {
@@ -73,6 +73,23 @@ describe('자유 이용 삽화', () => {
           expect(p.ai || /CC0|CC BY|Public domain/.test(p.license)).toBe(true) // AI 생성 그림(2026-12-14)은 PE LOG가 만듦
         }
       }
+    }
+  })
+  it('슬라이드 · PPT용: 카드 제목 · 본문 32 이상(1280 화면에서 약 25px), 잘림(…) 없음, 조항 · 그림 이름표 빠짐', () => {
+    for (const g of SPORTS) {
+      const keys = SPORT_KEYS[g.id]?.keys ?? []
+      if (!keys.length || keys.every((k) => k.img)) continue // 그림 장은 그림이 들어감(눈으로 확인)
+      const cards = posterLayout(keys.length, true)
+      keys.forEach((k, i) => {
+        const b = cards[i]
+        expect(titleSize(k.title, b.w - 22 - 52 - 14, [40, ...SLIDE_SIZES.filter((x) => x < 40)]), `${g.id} ${k.title}`).toBeGreaterThanOrEqual(32)
+        const { t } = slideCardText(b, k.line)
+        expect(t.lines.at(-1)?.endsWith('…'), `${g.id} ${k.title}`).toBe(false)
+        expect(textWidth(t.lines.join(''), 1) > 0 && t.size >= 32).toBe(true)
+      })
+      const svg = rulePosterSvg(g, true)
+      expect(svg).toContain('rp-nolabel')
+      expect(svg).not.toContain(`[${keys[0].ref}]`)
     }
   })
 })

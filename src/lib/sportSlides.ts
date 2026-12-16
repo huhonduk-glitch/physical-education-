@@ -65,8 +65,9 @@ export function buildSlides(g: SportGuide): Slide[] {
       return
     }
     const per = s.figure || s.specs?.length ? PER_SLIDE_WITH_FIGURE : PER_SLIDE
-    const chunks: GuideItem[][] = []
-    for (let i = 0; i < s.items.length; i += per) chunks.push(s.items.slice(i, i + per))
+    // 고르게 나눈다(6줄 = 3 + 3) — 한 줄만 남은 장이 생기지 않게 (2026-12-17 지시서)
+    const n = Math.ceil(s.items.length / per)
+    const chunks: GuideItem[][] = Array.from({ length: n }, (_, i) => s.items.slice(Math.round((i * s.items.length) / n), Math.round(((i + 1) * s.items.length) / n)))
     if (!chunks.length) chunks.push([])
     chunks.forEach((items, i) =>
       out.push({

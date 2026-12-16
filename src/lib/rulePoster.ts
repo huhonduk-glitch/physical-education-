@@ -93,9 +93,12 @@ export interface PosterCard extends Box {
   horizontal: boolean
 }
 
-/** 카드 자리 · 그림 자리 · 글 자리 */
-export function posterLayout(n: number): PosterCard[] {
-  const rows = posterRows(n)
+/** 슬라이드 · PPT용 글자 크기 — 1600 칸이 1280 화면에 들어가면 32 → 약 25px (2026-12-17 지시서: 교실 뒤에서도 24px 이상) */
+export const SLIDE_SIZES = [44, 42, 40, 38, 36, 34, 32]
+
+/** 카드 자리 · 그림 자리 · 글 자리. slide = 슬라이드 · PPT용(조항 줄을 빼고 그 자리까지 글, 5장은 3 + 2로 넓게) */
+export function posterLayout(n: number, slide = false): PosterCard[] {
+  const rows = slide && n === 5 ? [3, 2] : posterRows(n)
   const cardH = (BOTTOM - TOP - (rows.length - 1) * GAP) / rows.length
   const out: PosterCard[] = []
   rows.forEach((cols, r) => {
@@ -105,16 +108,16 @@ export function posterLayout(n: number): PosterCard[] {
       const x = MARGIN + c * (cardW + GAP)
       const innerW = cardW - 2 * PAD
       const bodyY = y + HEAD + 6
-      const bodyH = cardH - HEAD - 6 - PAD - 26 // 아래 조항 줄
+      const bodyH = cardH - HEAD - 6 - PAD - (slide ? 0 : 26) // 아래 조항 줄
       const horizontal = cardW / cardH >= 1.6
       if (horizontal) {
-        const vh = bodyH
+        const vh = bodyH - (slide ? 26 : 0) // 그림 크기는 그대로, 늘어난 칸은 글에
         const vw = Math.min(vh * VIS_RATIO, innerW * 0.5)
         const vis = { x: x + PAD, y: bodyY + (vh - vw / VIS_RATIO) / 2, w: vw, h: vw / VIS_RATIO }
         out.push({ x, y, w: cardW, h: cardH, horizontal, vis, text: { x: x + PAD + vw + 20, y: bodyY, w: innerW - vw - 20, h: bodyH } })
       } else {
         const vw0 = innerW
-        const vh = Math.min(vw0 / VIS_RATIO, bodyH * 0.62)
+        const vh = Math.min(vw0 / VIS_RATIO, slide ? bodyH * 0.5 : bodyH * 0.62) // 슬라이드는 글을 크게 — 그림을 조금 줄임
         const vw = vh * VIS_RATIO
         const vis = { x: x + (cardW - vw) / 2, y: bodyY, w: vw, h: vh }
         out.push({ x, y, w: cardW, h: cardH, horizontal, vis, text: { x: x + PAD, y: bodyY + vh + 14, w: innerW, h: bodyH - vh - 14 } })
@@ -122,6 +125,14 @@ export function posterLayout(n: number): PosterCard[] {
     }
   })
   return out
+}
+
+/** 슬라이드용 카드 글: 32 이상으로 안 들어가면 그 카드는 그림을 빼고 몸통 전체를 글에 */
+export function slideCardText(b: PosterCard, line: string): { t: TextBlock; box: Box; noVis: boolean } {
+  const t = fitText(line, undefined, b.text.w, b.text.h, SLIDE_SIZES)
+  if (!t.lines.at(-1)?.endsWith('…')) return { t, box: b.text, noVis: false }
+  const box = { x: b.x + PAD, y: b.vis.y, w: b.w - 2 * PAD, h: b.text.y + b.text.h - b.vis.y }
+  return { t: fitText(line, undefined, box.w, box.h, SLIDE_SIZES), box, noVis: true }
 }
 
 export const posterTitle = (name: string, n: number) => `${name.replace(/\s*\(.*\)\s*$/, '')} 핵심 규칙 ${n}가지`

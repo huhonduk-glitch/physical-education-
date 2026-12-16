@@ -27,6 +27,8 @@ describe('종목 슬라이드', () => {
       const shown = new Set(s.flatMap((x) => (x.kind === 'section' ? (x.notes ?? x.items).map((it) => it.t) : [])))
       for (const sec of g.sections) for (const it of sec.items) expect(shown.has(it.t), `${g.id} ${sec.title}`).toBe(true)
       for (const x of s) if (x.kind === 'section') expect(x.items.length).toBeLessThanOrEqual(PER_SLIDE)
+      // 나눈 절에 한 줄만 남은 장이 없다
+      for (const x of s) if (x.kind === 'section' && x.part && !x.notes) expect(x.items.length, `${g.id} ${x.title} ${x.part}`).toBeGreaterThan(1)
     }
   })
   it('쓰인 사진은 모두 등록돼 있고 출처 장에 저작자 · 라이선스가 나온다', () => {

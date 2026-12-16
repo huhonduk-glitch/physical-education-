@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { SportGuide } from '../data/sports'
 import { SPORT_KEYS } from '../data/sportKeys'
-import { fitText, POSTER_H, POSTER_W, posterLayout, posterTitle, textWidth } from '../lib/rulePoster'
+import { fitText, POSTER_H, POSTER_W, posterLayout, posterTitle, SLIDE_SIZES, slideCardText, textWidth } from '../lib/rulePoster'
 import RuleVisual from './RuleVisual'
 
 /**
@@ -14,15 +14,18 @@ const NAVY = '#0b2545'
 const ORANGE = '#ff8a00'
 
 /** 카드 제목: 칸에 들어가는 가장 큰 글자 (34 → 16) */
-const titleSize = (t: string, w: number) => [34, 32, 30, 28, 26, 24, 22, 20, 18, 16].find((px) => textWidth(t, px) <= w * 0.95) ?? 16
+export const titleSize = (t: string, w: number, sizes = [34, 32, 30, 28, 26, 24, 22, 20, 18, 16]) => sizes.find((px) => textWidth(t, px) <= w * 0.95) ?? sizes[sizes.length - 1]
 
-export default function RulePoster({ sport }: { sport: SportGuide }) {
+/** slide = 슬라이드 · PPT용: 교실 뒤에서 읽히게 글자를 키우고, 작은 글씨(그림 속 이름표 · 덧붙임 · 조항)는 뺀다 — 같은 내용이 다음 장들에 크게 나온다 */
+export default function RulePoster({ sport, slide = false }: { sport: SportGuide; slide?: boolean }) {
   const keys = SPORT_KEYS[sport.id]?.keys ?? []
-  const cards = posterLayout(keys.length)
+  const cards = posterLayout(keys.length, slide)
   const src = sport.sources[0]
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${POSTER_W} ${POSTER_H}`} width={POSTER_W} height={POSTER_H} role="img" aria-label={posterTitle(sport.name, keys.length)} style={{ fontFamily: FONT }}>
       <defs>
+        {/* 슬라이드에선 그림 속 작은 이름표(20 미만)만 숨김 — 점수 · 초 같은 큰 숫자는 그림의 뜻이라 남김 */}
+        {slide && <style>{`.rp-nolabel text:is(${[10.5, 11, 11.25, 12, 13, 14, 15, 16, 16.5, 17, 18].map((n) => `[font-size="${n}"]`).join(',')}){display:none}`}</style>}
         <linearGradient id="rp-bg" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#38d1c4" />
           <stop offset="0.55" stopColor="#36a9f2" />
@@ -43,12 +46,14 @@ export default function RulePoster({ sport }: { sport: SportGuide }) {
       <text x={POSTER_W / 2} y="88" textAnchor="middle" fontSize="62" fontWeight="900" fill={NAVY} stroke="#fff" strokeWidth="10" strokeLinejoin="round" paintOrder="stroke">
         {posterTitle(sport.name, keys.length)}
       </text>
-      <text x={POSTER_W / 2} y="140" textAnchor="middle" fontSize="28" fontWeight="800" fill="#fff">
+      <text x={POSTER_W / 2} y="140" textAnchor="middle" fontSize={slide ? 34 : 28} fontWeight="800" fill="#fff">
         {sport.emoji} 처음 배우는 친구들을 위한 쉬운 안내
       </text>
       {keys.map((k, i) => {
         const b = cards[i]
-        const t = fitText(k.line, k.why, b.text.w, b.text.h)
+        const sc = slide ? slideCardText(b, k.line) : null
+        const t = sc ? sc.t : fitText(k.line, k.why, b.text.w, b.text.h)
+        const tb = sc ? sc.box : b.text
         const lh = t.size * 1.38
         const exSize = t.size * 0.82
         return (
@@ -58,15 +63,17 @@ export default function RulePoster({ sport }: { sport: SportGuide }) {
             <text x={b.x + 22 + 21} y={b.y + 22 + 28} textAnchor="middle" fontSize="26" fontWeight="900" fill="#fff">
               {i + 1}
             </text>
-            <text x={b.x + 22 + 52} y={b.y + 22 + 30} fontSize={titleSize(k.title, b.w - 22 - 52 - 14)} fontWeight="900" fill={NAVY}>
+            <text x={b.x + 22 + 52} y={b.y + 22 + 30} fontSize={titleSize(k.title, b.w - 22 - 52 - 14, slide ? [40, ...SLIDE_SIZES.filter((x) => x < 40)] : undefined)} fontWeight="900" fill={NAVY}>
               {k.title}
             </text>
-            <svg x={b.vis.x} y={b.vis.y} width={b.vis.w} height={b.vis.h} viewBox="0 0 400 260">
-              <RuleVisual v={k.visual} />
-            </svg>
+            {!sc?.noVis && (
+              <svg x={b.vis.x} y={b.vis.y} width={b.vis.w} height={b.vis.h} viewBox="0 0 400 260" className={slide ? 'rp-nolabel' : undefined}>
+                <RuleVisual v={k.visual} />
+              </svg>
+            )}
             <text fontSize={t.size} fontWeight="700" fill="#1f2a37">
               {t.lines.map((l, j) => (
-                <tspan key={j} x={b.text.x} y={b.text.y + t.size + j * lh}>
+                <tspan key={j} x={tb.x} y={tb.y + t.size + j * lh}>
                   {l}
                 </tspan>
               ))}
@@ -80,9 +87,11 @@ export default function RulePoster({ sport }: { sport: SportGuide }) {
                 ))}
               </text>
             )}
-            <text x={b.x + 22} y={b.y + b.h - 18} fontSize="17" fontWeight="700" fill="#8a94a3">
-              [{k.ref}]
-            </text>
+            {!slide && (
+              <text x={b.x + 22} y={b.y + b.h - 18} fontSize="17" fontWeight="700" fill="#8a94a3">
+                [{k.ref}]
+              </text>
+            )}
           </g>
         )
       })}
@@ -94,4 +103,4 @@ export default function RulePoster({ sport }: { sport: SportGuide }) {
 }
 
 /** 포스터 SVG 문자열 (PNG 받기 · PPT) */
-export const rulePosterSvg = (sport: SportGuide) => renderToStaticMarkup(createElement(RulePoster, { sport }))
+export const rulePosterSvg = (sport: SportGuide, slide = false) => renderToStaticMarkup(createElement(RulePoster, { sport, slide }))

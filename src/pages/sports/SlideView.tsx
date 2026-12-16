@@ -164,7 +164,7 @@ export default function SlideView({ slide, step = 99 }: { slide: Slide; step?: n
         ) : (
           sp && (KeyImageGrid({ sportId: sp.id, className: 'h-full w-full content-center' }) ?? (
             <div className="h-full w-full [&>svg]:h-full [&>svg]:w-full">
-              <RulePoster sport={sp} />
+              <RulePoster sport={sp} slide />
             </div>
           ))
         )}
