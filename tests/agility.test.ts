@@ -57,7 +57,7 @@ describe('10m 왕복달리기', () => {
     expect(r.legs).toHaveLength(5)
     expect(shuttleNotes(r).join(' ')).toContain('느려졌어요')
   })
-  it('코스 끝에서 찍음(몸 크기만 바뀜): 구간 · 전체 시간은 재고 자세는 null', () => {
+  it('코스 끝에서 찍음(몸 크기만 바뀜): 왕복으로는 알아보지만 시간은 재지 않음(실제 입시 영상에서 크게 틀림)', () => {
     const side = shuttle([2.4, 2.4, 2.4, 2.4])
     // 같은 달리기를 코스 끝(출발선 2 m 뒤)에서 본 것: 거리 d = 2 + 2.5 × x(m), 화면 크기 ∝ 1/d, 가로 자리는 그대로
     const j = Object.fromEntries(Object.entries(side.j).map(([k, ps]) => [k, ps.map((p, i) => {
@@ -65,11 +65,9 @@ describe('10m 왕복달리기', () => {
       const z = 4 / d
       return { x: 0.5 + (p.x - side.j.hip[i].x) * z, y: 0.5 + (p.y - 0.5) * z }
     })])) as Series['j']
-    const r = shuttleAnalysis({ ...side, j, leg: side.leg })!
-    expect(r.view).toBe('end')
-    expect(r.legs).toHaveLength(4)
-    expect(Math.abs(r.total! - 9.6)).toBeLessThan(0.2)
-    expect(r.turns[0].lower).toBeNull()
+    const end = { ...side, j, leg: side.leg }
+    expect(looksShuttle(end)).toBe(true)
+    expect(shuttleAnalysis(end)).toBeNull()
   })
   it('키를 넣으면 키로 축척', () => {
     const r = shuttleAnalysis(shuttle([2.4, 2.4]), 10, 200)!

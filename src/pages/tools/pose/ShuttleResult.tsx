@@ -95,9 +95,11 @@ export default function ShuttleResult({ url, frames, aspect, label, height, onHe
   }
 
   if (!series || !r) {
+    const end = series && courseSignal(series).view === 'end'
     return (
       <section className="card space-y-3">
-        <p className="card-title">{series ? '왕복한 모습을 찾지 못했어요' : '사람을 찾지 못했어요'}</p>
+        <p className="card-title">{end ? '코스 끝에서 찍은 영상은 시간을 잴 수 없어요' : series ? '왕복한 모습을 찾지 못했어요' : '사람을 찾지 못했어요'}</p>
+        {end && <p className="hint">출발선 쪽에서 코스를 따라 찍으면 멀리 간 사람이 작아져 놓치고, 결승선을 지나는 순간이 화면 밖이고, 가까운 1 m와 먼 1 m가 화면에서 달라 시간이 크게 틀려요(센서 기록이 있는 실제 입시 영상으로 확인).</p>}
         <p className="hint">출발선과 반환선이 모두 보이게, 옆에서 멀리(약 8~10 m) 떨어져 폰을 고정하고 찍어 주세요.</p>
         <button type="button" className="btn btn-primary w-full" onClick={onNext}>다시 찍기</button>
       </section>
@@ -124,11 +126,11 @@ export default function ShuttleResult({ url, frames, aspect, label, height, onHe
     goFrame(Math.round(((e.clientX - b.left) / b.width) * (n - 1)))
   }
   const promptLines = [
-    `왕복 구간 ${r.legs.length}개(영상에서 방향을 바꾼 횟수로 셈), 구간 거리 ${legM} m, ${r.view === 'side' ? '옆에서' : '코스 끝에서'} 찍음`,
+    `왕복 구간 ${r.legs.length}개(영상에서 방향을 바꾼 횟수로 셈), 구간 거리 ${legM} m, 옆에서 찍음`,
     r.total === null ? '출발 자리로 돌아온 순간은 영상에 없음' : `움직이기 시작해 출발 자리를 다시 지날 때까지 ${r.total}초(영상 어림, 스톱워치 기록이 우선)`,
     `구간마다 걸린 시간: ${r.legs.map((l) => `${l.time}초`).join(' / ')}`,
     `구간마다 가장 빠른 엉덩이 속도: ${r.legs.map((l) => `${l.peak} m/s`).join(' / ')} (${r.scaleBy === 'height' ? '키로 어림' : '구간 거리로 어림'})`,
-    ...r.turns.map((t, k) => `${k + 1}번째 방향 바꾸기: 멈췄다 다시 나가는 데 ${t.time}초, ${t.lower === null ? '' : `엉덩이를 서 있을 때보다 다리 길이의 ${t.lower}배 낮춤, 무릎 가장 굽힘 ${t.knee ?? '—'}°`}`),
+    ...r.turns.map((t, k) => `${k + 1}번째 방향 바꾸기: 멈췄다 다시 나가는 데 ${t.time}초, 엉덩이를 서 있을 때보다 다리 길이의 ${t.lower}배 낮춤, 무릎 가장 굽힘 ${t.knee ?? '—'}°`),
   ]
 
   return (
@@ -137,7 +139,7 @@ export default function ShuttleResult({ url, frames, aspect, label, height, onHe
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xl font-extrabold tracking-tight">10m 왕복달리기</p>
-            <p className="text-[0.85rem] text-white/60">{r.view === 'side' ? '옆에서' : '코스 끝에서(몸 크기로 거리 어림)'} · {label}</p>
+            <p className="text-[0.85rem] text-white/60">옆에서 · {label}</p>
           </div>
           <div className="text-right">
             <p className="text-4xl font-extrabold tabular-nums leading-none">{r.total ?? '—'}<span className="ml-1 text-base text-white/60">초</span></p>
@@ -168,7 +170,7 @@ export default function ShuttleResult({ url, frames, aspect, label, height, onHe
 
         <div>
           <p className="mb-1 flex justify-between text-[0.85rem]">
-            <span className="font-bold">{r.view === 'side' ? '엉덩이' : '몸'} 속도 (m/s 어림, 분홍 = 방향 바꾸기)</span>
+            <span className="font-bold">엉덩이 속도 (m/s 어림, 분홍 = 방향 바꾸기)</span>
             <span className="tabular-nums text-white/60">{series.t[i].toFixed(2)}초</span>
           </p>
           <svg viewBox={`0 0 ${W} ${H}`} className="block w-full cursor-pointer touch-none" role="img" aria-label="속도 그래프, 누르면 그 장면으로" onPointerDown={seek}>
@@ -203,14 +205,14 @@ export default function ShuttleResult({ url, frames, aspect, label, height, onHe
                 <tr key={k} className="border-t border-white/10">
                   <td className="py-1 pr-2"><button type="button" className="font-bold underline decoration-white/30" onClick={() => goFrame(t.at)}>{k + 1}번째</button></td>
                   <td className="px-1 py-1 text-right font-bold tabular-nums">{t.time}</td>
-                  <td className="px-1 py-1 text-right font-bold tabular-nums">{t.lower ?? '—'}</td>
+                  <td className="px-1 py-1 text-right font-bold tabular-nums">{t.lower}</td>
                   <td className="px-1 py-1 text-right font-bold tabular-nums">{t.knee === null ? '—' : Math.round(t.knee)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <p className="mt-1 text-[0.78rem] text-white/55">
-            가장 빠른 속도 {r.legs.map((l) => `${l.peak}`).join(' / ')} m/s — {r.scaleBy === 'height' ? '키로 어림' : r.view === 'end' ? '코스 끝에서 찍어 몸 크기로 거리를 어림했어요(거칠어요). 낮춘 깊이 · 무릎은 옆에서 찍어야 재요' : '방향 바꾼 자리 사이를 구간 거리로 보고 어림(엉덩이는 선까지 가지 않아 거칠어요, 키를 넣으면 나아져요)'}.
+            가장 빠른 속도 {r.legs.map((l) => `${l.peak}`).join(' / ')} m/s — {r.scaleBy === 'height' ? '키로 어림' : '방향 바꾼 자리 사이를 구간 거리로 보고 어림(엉덩이는 선까지 가지 않아 거칠어요, 키를 넣으면 나아져요)'}.
           </p>
         </div>
       </section>

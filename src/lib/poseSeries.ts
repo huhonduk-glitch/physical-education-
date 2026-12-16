@@ -35,6 +35,8 @@ const hipMid = (p: LmPt[]) => ({ x: (p[LM.lHip].x + p[LM.rHip].x) / 2, y: (p[LM.
 export function pickJumper(frames: PoseFrame[], axis: 'x' | 'y' | 'xy' = 'x'): PoseFrame[] {
   if (!frames.some((f) => f.people)) return frames
   const STEP = 0.12 // 한 장면에 엉덩이가 이만큼(화면 비율) 넘게 옮기면 다른 사람으로 본다
+  // 놓친 사이를 장면 수가 아니라 시간으로 (예전 '15장면'은 60fps에서 0.25초라 잠깐 놓쳐도 같은 사람이 끊겼다 — 2026-12-17 실제 영상)
+  const GAP = 0.5
   const tracks: { at: (LmPt[] | null)[]; last: { x: number; y: number }; seen: number }[] = []
   const world = (p: LmPt[], f: PoseFrame) => {
     const h = hipMid(p)
@@ -53,7 +55,7 @@ export function pickJumper(frames: PoseFrame[], axis: 'x' | 'y' | 'xy' = 'x'): P
       let bestD = STEP
       tracks.forEach((tr, k) => {
         const d = Math.hypot(tr.last.x - h.x, tr.last.y - h.y)
-        if (!used.has(k) && tr.at[i] === undefined && i - tr.seen <= 15 && d < bestD) (best = k), (bestD = d)
+        if (!used.has(k) && tr.at[i] === undefined && f.t - frames[tr.seen].t <= GAP && d < bestD) (best = k), (bestD = d)
       })
       if (best < 0) {
         tracks.push({ at: Array(frames.length).fill(undefined), last: h, seen: i })
@@ -71,7 +73,7 @@ export function pickJumper(frames: PoseFrame[], axis: 'x' | 'y' | 'xy' = 'x'): P
     return pts.length < 10 ? -1 : axis === 'xy' ? range('x') + range('y') : range(axis)
   }
   const jumper = tracks.reduce((a, b) => (spread(b) > spread(a) ? b : a))
-  // 놓쳤다가 다시 잡혀 조각난 같은 사람을 앞뒤로 이어 붙인다 (빈틈 0.5초 · 엉덩이 거리 0.15 안)
+  // 놓쳤다가 다시 잡혀 조각난 같은 사람을 앞뒤로 이어 붙인다 (빈틈 2초 · 엉덩이 거리 0.15 안 — 실제 왕복달리기 영상에서 0.6초 넘게 놓친 뒤 같은 사람이 다시 잡혔다)
   const span = (at: (LmPt[] | null | undefined)[]) => {
     const idx = at.flatMap((p, i) => (p ? [i] : []))
     return idx.length ? { a: idx[0], b: idx[idx.length - 1] } : null
@@ -79,7 +81,7 @@ export function pickJumper(frames: PoseFrame[], axis: 'x' | 'y' | 'xy' = 'x'): P
   const joins = (i: number, pi: LmPt[], j: number, pj: LmPt[]) => {
     const u = world(pi, frames[i])
     const w = world(pj, frames[j])
-    return j - i <= 15 && Math.hypot(u.x - w.x, u.y - w.y) < 0.15
+    return frames[j].t - frames[i].t <= 2 && Math.hypot(u.x - w.x, u.y - w.y) < 0.15
   }
   for (let grew = true; grew; ) {
     grew = false

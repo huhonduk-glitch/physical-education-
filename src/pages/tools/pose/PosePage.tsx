@@ -267,7 +267,7 @@ export default function PosePage() {
               <p className="card-title">이렇게 찍어요</p>
               {kind === 'shuttle10' ? (
                 <ol className="list-decimal space-y-1 pl-5 text-[0.95rem]">
-                  <li>달리는 방향의 <b>옆</b>, 코스 가운데에서 <b>8~10 m</b> 떨어져서 (코스 끝에서 찍어도 시간은 재지만, 방향 바꾸기 자세는 옆에서만)</li>
+                  <li>달리는 방향의 <b>옆</b>, 코스 가운데에서 <b>8~10 m</b> 떨어져서 — <b>코스 끝(출발선 뒤)에서 찍은 영상은 시간을 잴 수 없어요</b>(멀리 간 사람을 놓치고 결승선이 화면 밖이라)</li>
                   <li>폰을 <b>가로</b>로 세워 고정 — 출발선과 반환선이 모두 화면에 들어오게</li>
                   <li>머리부터 발끝까지 보이게, <b>60fps</b> 일반 촬영</li>
                   <li>같이 뛰는 사람 없이 한 명씩</li>

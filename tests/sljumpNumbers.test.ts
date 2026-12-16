@@ -99,6 +99,11 @@ describe('pickJumper', () => {
     const out = pickJumper(frames)
     expect(out.filter((f, i) => f.pts === j.frames[i].pts).length).toBe(j.frames.length - 6)
   })
+  it('60fps에서 0.33초(20장면) 놓쳐도 이어 붙인다 — 예전엔 장면 수(15)로 재서 끊겼다 (2026-12-17 실제 영상)', () => {
+    const frames: PoseFrame[] = j.frames.map((f, i) => ({ t: f.t, pts: f.pts, people: i >= 5 && i < 25 ? [still] : [f.pts!, still] }))
+    const out = pickJumper(frames)
+    expect(out.filter((f, i) => f.pts === j.frames[i].pts).length).toBe(j.frames.length - 20)
+  })
   it('한 명뿐이면 그대로', () => {
     expect(pickJumper(j.frames)).toBe(j.frames)
   })
