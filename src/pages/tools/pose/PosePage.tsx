@@ -10,6 +10,7 @@ import { findPhases, measure } from '../../../lib/sljump'
 import { metricIds, REP_KINDS, targetKey, type RepKind } from '../../../lib/reps'
 import { guessKind, KIND_NAME, type AutoKind } from '../../../lib/motionAuto'
 import GeneralResult from './GeneralResult'
+import ShuttleResult from './ShuttleResult'
 import { useWakeLock } from '../../../lib/wakeLock'
 import { db } from '../../../db/db'
 import { useApp } from '../../../state/AppContext'
@@ -22,7 +23,7 @@ import TargetsSheet from './TargetsSheet'
 type Kind = AutoKind
 type Pick = Kind | 'auto'
 /** 고르는 칩: 자동(종목 상관없이)이 먼저. 일반 동작은 결과 화면에서만 바꿔 고름 */
-const PICKS: Pick[] = ['auto', 'sljump', 'squat', 'pushup', 'kneePushup', 'throw']
+const PICKS: Pick[] = ['auto', 'sljump', 'shuttle10', 'squat', 'pushup', 'kneePushup', 'throw']
 const kindLabel = (k: Pick) => (k === 'auto' ? '자동 (종목 상관없이)' : KIND_NAME[k])
 const isRep = (k: Pick): k is RepKind => k === 'squat' || k === 'pushup' || k === 'kneePushup'
 
@@ -122,7 +123,7 @@ export default function PosePage() {
       }
       setStatus('자세 분석 중… 관절 33곳의 움직임으로 각도 · 속도 · 단계를 계산하고 있어요')
       // 반복 운동은 제자리에서 위아래로 움직이므로 세로로 가장 많이 움직인 사람을 고른다
-      const frames = pickJumper(withCamera(await analyzeVideo(v, full.current, setProgress, ctrl.signal)), kind === 'sljump' ? 'x' : isRep(kind) ? 'y' : 'xy')
+      const frames = pickJumper(withCamera(await analyzeVideo(v, full.current, setProgress, ctrl.signal)), kind === 'sljump' || kind === 'shuttle10' ? 'x' : isRep(kind) ? 'y' : 'xy')
       const aspect = v.videoWidth / v.videoHeight || 1
       // 자동이면 움직임 모양으로 동작 유형을 가린다 (종목 이름은 알아맞히지 않음 — 영상을 밖으로 보내야 해서)
       const s0 = kind === 'auto' ? buildSeries(frames, aspect) : null
@@ -257,13 +258,21 @@ export default function PosePage() {
                 ))}
               </div>
               {kind === 'auto' && <p className="hint">어떤 종목이든 올리면 움직임 모양으로 동작 유형을 가려요: 제자리멀리뛰기 · 스쿼트 · 팔굽혀펴기 · 던지기 · 치기(메디신볼 · 공 던지기 · 스윙 등) · 그 밖의 일반 동작. 종목 이름은 알아맞히지 않으니 아래에 적어 주면 제목과 AI 질문에 넣어요.</p>}
+              {kind === 'shuttle10' && <p className="hint">왕복 횟수는 기관마다 달라서(예: 국민체력100은 10m 4회 왕복) 영상에서 방향을 바꾼 횟수로 세요. 구간 시간 · 방향 바꾸기마다 걸린 시간 · 낮춘 깊이 · 속도를 재요. 기록은 스톱워치가 우선이에요.</p>}
               {kind === 'throw' && <p className="hint">손이 가장 빠른 순간을 '놓는 순간'으로 어림해 손 속도 · 각도 · 높이와 엉덩이 → 어깨 → 팔꿈치 → 손목 힘 이어짐을 재요. 공은 인식하지 못해요.</p>}
               <input className="field w-full" placeholder="종목 · 동작 이름 (선택) 예: 메디신볼 던지기" value={name} onChange={(e) => setName(e.target.value)} aria-label="종목 · 동작 이름" />
               {isRep(kind) && <p className="hint">한 세트(3~10회)를 찍으면 회차를 저절로 세고, 회차마다 깊이 · 내려가고 올라오는 시간 · 몸 자세를 재서 앞 회차와 뒤 회차를 비교해요. PAPS 공식 판정이 아니에요.</p>}
             </section>
             <section className="card space-y-3">
               <p className="card-title">이렇게 찍어요</p>
-              {kind === 'auto' || kind === 'throw' ? (
+              {kind === 'shuttle10' ? (
+                <ol className="list-decimal space-y-1 pl-5 text-[0.95rem]">
+                  <li>달리는 방향의 <b>옆</b>, 코스 가운데에서 <b>8~10 m</b> 떨어져서 (코스 끝에서 찍어도 시간은 재지만, 방향 바꾸기 자세는 옆에서만)</li>
+                  <li>폰을 <b>가로</b>로 세워 고정 — 출발선과 반환선이 모두 화면에 들어오게</li>
+                  <li>머리부터 발끝까지 보이게, <b>60fps</b> 일반 촬영</li>
+                  <li>같이 뛰는 사람 없이 한 명씩</li>
+                </ol>
+              ) : kind === 'auto' || kind === 'throw' ? (
                 <ol className="list-decimal space-y-1 pl-5 text-[0.95rem]">
                   <li>움직이는 방향의 <b>옆</b>에서, 폰을 세워 <b>고정</b></li>
                   <li>머리부터 발끝까지, 동작 내내 화면 안에 들어오게</li>
@@ -355,7 +364,9 @@ export default function PosePage() {
                 </div>
               </div>
             )}
-            {a.kind === 'throw' || a.kind === 'general' ? (
+            {a.kind === 'shuttle10' ? (
+              <ShuttleResult key={`${a.id}${a.kind}`} url={a.url} frames={a.frames} aspect={a.aspect} label={a.label} height={height} onHeight={setHeight} onNext={() => setMode('ready')} />
+            ) : a.kind === 'throw' || a.kind === 'general' ? (
               <GeneralResult key={`${a.id}${a.kind}`} kind={a.kind} url={a.url} frames={a.frames} aspect={a.aspect} label={a.label} name={a.name} height={height} onHeight={setHeight} onNext={() => setMode('ready')} />
             ) : isRep(a.kind) ? (
               <RepResult key={`${a.id}${a.kind}`} kind={a.kind} url={a.url} frames={a.frames} aspect={a.aspect} targets={settings.repTargets ?? {}} label={a.label} onNext={() => (setKind(a.auto ? 'auto' : a.kind), setMode('ready'))} />

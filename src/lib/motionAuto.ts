@@ -10,8 +10,9 @@ import { jointAngle, tilt } from './motion'
 import type { Joint, Series } from './poseSeries'
 import { findReps, findRepsIn, type RepKind } from './reps'
 import { findPhases } from './sljump'
+import { looksShuttle } from './agility'
 
-export type AutoKind = 'sljump' | RepKind | 'throw' | 'general'
+export type AutoKind = 'sljump' | RepKind | 'shuttle10' | 'throw' | 'general'
 
 const r1 = (x: number) => Math.round(x * 10) / 10
 const r2 = (x: number) => Math.round(x * 100) / 100
@@ -47,6 +48,8 @@ export const ANGLES: AngleDef[] = [
 
 /** 무엇으로 보이는지: 아는 동작이면 그 분석으로, 손이 한 번 크게 빨라지면 던지기형, 아니면 일반 동작 */
 export function guessKind(s: Series): AutoKind {
+  // 달리기에도 두 발이 뜨는 때가 있어 점프보다 먼저 본다
+  if (looksShuttle(s)) return 'shuttle10'
   const ph = findPhases(s)
   // 걷기도 한쪽 발이 잠깐 앞으로 날아가므로, 엉덩이가 다리 길이 10% 넘게 떠올라야 점프로 본다
   if (ph.takeoff !== null && ph.apex !== null && s.j.hip[ph.takeoff].y - s.j.hip[ph.apex].y > 0.1 * s.leg) return 'sljump'
@@ -72,7 +75,7 @@ export function guessKind(s: Series): AutoKind {
 }
 
 export const KIND_NAME: Record<AutoKind, string> = {
-  sljump: '제자리멀리뛰기', squat: '스쿼트', pushup: '팔굽혀펴기', kneePushup: '무릎 대고 팔굽혀펴기', throw: '던지기 · 치기', general: '일반 동작',
+  sljump: '제자리멀리뛰기', squat: '스쿼트', pushup: '팔굽혀펴기', kneePushup: '무릎 대고 팔굽혀펴기', shuttle10: '10m 왕복달리기', throw: '던지기 · 치기', general: '일반 동작',
 }
 
 // ---------- 던지기 · 치기 ----------
