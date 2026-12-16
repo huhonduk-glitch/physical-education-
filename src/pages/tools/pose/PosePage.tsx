@@ -7,15 +7,27 @@ import { withCamera } from '../../../lib/camMotion'
 import { analyzeVideo, loadLandmarker } from '../../../lib/poseDetect'
 import { buildSeries, pickJumper, type PoseFrame } from '../../../lib/poseSeries'
 import { findPhases, measure } from '../../../lib/sljump'
+import { metricIds, REP_KINDS, targetKey, type RepKind } from '../../../lib/reps'
+import { guessKind, KIND_NAME, type AutoKind } from '../../../lib/motionAuto'
+import GeneralResult from './GeneralResult'
+import ShuttleResult from './ShuttleResult'
 import { useWakeLock } from '../../../lib/wakeLock'
 import { db } from '../../../db/db'
 import { useApp } from '../../../state/AppContext'
 import { SourceCard, useToolPeople } from '../common'
 import PoseResult, { valueText } from './PoseResult'
+import RepResult from './RepResult'
 import { drawSkeleton } from './skeleton'
 import TargetsSheet from './TargetsSheet'
 
-interface Attempt { id: number; label: string; url: string; frames: PoseFrame[]; aspect: number; cm: string }
+type Kind = AutoKind
+type Pick = Kind | 'auto'
+/** 고르는 칩: 자동(종목 상관없이)이 먼저. 일반 동작은 결과 화면에서만 바꿔 고름 */
+const PICKS: Pick[] = ['auto', 'sljump', 'shuttle10', 'squat', 'pushup', 'kneePushup', 'throw']
+const kindLabel = (k: Pick) => (k === 'auto' ? '자동 (종목 상관없이)' : KIND_NAME[k])
+const isRep = (k: Pick): k is RepKind => k === 'squat' || k === 'pushup' || k === 'kneePushup'
+
+interface Attempt { id: number; kind: Kind; auto: boolean; guessed: Kind; name: string; label: string; url: string; frames: PoseFrame[]; aspect: number; cm: string }
 type Mode = 'ready' | 'camera' | 'analyzing' | 'result'
 const MAX_REC = 10 // 초
 
@@ -45,6 +57,8 @@ export default function PosePage() {
   const { settings, updateSettings } = useApp()
   const t = useToolPeople()
   const [who, setWho] = useState('')
+  const [kind, setKind] = useState<Pick>('auto')
+  const [name, setName] = useState('') // 종목 · 동작 이름 (선택, 이 화면에만)
   const [mode, setMode] = useState<Mode>('ready')
   const [attempts, setAttempts] = useState<Attempt[]>([])
   const [cur, setCur] = useState(0)
@@ -89,7 +103,7 @@ export default function PosePage() {
       if (last) setHeight(String(last.value))
     })
   }, [who])
-  const nextLabel = () => `${person ? `${person.no ? `${person.no} ` : ''}${person.name} · ` : ''}${attempts.length + 1}번째 시도`
+  const nextLabel = () => `${person ? `${person.no ? `${person.no} ` : ''}${person.name} · ` : ''}${name.trim() || (kind === 'auto' ? '영상' : kindLabel(kind))} ${attempts.length + 1}번째`
 
   const analyze = async (url: string) => {
     urls.current.push(url)
@@ -108,8 +122,13 @@ export default function PosePage() {
         full.current = await loadLandmarker('heavy', 3)
       }
       setStatus('자세 분석 중… 관절 33곳의 움직임으로 각도 · 속도 · 단계를 계산하고 있어요')
-      const frames = pickJumper(withCamera(await analyzeVideo(v, full.current, setProgress, ctrl.signal)))
-      const a: Attempt = { id: Date.now(), label: nextLabel(), url, frames, aspect: v.videoWidth / v.videoHeight || 1, cm: '' }
+      // 반복 운동은 제자리에서 위아래로 움직이므로 세로로 가장 많이 움직인 사람을 고른다
+      const frames = pickJumper(withCamera(await analyzeVideo(v, full.current, setProgress, ctrl.signal)), kind === 'sljump' || kind === 'shuttle10' ? 'x' : isRep(kind) ? 'y' : 'xy')
+      const aspect = v.videoWidth / v.videoHeight || 1
+      // 자동이면 움직임 모양으로 동작 유형을 가린다 (종목 이름은 알아맞히지 않음 — 영상을 밖으로 보내야 해서)
+      const s0 = kind === 'auto' ? buildSeries(frames, aspect) : null
+      const guessed: Kind = kind !== 'auto' ? kind : s0 ? guessKind(s0) : 'general'
+      const a: Attempt = { id: Date.now(), kind: guessed, auto: kind === 'auto', guessed, name: name.trim(), label: nextLabel(), url, frames, aspect: v.videoWidth / v.videoHeight || 1, cm: '' }
       setAttempts((xs) => [...xs, a])
       setCur(attempts.length)
       setMode('result')
@@ -183,15 +202,16 @@ export default function PosePage() {
   }
 
   const a = attempts[cur]
+  const tKind: Pick = mode === 'result' && a ? a.kind : kind
   const best = Math.max(...attempts.map((x) => Number(x.cm) || 0))
   return (
     <>
       <PageHeader
         title="자세 분석"
-        sub="제자리멀리뛰기"
+        sub={mode === 'result' && attempts[cur] ? attempts[cur].name || KIND_NAME[attempts[cur].kind] : kindLabel(kind)}
         back
         right={
-          <button type="button" className="btn btn-ghost" onClick={() => setTargetsOpen(true)}>
+          (tKind === 'sljump' || isRep(tKind)) && <button type="button" className="btn btn-ghost" onClick={() => setTargetsOpen(true)}>
             기준 정하기
           </button>
         }
@@ -228,8 +248,43 @@ export default function PosePage() {
                 )}
               </div>
             </Collapse>
+            <section className="card space-y-2">
+              <p className="card-title">무엇을 분석할까요?</p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="운동">
+                {PICKS.map((k) => (
+                  <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>
+                    {kindLabel(k)}
+                  </button>
+                ))}
+              </div>
+              {kind === 'auto' && <p className="hint">어떤 종목이든 올리면 움직임 모양으로 동작 유형을 가려요: 제자리멀리뛰기 · 스쿼트 · 팔굽혀펴기 · 던지기 · 치기(메디신볼 · 공 던지기 · 스윙 등) · 그 밖의 일반 동작. 종목 이름은 알아맞히지 않으니 아래에 적어 주면 제목과 AI 질문에 넣어요.</p>}
+              {kind === 'shuttle10' && <p className="hint">왕복 횟수는 기관마다 달라서(예: 국민체력100은 10m 4회 왕복) 영상에서 방향을 바꾼 횟수로 세요. 구간 시간 · 방향 바꾸기마다 걸린 시간 · 낮춘 깊이 · 속도를 재요. 기록은 스톱워치가 우선이에요.</p>}
+              {kind === 'throw' && <p className="hint">손이 가장 빠른 순간을 '놓는 순간'으로 어림해 손 속도 · 각도 · 높이와 엉덩이 → 어깨 → 팔꿈치 → 손목 힘 이어짐을 재요. 공은 인식하지 못해요.</p>}
+              <input className="field w-full" placeholder="종목 · 동작 이름 (선택) 예: 메디신볼 던지기" value={name} onChange={(e) => setName(e.target.value)} aria-label="종목 · 동작 이름" />
+              {isRep(kind) && <p className="hint">한 세트(3~10회)를 찍으면 회차를 저절로 세고, 회차마다 깊이 · 내려가고 올라오는 시간 · 몸 자세를 재서 앞 회차와 뒤 회차를 비교해요. PAPS 공식 판정이 아니에요.</p>}
+            </section>
             <section className="card space-y-3">
               <p className="card-title">이렇게 찍어요</p>
+              {kind === 'shuttle10' ? (
+                <ol className="list-decimal space-y-1 pl-5 text-[0.95rem]">
+                  <li>달리는 방향의 <b>옆</b>, 코스 가운데에서 <b>8~10 m</b> 떨어져서 (코스 끝에서 찍어도 시간은 재지만, 방향 바꾸기 자세는 옆에서만)</li>
+                  <li>폰을 <b>가로</b>로 세워 고정 — 출발선과 반환선이 모두 화면에 들어오게</li>
+                  <li>머리부터 발끝까지 보이게, <b>60fps</b> 일반 촬영</li>
+                  <li>같이 뛰는 사람 없이 한 명씩</li>
+                </ol>
+              ) : kind === 'auto' || kind === 'throw' ? (
+                <ol className="list-decimal space-y-1 pl-5 text-[0.95rem]">
+                  <li>움직이는 방향의 <b>옆</b>에서, 폰을 세워 <b>고정</b></li>
+                  <li>머리부터 발끝까지, 동작 내내 화면 안에 들어오게</li>
+                  <li>빠른 동작(던지기 · 치기)은 <b>60fps</b>로 (슬로모션 말고)</li>
+                  <li>다른 사람은 되도록 화면 밖으로 (같이 나오면 가장 많이 움직인 사람을 골라요)</li>
+                </ol>
+              ) : isRep(kind) ? (
+                <ol className="list-decimal space-y-1 pl-5 text-[0.95rem]">
+                  {REP_KINDS[kind].shoot.map((x) => <li key={x}>{x}</li>)}
+                  <li>폰 카메라 일반 촬영(30~60fps), 다른 사람은 되도록 화면 밖으로</li>
+                </ol>
+              ) : (
               <ol className="list-decimal space-y-1 pl-5 text-[0.95rem]">
                 <li>뛰는 방향의 <b>옆</b>에서, 3~4 m 떨어져서</li>
                 <li>폰을 세워 <b>고정</b>하면 가장 정확해요 (손으로 따라 찍어도 배경으로 흔들림을 바로잡아요)</li>
@@ -237,6 +292,7 @@ export default function PosePage() {
                 <li>폰 카메라를 <b>60fps 일반 촬영</b>으로 (슬로모션 말고)</li>
                 <li>다른 사람이 같이 나와도 뛰는 학생을 골라요 (뛰는 학생을 가리지 않게)</li>
               </ol>
+              )}
               <p className="hint">폰 카메라 앱에서 60fps로 찍은 영상을 고르는 것이 가장 정확해요. [앱으로 찍기]는 기기에 따라 30fps로 찍힐 수 있어요.</p>
               <button type="button" className="btn btn-primary w-full text-lg" onClick={() => void startCamera()}>
                 <Icon name="play" /> 앱으로 찍기
@@ -294,8 +350,30 @@ export default function PosePage() {
         {mode === 'result' && a && (
           <>
             <p className="font-bold">{a.label}</p>
-            <PoseResult key={a.id} url={a.url} frames={a.frames} aspect={a.aspect} targets={settings.poseTargets ?? {}} label={a.label} height={height} onHeight={setHeight} onNext={() => setMode('ready')} />
-            <Collapse title="같은 날 시도 비교" sub={`${attempts.length}번 찍음 · 줄자 기록을 넣으면 가장 먼 시도에 ★`} defaultOpen={attempts.length > 1}>
+            {a.auto && (
+              <div className="rounded-2xl bg-fill px-3 py-2.5 text-[0.92rem]">
+                <p>
+                  자동으로 <b>‘{KIND_NAME[a.guessed]}’</b>(으)로 알아봤어요. 다르면 고르세요:
+                </p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="분석 방식 바꾸기">
+                  {(Object.keys(KIND_NAME) as Kind[]).map((k) => (
+                    <button key={k} type="button" className="chip" aria-pressed={a.kind === k} onClick={() => setAttempts((xs) => xs.map((y) => (y.id === a.id ? { ...y, kind: k } : y)))}>
+                      {KIND_NAME[k]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {a.kind === 'shuttle10' ? (
+              <ShuttleResult key={`${a.id}${a.kind}`} url={a.url} frames={a.frames} aspect={a.aspect} label={a.label} height={height} onHeight={setHeight} onNext={() => setMode('ready')} />
+            ) : a.kind === 'throw' || a.kind === 'general' ? (
+              <GeneralResult key={`${a.id}${a.kind}`} kind={a.kind} url={a.url} frames={a.frames} aspect={a.aspect} label={a.label} name={a.name} height={height} onHeight={setHeight} onNext={() => setMode('ready')} />
+            ) : isRep(a.kind) ? (
+              <RepResult key={`${a.id}${a.kind}`} kind={a.kind} url={a.url} frames={a.frames} aspect={a.aspect} targets={settings.repTargets ?? {}} label={a.label} onNext={() => (setKind(a.auto ? 'auto' : a.kind), setMode('ready'))} />
+            ) : (
+            <>
+            <PoseResult key={`${a.id}${a.kind}`} url={a.url} frames={a.frames} aspect={a.aspect} targets={settings.poseTargets ?? {}} label={a.label} height={height} onHeight={setHeight} onNext={() => setMode('ready')} />
+            <Collapse title="같은 날 시도 비교" sub={`${attempts.filter((x) => x.kind === 'sljump').length}번 찍음 · 줄자 기록을 넣으면 가장 먼 시도에 ★`} defaultOpen={attempts.filter((x) => x.kind === 'sljump').length > 1}>
               <table className="w-full text-[0.95rem]">
                 <thead>
                   <tr className="text-left text-ink-2">
@@ -307,6 +385,7 @@ export default function PosePage() {
                 </thead>
                 <tbody>
                   {attempts.map((x, i) => {
+                    if (x.kind !== 'sljump') return null
                     const f = summary(x)
                     return (
                       <tr key={x.id} className={`border-t border-line ${i === cur ? 'bg-fill' : ''}`}>
@@ -328,15 +407,27 @@ export default function PosePage() {
               </table>
               <p className="hint mt-2">표의 값은 자동으로 찾은 순간 기준이에요. 기록은 이 화면에만 있고 저장하지 않아요.</p>
             </Collapse>
+            </>
+            )}
           </>
         )}
       </div>
       {targetsOpen && (
-        <TargetsSheet
-          targets={settings.poseTargets ?? {}}
-          onClose={() => setTargetsOpen(false)}
-          onSave={(pt) => void updateSettings({ poseTargets: pt }).then(() => setTargetsOpen(false))}
-        />
+        !isRep(tKind) ? tKind === 'sljump' && (
+          <TargetsSheet
+            targets={settings.poseTargets ?? {}}
+            onClose={() => setTargetsOpen(false)}
+            onSave={(pt) => void updateSettings({ poseTargets: pt }).then(() => setTargetsOpen(false))}
+          />
+        ) : (
+          <TargetsSheet
+            items={metricIds(tKind).map((id) => ({ id: targetKey(tKind, id), label: `${REP_KINDS[tKind].label} · ${REP_KINDS[tKind].metrics[id]!.label}`, unit: REP_KINDS[tKind].metrics[id]!.unit }))}
+            targets={settings.repTargets ?? {}}
+            onClose={() => setTargetsOpen(false)}
+            // 다른 운동의 기준은 그대로 두고 이 운동 것만 바꾼다
+            onSave={(pt) => void updateSettings({ repTargets: { ...Object.fromEntries(Object.entries(settings.repTargets ?? {}).filter(([k]) => !k.startsWith(`${tKind}.`))), ...pt } }).then(() => setTargetsOpen(false))}
+          />
+        )
       )}
     </>
   )

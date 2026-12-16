@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import PoseResult from '../src/pages/tools/pose/PoseResult'
 import { synthJump } from './fixtures/sljumpSynth'
 
+// AI 평가 카드는 앱 설정(useApp)이 필요해 여기서는 빼고 본다 (AI 요청 · 답 읽기는 tests/motionAi.test.ts)
+vi.mock('../src/pages/tools/pose/AiCoach', () => ({ default: () => null }))
+
 afterEach(cleanup)
 
 describe('PoseResult', () => {
