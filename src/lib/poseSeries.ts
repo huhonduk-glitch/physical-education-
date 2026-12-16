@@ -30,8 +30,9 @@ const hipMid = (p: LmPt[]) => ({ x: (p[LM.lHip].x + p[LM.rHip].x) / 2, y: (p[LM.
 /**
  * 여러 명이 찍힌 영상에서 뛴 사람만 남긴다: 장면마다 사람을 가까운 엉덩이끼리 이어 사람별 줄을 만들고,
  * 엉덩이가 가로로 가장 많이 움직인 줄(= 멀리뛰기 한 사람)을 고른다. 한 명만 찍힌 장면만 있으면 그대로.
+ * axis 'y' = 세로로 가장 많이 움직인 사람 (스쿼트 · 팔굽혀펴기처럼 제자리 반복 운동)
  */
-export function pickJumper(frames: PoseFrame[]): PoseFrame[] {
+export function pickJumper(frames: PoseFrame[], axis: 'x' | 'y' = 'x'): PoseFrame[] {
   if (!frames.some((f) => f.people)) return frames
   const STEP = 0.12 // 한 장면에 엉덩이가 이만큼(화면 비율) 넘게 옮기면 다른 사람으로 본다
   const tracks: { at: (LmPt[] | null)[]; last: { x: number; y: number }; seen: number }[] = []
@@ -65,7 +66,7 @@ export function pickJumper(frames: PoseFrame[]): PoseFrame[] {
     }
   })
   const spread = (tr: (typeof tracks)[number]) => {
-    const xs = tr.at.flatMap((p, i) => (p ? [world(p, frames[i]).x] : []))
+    const xs = tr.at.flatMap((p, i) => (p ? [world(p, frames[i])[axis]] : []))
     return xs.length < 10 ? -1 : Math.max(...xs) - Math.min(...xs)
   }
   const jumper = tracks.reduce((a, b) => (spread(b) > spread(a) ? b : a))
