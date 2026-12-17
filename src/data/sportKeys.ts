@@ -331,9 +331,9 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   gymnastics: {
     keys: [
-      { title: '턱 당기고 구르기', line: '앞구르기는 턱을 가슴에 붙이고 등을 둥글게. 뒤구르기는 두 손으로 매트를 밀어 목을 지켜요.', ref: '플레이북', visual: { kind: 'pivot' } },
-      { title: '보조자와 함께', line: '물구나무서기 · 뒤구르기 · 옆돌기는 꼭 보조자와 함께, 선생님 허락을 받고 해요.', ref: '플레이북', visual: { kind: 'allTouch' } },
-      { title: '뜀틀 5단계', line: '도움닫기 → 두 발 구르기 → 손 짚고 밀기 → 공중 → 두 발 착지.', ref: '플레이북', visual: { kind: 'points', items: [{ n: '1', label: '도움닫기' }, { n: '2', label: '구르기' }, { n: '3', label: '착수' }, { n: '4', label: '착지' }] } },
+      { title: '턱 당기고 구르기', line: '앞구르기는 턱을 가슴에 붙이고 등을 둥글게. 뒤구르기는 두 손으로 매트를 밀어 목을 지켜요.', ref: '플레이북', visual: { kind: 'points', items: [{ n: '1', label: '턱 당기기' }, { n: '2', label: '등 둥글게' }, { n: '3', label: '두 손으로 밀기' }] } },
+      { title: '보조자와 함께', line: '물구나무서기 · 뒤구르기 · 옆돌기는 꼭 보조자와 함께, 선생님 허락을 받고 해요.', ref: '플레이북', visual: { kind: 'points', items: [{ n: '1', label: '선생님 허락' }, { n: '2', label: '보조자 옆에' }, { n: '3', label: '매트 확인' }] } },
+      { title: '뜀틀 5단계', line: '도움닫기 → 두 발 구르기 → 손 짚고 밀기 → 공중 → 두 발 착지.', ref: '플레이북', visual: { kind: 'points', items: [{ n: '1', label: '도움닫기' }, { n: '2', label: '구르기' }, { n: '3', label: '손 짚기' }, { n: '4', label: '공중' }, { n: '5', label: '착지' }] } },
     ],
     quiz: [
       { q: '물구나무서기는 혼자 연습해도 안전하다.', a: false, why: '보조자와 함께 하고, 넘어갈 땐 앞구르기로 빠져나와요.', ref: '플레이북' },
@@ -342,7 +342,7 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   jumprope: {
     keys: [
-      { title: '손목으로 돌리기', line: '팔꿈치는 옆구리에 붙이고 손목으로 작게 돌려요.', ref: '플레이북', visual: { kind: 'pivot' } },
+      { title: '손목으로 돌리기', line: '팔꿈치는 옆구리에 붙이고 손목으로 작게 돌려요.', ref: '플레이북', visual: { kind: 'points', items: [{ n: '1', label: '팔꿈치는 옆구리' }, { n: '2', label: '손목으로 작게' }] } },
       { title: '발끝으로 낮게', line: '발끝으로 2~3 cm만 뛰고 무릎을 살짝 굽혀 충격을 받아요.', ref: '플레이북', visual: { kind: 'distance', label: '2~3 cm', note: '낮게 뛰기' } },
       { title: '30초 · 30초 인터벌', line: '30초 빠르게 → 30초 천천히를 반복해 심폐지구력을 길러요.', ref: '플레이북', visual: { kind: 'timer', n: 30, unit: '초', label: '빠르게 ↔ 천천히' } },
     ],
