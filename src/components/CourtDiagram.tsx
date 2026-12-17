@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
  * 경기장 그림 (2026-10-27): 공식 규칙서 치수 그대로 미터 단위로 그린다(사진 · 남의 그림을 쓰지 않음 → 저작권 걱정 없음).
  * 숫자 출처는 src/data/sports.ts 각 종목 '경기장' 절의 조항. PPT로 내보낼 때도 이 SVG를 그림으로 바꿔 쓴다.
  */
-export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder' | 'tennis' | 'tennisPlay' | 'tennisServe' | 'tennisScore' | 'tennisDoublesOrder' | 'ttServe' | 'ttDoublesOrder'
+export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder' | 'tennis' | 'tennisPlay' | 'tennisServe' | 'tennisScore' | 'tennisDoublesOrder' | 'ttServe' | 'ttDoublesOrder' | 'pbDoublesSeq'
 
 const INK = '#1f2937'
 const LINE = '#ffffff'
@@ -845,6 +845,45 @@ function TtDoublesOrder() {
   )
 }
 
+
+/** 피클볼 복식 서브 차례 (USA Pickleball 2026 규칙 5.B · 6.B.2) */
+function PbDoublesSeq() {
+  const steps: [string, string, string, string][] = [
+    ['게임 시작', '0 - 0 - 2', '첫 서브 팀은 한 명만', '#7c3aed'],
+    ['1번 서버', '이기면 계속', '1점마다 좌우 바꿔 서브', '#2563eb'],
+    ['랠리를 지면', '2번 서버', '짝이 이어서 서브', '#0891b2'],
+    ['또 지면', '사이드 아웃', '서브가 상대 팀으로', '#ea580c'],
+  ]
+  return (
+    <Frame w={1880} h={1000} m={60} title="피클볼 복식 서브 차례와 점수 부르기 (USA Pickleball 규칙 5.B · 6.B.2)">
+      <text x={0} y={60} fontSize={64} fontWeight={800} fill={INK}>복식은 두 사람이 모두 져야 서브가 넘어가요</text>
+      {steps.map(([top, big, note, fill], i) => (
+        <g key={i} transform={`translate(${i * 475} 100)`}>
+          <rect x={0} y={0} width={410} height={290} rx={30} fill={fill} />
+          <text x={210} y={66} fontSize={50} fontWeight={700} fill={LINE} textAnchor="middle">{top}</text>
+          <text x={210} y={170} fontSize={62} fontWeight={800} fill={LINE} textAnchor="middle" dominantBaseline="middle">{big}</text>
+          <text x={210} y={252} fontSize={38} fill={LINE} textAnchor="middle">{note}</text>
+          {i < steps.length - 1 && <text x={447} y={150} fontSize={70} fill={INK} textAnchor="middle" dominantBaseline="middle">→</text>}
+        </g>
+      ))}
+      <text x={0} y={510} fontSize={64} fontWeight={800} fill={INK}>점수는 숫자 세 개로 불러요</text>
+      {[
+        ['5', '서브 팀 점수', '#2563eb'],
+        ['3', '받는 팀 점수', '#ea580c'],
+        ['1', '서버 번호(1 · 2)', '#16a34a'],
+      ].map(([n, label, fill], i) => (
+        <g key={i} transform={`translate(${i * 560} 550)`}>
+          <rect x={0} y={0} width={500} height={230} rx={30} fill={fill} />
+          <text x={250} y={110} fontSize={110} fontWeight={800} fill={LINE} textAnchor="middle" dominantBaseline="middle">{n}</text>
+          <text x={250} y={200} fontSize={46} fill={LINE} textAnchor="middle">{label}</text>
+        </g>
+      ))}
+      <text x={0} y={880} fontSize={50} fill={INK}>“5 - 3 - 1” = 서브 팀 5점, 받는 팀 3점, 지금 1번 서버</text>
+      <text x={0} y={960} fontSize={50} fill={INK}>서브 팀 점수가 0 · 짝수면 처음 서버가 오른쪽, 홀수면 왼쪽에 서요 (5.B.3)</text>
+    </Frame>
+  )
+}
+
 type BdStep = { head: string; score: string; note: string; a: [string, string]; b: [string, string]; srv: string; rcv: string }
 // a = [A팀 오른쪽 서비스 코트(그림 아래), 왼쪽(그림 위)], b = [B팀 오른쪽(그림 위), 왼쪽(그림 아래)] — 빈 글자 = 아무도 없음
 function BdOrder({ title, steps, summary }: { title: string; steps: BdStep[]; summary: string[] }) {
@@ -1014,5 +1053,7 @@ export default function CourtDiagram({ court }: { court: CourtId }) {
       return <TtServe />
     case 'ttDoublesOrder':
       return <TtDoublesOrder />
+    case 'pbDoublesSeq':
+      return <PbDoublesSeq />
   }
 }
