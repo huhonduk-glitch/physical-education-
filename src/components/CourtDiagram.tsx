@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
  * 경기장 그림 (2026-10-27): 공식 규칙서 치수 그대로 미터 단위로 그린다(사진 · 남의 그림을 쓰지 않음 → 저작권 걱정 없음).
  * 숫자 출처는 src/data/sports.ts 각 종목 '경기장' 절의 조항. PPT로 내보낼 때도 이 SVG를 그림으로 바꿔 쓴다.
  */
-export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder' | 'tennis' | 'tennisPlay' | 'tennisServe' | 'tennisScore' | 'tennisDoublesOrder' | 'ttServe' | 'ttDoublesOrder' | 'pbDoublesSeq'
+export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder' | 'tennis' | 'tennisPlay' | 'tennisServe' | 'tennisScore' | 'tennisDoublesOrder' | 'ttServe' | 'ttDoublesOrder' | 'pbDoublesSeq' | 'volleyball' | 'volleyballRotation'
 
 const INK = '#1f2937'
 const LINE = '#ffffff'
@@ -884,6 +884,102 @@ function PbDoublesSeq() {
   )
 }
 
+
+/*
+ * 배구 (2026-12-17): FIVB 2025-2028 규칙 1.1 코트 18 × 9 m · 프리 존 3 m 이상, 1.3.4 공격선(가운데 선에서 3 m),
+ * 1.4.2 서비스 존(끝선 뒤 너비 9 m), 2.1 네트 남 2.43 · 여 2.24 m, 2.4 안테나, 7.4 자리 번호, 7.6.2 로테이션. 1 = 1.343 cm
+ */
+const VU = 1800 / 1340
+const VB = { L: 1340, W: 900 / VU, att: 300 / VU, free: 300 / VU }
+const VB_ORANGE = '#c2672b'
+function VolleyballLines() {
+  const { L, W, att, free } = VB
+  const net = L / 2
+  const marks: { n: number; x: number; y: number; name: string }[] = [
+    { n: 1, x: 0, y: W * 0.3, name: '엔드 라인 (끝선)' },
+    { n: 2, x: L * 0.2, y: 0, name: '사이드 라인' },
+    { n: 3, x: net + att, y: W * 0.7, name: '공격선 (어택 라인)' },
+    { n: 4, x: net, y: W * 0.85, name: '센터 라인 (네트 아래)' },
+    { n: 5, x: -free / 2, y: W * 0.85, name: '서비스 존 (끝선 뒤)' },
+    { n: 6, x: net + 60, y: -60, name: '안테나 (네트 양 끝, 빨강)' },
+  ]
+  return (
+    <Frame w={L + 1180} h={W + 260} m={260} title="배구 코트 선 이름과 치수 (FIVB 배구 규칙 1 · 2조)">
+      <rect x={-free} y={-free} width={L + free * 2} height={W + free * 2} fill="#d9a066" opacity={0.35} />
+      <text x={-free + 20} y={-free + 60} fontSize={46} fill={INK}>프리 존 (3 m 이상)</text>
+      <rect x={0} y={0} width={L} height={W} fill={VB_ORANGE} />
+      <rect x={net - att} y={0} width={att * 2} height={W} fill="#a8532a" />
+      <rect x={0} y={0} width={L} height={W} fill="none" stroke={LINE} strokeWidth={6} />
+      <line x1={net - att} y1={0} x2={net - att} y2={W} stroke={LINE} strokeWidth={6} />
+      <line x1={net + att} y1={0} x2={net + att} y2={W} stroke={LINE} strokeWidth={6} />
+      <line x1={net} y1={-30} x2={net} y2={W + 30} stroke="#111827" strokeWidth={14} />
+      {[-60, W + 60].map((y) => <line key={y} x1={net} y1={y - 30} x2={net} y2={y + 30} stroke="#e11d48" strokeWidth={12} />)}
+      {[0, W].map((y) => <line key={y} x1={-15} y1={y} x2={-30} y2={y} stroke={LINE} strokeWidth={6} />)}
+      <text x={net - att / 2} y={W * 0.18} fontSize={44} fill={LINE} textAnchor="middle" dominantBaseline="middle">앞 지역</text>
+      <text x={net + att / 2} y={W * 0.18} fontSize={44} fill={LINE} textAnchor="middle" dominantBaseline="middle">앞 지역</text>
+      {marks.map((m) => (
+        <g key={m.n}>
+          <circle cx={m.x} cy={m.y} r={34} fill="#2563eb" stroke={LINE} strokeWidth={5} />
+          <text x={m.x} y={m.y + 2} fontSize={44} fontWeight={800} fill={LINE} textAnchor="middle" dominantBaseline="middle">{m.n}</text>
+        </g>
+      ))}
+      <Dim x1={0} y1={W + free + 70} x2={L} y2={W + free + 70} label="18 m" size={56} dy={46} />
+      <Dim x1={L + free + 70} y1={0} x2={L + free + 70} y2={W} label="9 m" size={56} dx={60} />
+      <Dim x1={net} y1={W + 150} x2={net + att} y2={W + 150} label="3 m" size={50} dy={46} />
+      {marks.map((m, i) => (
+        <g key={m.n} transform={`translate(${L + free + 260} ${-80 + i * 120})`}>
+          <circle cx={0} cy={0} r={34} fill="#2563eb" />
+          <text x={0} y={2} fontSize={44} fontWeight={800} fill={LINE} textAnchor="middle" dominantBaseline="middle">{m.n}</text>
+          <text x={56} y={2} fontSize={56} fill={INK} dominantBaseline="middle">{m.name}</text>
+        </g>
+      ))}
+      <text x={L + free + 210} y={680} fontSize={50} fill={INK}>네트 높이: 남자 2.43 m · 여자 2.24 m</text>
+    </Frame>
+  )
+}
+
+/** 자리 번호(7.4.1)와 로테이션(7.6.2): 네트가 위 */
+function VolleyballRotation() {
+  const S = 900
+  const cell = (c: number, r: number) => ({ x: S * (c + 0.5) / 3, y: r === 0 ? S * 0.2 : S * 0.66 })
+  const pos: Record<number, { x: number; y: number }> = { 4: cell(0, 0), 3: cell(1, 0), 2: cell(2, 0), 5: cell(0, 1), 6: cell(1, 1), 1: cell(2, 1) }
+  const half = (x: number, title: string, note: string, arrows: boolean) => (
+    <g transform={`translate(${x} 0)`}>
+      <text x={0} y={-150} fontSize={72} fontWeight={800} fill={INK}>{title}</text>
+      <text x={0} y={-80} fontSize={46} fill={INK}>{note}</text>
+      <rect x={0} y={0} width={S} height={S} fill={VB_ORANGE} />
+      <rect x={0} y={0} width={S} height={S * 0.33} fill="#a8532a" />
+      <rect x={0} y={0} width={S} height={S} fill="none" stroke={LINE} strokeWidth={6} />
+      <line x1={0} y1={S * 0.33} x2={S} y2={S * 0.33} stroke={LINE} strokeWidth={6} />
+      <line x1={-30} y1={0} x2={S + 30} y2={0} stroke="#111827" strokeWidth={14} />
+      <text x={S + 40} y={10} fontSize={44} fill={INK} dominantBaseline="middle">네트</text>
+      {arrows &&
+        ([[2, 1], [1, 6], [6, 5], [5, 4], [4, 3], [3, 2]] as const).map(([a, b]) => {
+          const p = pos[a]
+          const q = pos[b]
+          const k = 0.3
+          return <line key={a} x1={p.x + (q.x - p.x) * k} y1={p.y + (q.y - p.y) * k} x2={q.x - (q.x - p.x) * k} y2={q.y - (q.y - p.y) * k} stroke="#111827" strokeWidth={10} markerEnd="url(#bdarr)" />
+        })}
+      {Object.entries(pos).map(([n, p]) => (
+        <g key={n}>
+          <circle cx={p.x} cy={p.y} r={70} fill={n === '1' && arrows ? '#1d4ed8' : LINE} stroke="#111827" strokeWidth={6} />
+          <text x={p.x} y={p.y + 4} fontSize={80} fontWeight={800} fill={n === '1' && arrows ? LINE : '#111827'} textAnchor="middle" dominantBaseline="middle">{n}</text>
+        </g>
+      ))}
+      {arrows && <text x={S * 0.83} y={S + 80} fontSize={46} fill={INK} textAnchor="middle">1번 자리가 서브</text>}
+    </g>
+  )
+  return (
+    <Frame w={2200} h={1240} m={60} title="배구 자리 번호와 로테이션 (FIVB 배구 규칙 7.4 · 7.6)">
+      <BdDefs />
+      <g transform="translate(0 220)">
+        {half(0, '자리 번호', '앞줄 4 · 3 · 2 / 뒷줄 5 · 6 · 1', false)}
+        {half(1150, '로테이션', '서브권을 얻으면 시계 방향으로 한 칸', true)}
+      </g>
+    </Frame>
+  )
+}
+
 type BdStep = { head: string; score: string; note: string; a: [string, string]; b: [string, string]; srv: string; rcv: string }
 // a = [A팀 오른쪽 서비스 코트(그림 아래), 왼쪽(그림 위)], b = [B팀 오른쪽(그림 위), 왼쪽(그림 아래)] — 빈 글자 = 아무도 없음
 function BdOrder({ title, steps, summary }: { title: string; steps: BdStep[]; summary: string[] }) {
@@ -1055,5 +1151,9 @@ export default function CourtDiagram({ court }: { court: CourtId }) {
       return <TtDoublesOrder />
     case 'pbDoublesSeq':
       return <PbDoublesSeq />
+    case 'volleyball':
+      return <VolleyballLines />
+    case 'volleyballRotation':
+      return <VolleyballRotation />
   }
 }
