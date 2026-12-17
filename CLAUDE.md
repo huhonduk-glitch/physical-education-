@@ -1213,3 +1213,11 @@ attendance      { id, schoolYear, groupId, studentId, date, period?, status: 'ab
 3. **학생 실제 영상(옆 · 고정)으로 대조**: 스쿼트 · 팔굽혀펴기 회차 · 메디신볼 던지기 놓는 순간 · 왕복달리기 시간. 실제 학생 영상 · 몸 점은 저장소에 넣지 않음
 4. **설명서 캡처**: 자세 분석 새 화면(자동 고르기 · 회차 분석판 · 왕복달리기 결과)을 manual 그림으로(배포 사이트 시연 모드, `pe-log-demo-video/` cap 스크립트)
 5. 교사 결정 필요: PAPS 팔굽혀펴기 · 윗몸말아올리기 횟수 세기로 넓힐지(공식 판정 기준과 다를 수 있음), 반 친구가 함께 나오는 영상에서 뛰는 학생 고르기, MediaPipe 1.4.0으로 올릴 때 `scripts/no-mediapipe-log.ts`가 사용 통계 주소를 여전히 막는지 확인
+
+### 6-44. 종목 PPT 정확하게 · 그림 더 (2026-12-18 교사 '교과서 · 수업자료 PPT를 참고해 정확한 종목별 PPT로, 단식 · 복식 · 서브 · 코트 라인은 그림으로', 브랜치 `sports-ppt`, v1.37.0)
+- 교과서 · 출판사 PPT(`G:\내 드라이브\교과서자료\`)는 **내용 확인 목록으로만**(저작물 — 앱 · 저장소에 넣지 않음). 사실은 공식 규칙서 원문을 다시 받아 대조: BWF · ITF 2026 · ITTF · USA Pickleball 2026 · FIVB 2025-2028 · WBSC 2025-2026 · IHF 2025 · IFF 2026 · World Athletics C1.1 & C2.1(2026-12판, worldathletics.org Book of Rules) · PDGA. 원문 PDF는 저장소 밖
+- 그림(`CourtDiagram.tsx`, 모두 직접 그림): 배드민턴 5 · 테니스 5 · 탁구 2 · 피클볼 1 · 배구 2(선 이름 · 로테이션) · 야구 3(야구장 · 스트라이크 존 · 아웃) · 핸드볼 · 플로어볼 · 소프트볼/티볼(야구장 그림 `FieldSpec`으로 치수만 바꿈) · 이어달리기 바통 구역(TR24.3: 30 m, 출발선은 구역 시작에서 20 m) · 멀리뛰기(TR29 · 30) · 디스크 골프 한 홀(홀 모양은 예시)
+- **경기장 그림은 모두 `big: true`**: 한 장 가득, 규격 칸 · 문장은 발표자 노트. 슬라이드 키워드 줄은 `slidePoints.ts`(23종목 모두) — **절 이름을 바꾸면 slidePoints · sportIllustrations · `tacticSectionOf`도 같이**(시험 `tests/sportSlides.test.ts`가 slidePoints · 그림 연결은 잡음, `tacticSectionOf`는 `tests/teamExport.test.ts`가 잡음)
+- 파워포인트는 한국어 낱말 중간에서 줄을 바꿈 → 핵심 규칙 제목 · 키워드는 짧게(한 줄에 들어가게)
+- 같이 고친 것: 세특 AI `maskNames` 두 글자 성 이름만 쓴 곳도 가림, 예산 엑셀 파일 이름 날짜를 `toDateStr`(UTC로 전날이 찍히던 것)
+- 남은 것(교사 결정): 학교 공유 공간 Worker 비밀번호 무차별 대입 제한(Cloudflare 요청 수 제한 규칙) · 공간 만들기 수 제한 — 점검(12-17)에서 나옴
