@@ -257,7 +257,7 @@ const KINBALL: SportGuide = {
       lead: '공식 코트는 20 m × 20 m, 공은 지름 1.2 m가 넘는 아주 큰 공이에요.',
       specs: [
         { label: '코트', value: '20 m × 20 m', ref: '제2조' },
-        { label: '공', value: '지름 1.20 ~ 1.25 m', ref: '2.4.1' },
+        { label: '공', value: '지름 1.20~1.25 m', ref: '2.4.1' },
         { label: '조끼 색', value: '파랑 · 회색 · 검정', ref: '2.4.2' },
         { label: '공격 구역', value: '공 바깥에서 1.8 m', ref: '제7조 정의' },
       ],
@@ -265,7 +265,7 @@ const KINBALL: SportGuide = {
         { t: '세 팀은 공식 색(파랑 · 회색 · 검정) 조끼를 입어요.', ref: '2.4.2' },
         { t: '대회에 따라 코트 크기를 바꿀 수 있어요.', ref: '제2조' },
       ],
-      figure: { kind: 'court', court: 'kinball', caption: '킨볼 코트 — IKBF 규칙 치수로 그림' },
+      figure: { kind: 'court', court: 'kinball', caption: '킨볼 코트 — IKBF 규칙 치수로 그림', big: true },
     },
     {
       title: '경기 진행',

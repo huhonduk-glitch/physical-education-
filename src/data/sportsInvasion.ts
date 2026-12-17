@@ -92,7 +92,7 @@ const BASKETBALL: SportGuide = {
         { t: '3점 선 밖에서 던져 넣으면 3점이에요. 선을 밟고 던지면 2점이에요(선은 3점 구역이 아님).', ref: '2.5.4' },
         { t: '바스켓 밑 작은 반원(노차지 반원) 안에 선 수비수와 뛰어든 공격수가 부딪치면, 공격자 반칙(차징)으로 부르지 않아요.', ref: '33.10' },
       ],
-      figure: { kind: 'court', court: 'basketball', caption: '농구 코트 — FIBA 규칙 치수로 그림' },
+      figure: { kind: 'court', court: 'basketball', caption: '농구 코트 — FIBA 규칙 치수로 그림', big: true },
     },
     {
       title: '용구 — 공',
@@ -227,7 +227,7 @@ const FOOTBALL: SportGuide = {
         { t: '골대 앞 큰 사각형이 페널티 에어리어예요. 수비 팀이 이 안에서 직접 프리킥 반칙을 하면 페널티킥이에요.', ref: 'Law 1 · 12' },
         { t: '센터 서클(반지름 9.15 m)은 킥오프 때 상대 선수가 들어오면 안 되는 거리예요.', ref: 'Law 8' },
       ],
-      figure: { kind: 'court', court: 'football', caption: '축구 경기장 — IFAB 규칙 치수로 그림(길이 · 너비는 예시)' },
+      figure: { kind: 'court', court: 'football', caption: '축구 경기장 — IFAB 규칙 치수로 그림(길이 · 너비는 예시)', big: true },
     },
     {
       title: '용구 — 공',
@@ -340,7 +340,7 @@ const FUTSAL_GUIDE: SportGuide = {
         { t: '페널티 에어리어는 골대 바깥에서 반지름 6 m 사분원 두 개를 3.16 m 직선으로 이은 모양이에요.', ref: 'Law 1' },
         { t: '교체 지역은 벤치 앞 터치라인에, 하프라인에서 5 m 떨어진 곳부터 5 m 길이로 있어요.', ref: 'Law 1' },
       ],
-      figure: { kind: 'court', court: 'futsal', caption: '풋살 경기장 — FIFA 풋살 규칙 치수로 그림(길이 · 너비는 예시)' },
+      figure: { kind: 'court', court: 'futsal', caption: '풋살 경기장 — FIFA 풋살 규칙 치수로 그림(길이 · 너비는 예시)', big: true },
     },
     {
       title: '용구 — 공',
@@ -432,7 +432,7 @@ const NETBALL_GUIDE: SportGuide = {
         { t: '선수마다 들어갈 수 있는 곳: GS는 공격 골 서드 · 골 서클, GA는 여기에 센터 서드까지, C는 골 서클을 뺀 모든 곳, GK는 수비 골 서드 · 골 서클.', ref: '규칙 3' },
         { t: '자기 구역 밖으로 나가면 오프사이드예요(상대 프리 패스).', ref: '규칙 14' },
       ],
-      figure: { kind: 'court', court: 'netball', caption: '넷볼 코트 — World Netball 규칙 치수로 그림' },
+      figure: { kind: 'court', court: 'netball', caption: '넷볼 코트 — World Netball 규칙 치수로 그림', big: true },
     },
     {
       title: '용구 — 공',
@@ -520,7 +520,7 @@ const TCHOUKBALL: SportGuide = {
         { t: '혼성(남녀 함께) 경기는 여자 공을 써요. 학교 수업에서는 대부분 혼성 공이에요.', ref: '규칙 3.4' },
         { t: '프레임과 공은 연맹 기준에 맞는 것을 써요. 경기 중 프레임은 고정하되 선수가 부딪치면 움직일 수 있게 둬요.', ref: '규칙 2' },
       ],
-      figure: { kind: 'court', court: 'tchoukball', caption: '츄크볼 경기장 — FITB 규칙 치수로 그림(길이 · 너비는 예시)' },
+      figure: { kind: 'court', court: 'tchoukball', caption: '츄크볼 경기장 — FITB 규칙 치수로 그림(길이 · 너비는 예시)', big: true },
     },
     {
       title: '경기 진행',
@@ -598,7 +598,7 @@ const ULTIMATE: SportGuide = {
         { t: '브릭 마크: 골라인에서 엔드존 길이만큼(18 m) 떨어진 곳에 표시해요. 풀(시작 원반)이 밖으로 나가면 여기서 시작할 수 있어요.', ref: '2.5 · 7' },
         { t: '원반은 두 팀이 동의한 것을 써요. WFDF가 추천 원반 목록을 둘 수 있어요.', ref: '3.1 · 3.2' },
       ],
-      figure: { kind: 'court', court: 'ultimate', caption: '얼티미트 경기장 — WFDF 규칙 그림 1의 치수로 그림' },
+      figure: { kind: 'court', court: 'ultimate', caption: '얼티미트 경기장 — WFDF 규칙 그림 1의 치수로 그림', big: true },
     },
     {
       title: '경기 진행',

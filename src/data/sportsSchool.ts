@@ -45,7 +45,7 @@ const BIGVOLLEYBALL: SportGuide = {
     },
     {
       title: '경기장 · 공',
-      figure: { kind: 'court', court: 'bigvolleyball', caption: '빅발리볼 코트 — 배드민턴 복식 코트(BWF 규칙 제1조 치수)에 낮은 네트' },
+      figure: { kind: 'court', court: 'bigvolleyball', caption: '빅발리볼 코트 — 배드민턴 복식 코트(BWF 규칙 제1조 치수)에 낮은 네트', big: true },
       specs: [
         { label: '코트', value: '배드민턴 복식 코트 13.4 m × 6.1 m', ref: `${B} · ${D}` },
         { label: '네트 높이', value: '1.55 m (초 · 여중) ~ 1.75 m (남고)', ref: `${H} · ${B}` },
@@ -113,7 +113,7 @@ const PLATEBASEBALL: SportGuide = {
     },
     {
       title: '경기장 · 용구 · 진행',
-      figure: { kind: 'court', court: 'platebaseball', caption: '플레이트 야구 배치 — 크기는 학교 운동장에 맞춰요' },
+      figure: { kind: 'court', court: 'platebaseball', caption: '플레이트 야구 배치 — 크기는 학교 운동장에 맞춰요', big: true },
       specs: [
         { label: '용구', value: '플레이트(경사판) · 티볼 공 · 티볼 배트 또는 라켓', ref: Z },
         { label: '인원', value: '한 팀 9~10명', ref: Z },

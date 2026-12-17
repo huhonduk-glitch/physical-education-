@@ -70,7 +70,7 @@ describe('종목 슬라이드', () => {
   it('누를 때마다 한 줄씩: 절은 줄 수(+규격 칸), 퀴즈는 정답 1번', () => {
     const s = buildSlides(SPORTS.find((g) => g.id === 'netball')!)
     for (const x of s) {
-      if (x.kind === 'section') expect(stepsOf(x)).toBe(teachImage(x) ? 0 : x.items.length + (x.specs?.length ? 1 : 0))
+      if (x.kind === 'section') expect(stepsOf(x)).toBe(teachImage(x) || (x.figure?.kind === 'court' && x.figure.big) ? 0 : x.items.length + (x.specs?.length ? 1 : 0))
       if (x.kind === 'quiz') expect(stepsOf(x)).toBe(1)
       if (x.kind === 'cover' || x.kind === 'sources') expect(stepsOf(x)).toBe(0)
     }
