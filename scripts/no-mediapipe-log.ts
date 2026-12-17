@@ -1,6 +1,6 @@
 import type { Plugin } from 'vite'
 
-// MediaPipe tasks-vision 1.3.0은 사용 통계(쓴 기능 · 기기 종류 · 처리 속도 · 판)를 60초마다 Google로 보낸다(끄는 옵션 없음).
+// MediaPipe tasks-vision 1.3.0 · 1.4.0은 사용 통계(쓴 기능 · 기기 종류 · 처리 속도 · 판)를 60초마다 Google로 보낸다(끄는 옵션 없음).
 // CLAUDE.md 0-4(분석 도구 금지)라 빌드 때 주소를 about:invalid로 바꾼다 → 네트워크 없이 바로 실패하고 기록기가 스스로 멈춘다.
 export const MP_LOG_URL = 'https://odml.pa.googleapis.com/v1/log'
 

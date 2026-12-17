@@ -1179,7 +1179,13 @@ attendance      { id, schoolYear, groupId, studentId, date, period?, status: 'ab
   6. 예전부터 기다리는 확인(6-34): 나이스 [학급별출결현황] 실제 엑셀로 맞춰 보기 · 구글 동기화 PC ↔ 폰 · 땅콩이 AI 답 실제 키 · 민감한 화면 다시 잠그기(실제 앱에서만)
 - C. 교사 결정 필요
   7. 자세 분석을 PAPS 팔굽혀펴기 · 윗몸말아올리기 횟수 세기로 넓힐지(공식 판정 기준과 다를 수 있음)
-  8. MediaPipe 1.4.0으로 올릴지 — 올리면 `scripts/no-mediapipe-log.ts`가 사용 통계 주소를 여전히 막는지 확인
+  8. ~~MediaPipe 1.4.0으로 올릴지~~ → 올림(6-43, 브랜치 `mediapipe-140`, main 병합은 교사 '합쳐서 배포해' 뒤)
+
+### 6-43. MediaPipe 1.4.0 (2026-12-17 교사 '일단 올려', 브랜치 `mediapipe-140`, v1.36.4)
+- 공식 변경 내역(GitHub v1.4.0): 웹은 시각 처리 정밀도 · WebGPU 오류 고침 · 인식 파일 교차 출처 저장(켜야 작동, 안 씀). **몸 점 인식 파일(pose_landmarker_*.task)은 그대로** → 정확도 변화 없음
+- 사용 통계 주소: 1.4.0도 `vision_bundle.mjs`에 `odml.pa.googleapis.com/v1/log` 한 곳뿐 → `no-mediapipe-log.ts`가 그대로 막음(빌드 결과에 주소 없음, 브라우저에서 `about:invalid` 실패 한 줄 = 막힌 것). wasm 안의 'odml'은 소스 경로 글자뿐
+- 새 파일 `wasm/vision_wasm_module_internal.*`은 `forVisionTasks(path, true)`일 때만 씀 → 우리는 기본값이라 복사 스크립트 그대로
+- 확인: 시험 1,100개(TZ=UTC도) · 빌드 · 빌드본 폰 390(Playwright)으로 CC0 영상(위키미디어 'Emmanuel Biron (saut sans élan)', 13.5초) 끝까지 분석 → 결과 화면 정상, 앱 주소 밖 요청 0. 1.3.0과 분석 속도는 비교하지 않음(시험 브라우저 약 6분, 폰과 다름)
 
 ### 6-41. 10m 왕복달리기 실제 영상 대조 (2026-12-17 교사 '실제영상대조하고 인계서에 있는 내용대로 먼저해', 브랜치 `tactics-v160`, v1.36.3)
 - 대조: 센서 기록이 제목에 있는 공개 입시 영상 3개(CkS8EHjdb5c 7.32초 · A-OI8TE0piQ 7.86초 · s4BZhkSAvHc 8.4초, 모두 출발선 뒤에서 코스를 따라 찍음)를 빌드본에 넣음 → 1.24초 / 측정 못 함 / 1.68초. 몸 점을 뽑아 단계마다 봄(영상 · 몸 점은 저장소 밖, 끝나고 휴지통)
