@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
  * 경기장 그림 (2026-10-27): 공식 규칙서 치수 그대로 미터 단위로 그린다(사진 · 남의 그림을 쓰지 않음 → 저작권 걱정 없음).
  * 숫자 출처는 src/data/sports.ts 각 종목 '경기장' 절의 조항. PPT로 내보낼 때도 이 SVG를 그림으로 바꿔 쓴다.
  */
-export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder' | 'tennis' | 'tennisPlay' | 'tennisServe' | 'tennisScore' | 'tennisDoublesOrder' | 'ttServe' | 'ttDoublesOrder' | 'pbDoublesSeq' | 'volleyball' | 'volleyballRotation' | 'baseball' | 'strikeZone' | 'baseballOuts'
+export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder' | 'tennis' | 'tennisPlay' | 'tennisServe' | 'tennisScore' | 'tennisDoublesOrder' | 'ttServe' | 'ttDoublesOrder' | 'pbDoublesSeq' | 'volleyball' | 'volleyballRotation' | 'baseball' | 'strikeZone' | 'baseballOuts' | 'handball'
 
 const INK = '#1f2937'
 const LINE = '#ffffff'
@@ -1095,6 +1095,80 @@ function BaseballOuts() {
   )
 }
 
+
+/*
+ * 핸드볼 (2026-12-17): IHF 실내 핸드볼 규칙 2025-07-01 제1조 — 40 × 20 m, 골 3 m × 2 m, 골 에어리어(골대에서 반지름 6 m),
+ * 프리 스로 라인(9 m, 점선), 7 m 선(1 m), 골키퍼 제한선(4 m), 교대 라인(센터 라인에서 4.5 m). 1 = 2.985 cm
+ */
+const HU = 4000 / 1340
+const HB = { L: 1340, W: 2000 / HU, m: 100 / HU }
+function hbArea(R: number) {
+  const cy = HB.W / 2
+  const p = 150 / HU
+  return `M 0 ${cy - p - R} A ${R} ${R} 0 0 1 ${R} ${cy - p} L ${R} ${cy + p} A ${R} ${R} 0 0 1 0 ${cy + p + R}`
+}
+function HbHalf() {
+  const { W, m } = HB
+  const cy = W / 2
+  return (
+    <g>
+      <path d={`${hbArea(6 * m)} Z`} fill="#93c5fd" stroke={LINE} strokeWidth={5} />
+      <path d={hbArea(9 * m)} fill="none" stroke={LINE} strokeWidth={5} strokeDasharray="14 12" />
+      <line x1={7 * m} y1={cy - 0.5 * m} x2={7 * m} y2={cy + 0.5 * m} stroke={LINE} strokeWidth={6} />
+      <line x1={4 * m} y1={cy - 0.15 * m} x2={4 * m} y2={cy + 0.15 * m} stroke={LINE} strokeWidth={6} />
+      <rect x={-22} y={cy - 1.5 * m} width={22} height={3 * m} fill="#e11d48" />
+    </g>
+  )
+}
+function HandballLines() {
+  const { L, W, m } = HB
+  const cy = W / 2
+  const marks: { n: number; x: number; y: number; name: string }[] = [
+    { n: 1, x: 2.6 * m, y: cy + 3 * m, name: '골 에어리어 (6 m) — 골키퍼만' },
+    { n: 2, x: 9.4 * m, y: cy - 4 * m, name: '프리 스로 라인 (9 m, 점선)' },
+    { n: 3, x: 7 * m, y: cy + 1.2 * m, name: '7 m 선 — 7 m 던지기' },
+    { n: 4, x: 4 * m, y: cy - 1.1 * m, name: '골키퍼 제한선 (4 m)' },
+    { n: 5, x: L / 2 + 40, y: W * 0.2, name: '센터 라인 · 스로오프 원' },
+    { n: 6, x: L / 2 - 2.25 * m, y: -36, name: '교대 라인 (센터에서 4.5 m)' },
+  ]
+  return (
+    <Frame w={L + 1150} h={W + 200} m={140} title="핸드볼 코트 선 이름과 치수 (IHF 핸드볼 규칙 제1조)">
+      <rect x={0} y={0} width={L} height={W} fill="#2f6fae" />
+      <rect x={0} y={0} width={L} height={W} fill="none" stroke={LINE} strokeWidth={6} />
+      <line x1={L / 2} y1={0} x2={L / 2} y2={W} stroke={LINE} strokeWidth={5} />
+      <circle cx={L / 2} cy={cy} r={2 * m} fill="none" stroke={LINE} strokeWidth={5} />
+      {[-1, 1].map((k) => <line key={k} x1={L / 2 + k * 4.5 * m} y1={-12} x2={L / 2 + k * 4.5 * m} y2={12} stroke={LINE} strokeWidth={6} />)}
+      <defs>
+        <clipPath id="hbclip">
+          <rect x={-30} y={0} width={L + 60} height={W} />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#hbclip)">
+        <HbHalf />
+        <g transform={`translate(${L} 0) scale(-1 1)`}>
+          <HbHalf />
+        </g>
+      </g>
+      {marks.map((k) => (
+        <g key={k.n}>
+          <circle cx={k.x} cy={k.y} r={32} fill="#f97316" stroke={LINE} strokeWidth={5} />
+          <text x={k.x} y={k.y + 2} fontSize={42} fontWeight={800} fill={LINE} textAnchor="middle" dominantBaseline="middle">{k.n}</text>
+        </g>
+      ))}
+      <Dim x1={0} y1={W + 70} x2={L} y2={W + 70} label="40 m" size={56} dy={46} />
+      <Dim x1={-70} y1={0} x2={-70} y2={W} label="20 m" size={52} dx={-46} />
+      {marks.map((k, i) => (
+        <g key={k.n} transform={`translate(${L + 200} ${30 + i * 115})`}>
+          <circle cx={0} cy={0} r={32} fill="#f97316" />
+          <text x={0} y={2} fontSize={42} fontWeight={800} fill={LINE} textAnchor="middle" dominantBaseline="middle">{k.n}</text>
+          <text x={54} y={2} fontSize={52} fill={INK} dominantBaseline="middle">{k.name}</text>
+        </g>
+      ))}
+      <text x={L + 160} y={W + 60} fontSize={50} fill={INK}>골: 너비 3 m · 높이 2 m (빨강)</text>
+    </Frame>
+  )
+}
+
 type BdStep = { head: string; score: string; note: string; a: [string, string]; b: [string, string]; srv: string; rcv: string }
 // a = [A팀 오른쪽 서비스 코트(그림 아래), 왼쪽(그림 위)], b = [B팀 오른쪽(그림 위), 왼쪽(그림 아래)] — 빈 글자 = 아무도 없음
 function BdOrder({ title, steps, summary }: { title: string; steps: BdStep[]; summary: string[] }) {
@@ -1276,5 +1350,7 @@ export default function CourtDiagram({ court }: { court: CourtId }) {
       return <StrikeZone />
     case 'baseballOuts':
       return <BaseballOuts />
+    case 'handball':
+      return <HandballLines />
   }
 }
