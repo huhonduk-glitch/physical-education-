@@ -209,6 +209,22 @@ export async function downloadSportPptx(g: SportGuide): Promise<void> {
       slide.addNotes([s.items.map((it) => it.t).join(' / '), notes].filter(Boolean).join('\n'))
       continue
     }
+    if (court?.big) {
+      // 큰 도식: 제목 + 키워드 한 줄 + 그림이 장 전체, 문장은 발표자 노트
+      eyebrow(slide, String(s.chapter), s.title, 0.6, 0.35, 12.1)
+      heading(slide, s.lead ?? s.title, 0.6, 0.8, 12.1, 0.8, 28)
+      const kw = s.notes ? s.items.map((it) => it.t).join('   ·   ') : ''
+      const kwH = kw ? Math.ceil(textWidth(kw, 20) / (12.1 * 72 * 0.92)) * 0.36 + 0.1 : 0
+      if (kw) slide.addText(kw, { x: 0.6, y: 1.55, w: 12.1, h: kwH, fontFace: FONT, fontSize: 20, bold: true, color: T.accent, valign: 'top' })
+      const img = await courtPng(court.court)
+      const top = 1.7 + kwH
+      const box = fit(img, 0.6, top, 12.1, 7.0 - top)
+      slide.addImage(box)
+      slide.addText(court.caption, { x: 0.6, y: box.y + box.h + 0.03, w: 12.1, h: 0.4, fontFace: FONT, fontSize: 18, color: MUTED, align: 'center', fit: 'shrink' })
+      const specs = s.specs?.map((sp) => `• ${sp.label}: ${sp.value}${sp.ref ? ` [${sp.ref}]` : ''}`).join('\n')
+      slide.addNotes([specs, s.notes ? '' : s.items.map((it) => `• ${it.t}${it.ref ? ` [${it.ref}]` : ''}`).join('\n'), notes].filter(Boolean).join('\n'))
+      continue
+    }
     if (photo) {
       // 키워드 장은 그림이 주인공 — 더 넓게
       const pw = s.notes ? 7 : 6

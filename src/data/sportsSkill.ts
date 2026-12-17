@@ -10,6 +10,7 @@ import type { GuideSource, SportGuide } from './sports'
 const WBSC_SB: GuideSource = { label: 'WBSC 소프트볼 공식 규칙 Fast Pitch 2026-2029 (이탈리아어 번역판, 2026-01)', edition: '2026-2029', url: 'https://www.scorekeepers.org/documenti/RTG_Softball_2026.pdf' }
 const PB = (page: string): GuideSource => ({ label: `체육 플레이북 (김주 선생님) — ${page}`, edition: '2026', url: 'https://kimju.kr/pe-textbook/' })
 const P = '플레이북'
+const WA: GuideSource = { label: 'World Athletics 경기 · 기술 규칙 (Book C1.1 & C2.1, 2026-12판)', edition: '2026', url: 'https://worldathletics.org/about-iaaf/documents/book-of-rules' }
 
 const SOFTBALL: SportGuide = {
   id: 'softball',
@@ -35,6 +36,7 @@ const SOFTBALL: SportGuide = {
         { label: '공(12인치)', value: '둘레 30.2~30.8 cm · 178~198.4 g', ref: '부록 (공 규격)' },
       ],
       items: [{ t: '15세 이하 여자는 투수 거리 12.19 m로 줄여요.', ref: '부록 F' }],
+      figure: { kind: 'court', court: 'softball', caption: '소프트볼 경기장 — 야구보다 루 사이 · 투수 거리가 짧아요', big: true },
     },
     {
       title: '주요 규칙',
@@ -74,6 +76,7 @@ const TEEBALL: SportGuide = {
         { label: '티', value: '높이를 조절하는 고무 받침대 (타자 허리 높이)', ref: P },
       ],
       items: [{ t: '배트는 가벼운 알루미늄 · 플라스틱 배트를 체격에 맞게 써요.', ref: P }],
+      figure: { kind: 'court', court: 'teeball', caption: '티볼 경기장 — 투수판 대신 홈 플레이트 위에 티를 놓아요', big: true },
     },
     {
       title: '아웃이 되는 경우',
@@ -100,51 +103,66 @@ const ATHLETICS: SportGuide = {
       lead: '정해진 거리를 가장 빨리 달리거나, 가장 높이 · 멀리 뛰는 기록 경기예요.',
       items: [
         { t: '단거리는 100 · 200 · 400 m, 학교에서는 50 m도 많이 달려요(50 m는 국제 공식 종목이 아니에요).', ref: P },
-        { t: '이어달리기는 4명이 바통을 이어 받아 달려요(4×100 m · 4×400 m).', ref: P },
-        { t: '높이뛰기는 한 발로 구르고 바를 넘어요. 멀리뛰기는 구름판에서 뛰어 모래밭에 내려요.', ref: P },
+        { t: '이어달리기는 4명이 바통을 이어 받아 달려요(4×100 m · 4×400 m).', ref: 'TR 24' },
+        { t: '높이뛰기는 한 발로 구르고 바를 넘어요. 멀리뛰기는 발구름판에서 뛰어 모래밭에 내려요.', ref: 'TR 27 · 29 · 30' },
       ],
     },
     {
       title: '단거리 달리기',
       lead: '출발 신호 전에 움직이면 부정 출발 — 국제 규칙은 한 번에 실격이에요.',
+      specs: [
+        { label: '레인 너비', value: '1.22 m', ref: 'TR 14' },
+        { label: '부정 출발 기준', value: '반응 시간 0.100초보다 빠름', ref: 'TR 16' },
+        { label: '기록 인정 바람', value: '뒷바람 초속 2 m 이하', ref: 'C1.1 기록 규정' },
+      ],
       items: [
-        { t: '400 m까지는 크라우칭 스타트(웅크린 자세)로 출발해요.', ref: P },
-        { t: '부정 출발: 신호 전에 움직이거나 반응 시간이 0.100초보다 빠르면 부정 출발이에요.', ref: P },
-        { t: '정해진 레인을 끝까지 지켜요. 다른 선수를 방해하면 실격이에요.', ref: P },
-        { t: '뒷바람이 초속 2.0 m를 넘으면 공식 기록으로 인정하지 않아요.', ref: P },
+        { t: '400 m까지는 스타팅 블록을 쓰는 크라우칭 스타트(웅크린 자세)로 출발해요. "제자리에" → "차렷" → 총소리 순서예요.', ref: 'TR 16' },
+        { t: '정해진 레인을 끝까지 지켜요. 다른 선수를 밀거나 막으면 실격이에요.', ref: 'TR 17' },
+        { t: '결승선에는 몸통(머리 · 팔 · 다리가 아닌 가슴 쪽)이 닿은 순서로 순위를 정해요.', ref: 'TR 18' },
       ],
     },
     {
-      title: '이어달리기',
+      title: '이어달리기 — 바통 넘기기',
+      lead: '바통은 노란 선 사이 30 m 구역 안에서 넘겨요. 판정은 사람이 아니라 바통의 위치로 해요.',
       specs: [
-        { label: '바통 넘기는 구역', value: '30 m (테이크오버 존)', ref: P },
-        { label: '바통', value: '길이 28~30 cm · 둘레 12~13 cm · 50 g 이상', ref: P },
+        { label: '바통 넘기는 구역', value: '30 m (4×100 m)', ref: 'TR 24.3' },
+        { label: '구간 출발선', value: '구역 시작에서 20 m', ref: 'TR 24.3' },
+        { label: '바통', value: '길이 28~30 cm · 지름 4 cm · 50 g 이상', ref: 'TR 24' },
       ],
       items: [
-        { t: '바통은 테이크오버 존 안에서 손에서 손으로 넘겨요. 밖에서 넘기면 실격.', ref: P },
-        { t: '떨어뜨린 바통은 떨어뜨린 사람이 주워 이어 달려요(다른 레인을 방해하지 않게).', ref: P },
-        { t: '4×100 m는 끝까지 자기 레인, 4×400 m는 첫 주자만 레인을 지켜요.', ref: P },
+        { t: '받는 주자는 두 발이 구역 안에 있을 때 뛰기 시작해요.', ref: 'TR 24' },
+        { t: '바통이 구역 밖에서 넘겨지면 실격이에요(받는 주자 손에만 있을 때 넘기기가 끝나요).', ref: 'TR 24' },
+        { t: '떨어뜨린 바통은 떨어뜨린 사람이 주워요. 다른 선수를 방해하거나 거리를 줄이면 안 돼요.', ref: 'TR 24' },
+        { t: '4×100 m는 끝까지 자기 레인, 4×400 m는 첫 주자와 둘째 주자의 첫 곡선까지 레인을 지켜요.', ref: 'TR 24' },
       ],
+      figure: { kind: 'court', court: 'relayZone', caption: 'World Athletics 기술 규칙 24.3으로 그린 바통 넘기는 구역', big: true },
     },
     {
       title: '높이뛰기',
       items: [
-        { t: '반드시 한 발로 굴러 뛰어요. 두 발로 뛰면 실패.', ref: P },
-        { t: '3번 연달아 실패하면 탈락이에요. 높이는 2~5 cm씩 올리고, 어떤 높이는 건너뛸(패스) 수 있어요.', ref: P },
-        { t: '같은 높이를 넘었으면 그 높이에서 실패가 적은 사람이 앞서요.', ref: P },
+        { t: '반드시 한 발로 굴러 뛰어요. 두 발로 뛰면 실패예요.', ref: 'TR 27' },
+        { t: '높이와 상관없이 3번 연달아 실패하면 탈락이에요. 어떤 높이는 건너뛸(패스) 수 있어요.', ref: 'TR 26' },
+        { t: '바는 한 번에 2 cm보다 적게 올리지 않아요.', ref: 'TR 26' },
+        { t: '같은 높이를 넘었으면 그 높이에서 시도가 적은 사람이 앞서요.', ref: 'TR 26' },
       ],
     },
     {
-      title: '멀리뛰기',
-      specs: [{ label: '구름판', value: '너비 20 cm · 길이 1.22 m', ref: P }],
+      title: '멀리뛰기 — 구름선과 기록',
+      lead: '흰 발구름판의 모래밭 쪽 끝이 구름선이에요. 구름선을 넘어 밟으면 파울이에요.',
+      specs: [
+        { label: '발구름판', value: '길이 1.22 m · 폭 0.20 m (흰색)', ref: 'TR 29' },
+        { label: '구름선 → 모래밭', value: '1~3 m', ref: 'TR 30' },
+        { label: '모래밭', value: '너비 2.75~3 m · 구름선에서 끝까지 10 m 이상', ref: 'TR 29 · 30' },
+      ],
       items: [
-        { t: '구름판 앞 끝선을 밟고 넘어가면 파울(기록 없음)이에요.', ref: P },
-        { t: '기록은 구름판 앞 끝에서 모래에 남은 가장 가까운 자국까지 재요(손 · 엉덩이가 뒤로 닿으면 거기까지).', ref: P },
+        { t: '기록은 몸이 모래에 남긴 자국 가운데 구름선에 가장 가까운 자국부터 구름선까지, 구름선에 직각으로 재요.', ref: 'TR 29' },
+        { t: '손 · 엉덩이가 뒤로 닿으면 그 자국까지 재요. 1 cm보다 작은 끝수는 버려요.', ref: 'TR 29' },
         { t: '학교에서는 보통 3~6번 뛰어 가장 좋은 기록을 써요.', ref: P },
       ],
+      figure: { kind: 'court', court: 'longJump', caption: 'World Athletics 기술 규칙 29 · 30으로 그린 발구름판과 모래밭', big: true },
     },
   ],
-  sources: [PB('단거리 · 이어달리기 · 높이뛰기 · 멀리뛰기')],
+  sources: [WA, PB('단거리 · 이어달리기 · 높이뛰기 · 멀리뛰기')],
 }
 
 const GYMNASTICS: SportGuide = {
@@ -253,6 +271,7 @@ const DISCGOLF: SportGuide = {
         { t: '퍼팅 구역(바스켓에서 10 m) 안에서는 던진 뒤 앞으로 뛰거나 넘어지면 안 돼요 — 균형을 잡은 뒤 걸어 나가요.', ref: '806' },
         { t: '원반이 나무 위에 걸리면 바로 아래 땅이 자리예요. 3분 찾아도 못 찾으면 잃어버린 원반 — 앞 자리에서 벌타 1을 받고 다시.', ref: '805' },
       ],
+      figure: { kind: 'court', court: 'discgolfHole', caption: '한 홀의 흐름 — 티에서 던지고, 멈춘 자리 바로 뒤(라이)에서 다시 던져요(홀 모양은 예시)', big: true },
     },
     {
       title: '구역과 벌타',

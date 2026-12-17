@@ -25,4 +25,4 @@ export const TACTIC_PRESETS: Record<string, TacticPreset[]> = {
 }
 
 /** 버튼을 붙일 절 — 육상은 「전술」 절이 없어 계주 전술을 「이어달리기」에 붙인다 */
-export const tacticSectionOf = (sport: string): string => (sport === 'athletics' ? '이어달리기' : '전술')
+export const tacticSectionOf = (sport: string): string => (sport === 'athletics' ? '이어달리기 — 바통 넘기기' : '전술')

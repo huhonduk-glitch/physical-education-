@@ -34,20 +34,16 @@ export const SECTION_ILLUST: Record<string, Record<string, Figure>> = {
   },
   futsal: { 포지션: { kind: 'photo', photo: 'il-fs-22', caption: '2-2 배치 — GK 골레이로 · A 뒤 수비(픽소) · F 양쪽(알라) · P 맨 앞(피보)' } },
   volleyball: {
+    '공 다루기 · 네트': { kind: 'photo', photo: 'il-vb-court', caption: '실제 배구 코트 — 가운데 네트, 양쪽 가로선이 공격선이에요' },
     역사: { kind: 'photo', photo: 'vb-morgan', caption: '윌리엄 G. 모건 — 1895년 홀리오크 YMCA에서 배구(처음 이름 민토네트)를 만들었어요' },
-    '경기장 · 인원': { kind: 'photo', photo: 'il-vb-court', caption: '배구 코트 18 m × 9 m — 가운데 점선이 네트, 양쪽 가로선이 공격선(어택 라인)' },
     '포지션': { kind: 'photo', photo: 'ai-vb-positions', caption: '세터 · 레프트 · 라이트 · 미들 · 리베로' },
     '기술': { kind: 'photo', photo: 'ai-vb-skills', caption: '언더핸드 · 오버핸드 · 서브 · 스파이크' },
-    '점수 · 세트': { kind: 'photo', photo: 'ai-vb-overview', caption: '랠리를 이긴 팀이 1점' },
-    '경기 방법 · 반칙': { kind: 'photo', photo: 'ai-vb-play', caption: '서브 · 작전시간 · 교체' },
-    '심판 신호 (도표 11)': { kind: 'photo', photo: 'ai-vb-signals', caption: '배구 심판 신호' },
     '전술': { kind: 'photo', photo: 'ai-vb-tactics', caption: '3번 연결 · 빈 곳 · 블로킹 커버' },
     '안전 · 준비운동': { kind: 'photo', photo: 'ai-vb-warmup', caption: '어깨 · 손가락 · 발목을 풀어요' },
     '생각해 봅시다': { kind: 'photo', photo: 'ai-vb-talk', caption: '수업을 마치며 둘러앉아 이야기해요' },
   },
   badminton: {
-    경기장: { kind: 'photo', photo: 'il-bd-court', caption: '배드민턴 코트 — 안쪽 세로선은 단식, 바깥 세로선은 복식 옆줄. 네트 가까운 가로선이 짧은 서비스 라인' },
-    서브: { kind: 'photo', photo: 'il-bd-serve', caption: '서브가 떨어져야 하는 곳(초록) — 서버 점수가 짝수면 오른쪽, 홀수면 왼쪽 서비스 코트에서 대각선으로. 단식은 길고 좁게, 복식은 짧고 넓게. 맨 아래는 서브 뒤 랠리 때 코트' },
+    '한눈에 보기': { kind: 'photo', photo: 'ai-bd-overview', caption: '배드민턴 복식' },
     '기술': { kind: 'photo', photo: 'ai-bd-skills', caption: '클리어 · 드롭 · 스매시 · 헤어핀' },
     '점수 · 게임': { kind: 'photo', photo: 'ai-bd-overview', caption: '랠리를 이긴 쪽이 1점' },
     '폴트 · 렛': { kind: 'photo', photo: 'ai-bd-net', caption: '네트에 닿으면 폴트' },
@@ -61,11 +57,11 @@ export const SECTION_ILLUST: Record<string, Record<string, Figure>> = {
   },
   tennis: {
     '한눈에 보기': { kind: 'photo', photo: 'il-tn-player', caption: '포핸드를 준비하는 선수' },
-    경기장: { kind: 'photo', photo: 'il-tn-court', caption: '테니스 코트 — 안쪽 세로선 사이가 단식(8.23 m), 바깥 세로선 사이가 복식(10.97 m)이에요' },
+    '점수를 잃는 경우': { kind: 'photo', photo: 'il-tn-court', caption: '실제 테니스 코트 — 안쪽 세로선 사이가 단식, 바깥 세로선 사이가 복식이에요' },
   },
   baseball: {
     '한눈에 보기': { kind: 'photo', photo: 'il-bs-scene', caption: '타자 · 포수 · 주심' },
-    경기장: { kind: 'photo', photo: 'il-bs-diamond', caption: '내야 — 홈 플레이트 · 1루 · 2루 · 3루가 정사각형을 이루고, 가운데에 투수 마운드, 양쪽으로 파울 라인이 뻗어요' },
+    '페어와 파울': { kind: 'photo', photo: 'il-bs-diamond', caption: '내야 — 홈 플레이트 · 1루 · 2루 · 3루가 정사각형을 이루고, 양쪽으로 파울 라인이 뻗어요' },
     포지션: { kind: 'photo', photo: 'il-bs-positions', caption: '수비 아홉 자리 — 그림 속 번호는 기록할 때 쓰는 수비 번호예요(1 투수 · 2 포수 · 3 1루수 · 4 2루수 · 5 3루수 · 6 유격수 · 7 좌익수 · 8 중견수 · 9 우익수)' },
   },
   softball: {
@@ -88,7 +84,7 @@ export const SECTION_ILLUST: Record<string, Record<string, Figure>> = {
   jumprope: { '한눈에 보기': { kind: 'photo', photo: 'il-jr-longrope', caption: '긴 줄넘기 — 두 사람이 줄을 돌리고 가운데서 뛰어요' } },
   floorball: {
     '한눈에 보기': { kind: 'photo', photo: 'fl-stick', caption: '플로어볼 스틱 날과 구멍 뚫린 플라스틱 공' },
-    경기장: { kind: 'photo', photo: 'il-fl-rink', caption: '링크 40 m × 20 m — 양쪽 끝 네모(4 m × 5 m)가 골 구역, 그 안 작은 네모가 골키퍼 구역이에요. 십자는 페이스오프 점(옆 판에서 1.5 m)' },
+    '경기 진행 · 다시 시작': { kind: 'photo', photo: 'il-fl-rink', caption: '링크 40 m × 20 m — 양쪽 끝 네모가 골 구역, 십자는 페이스오프 점이에요' },
     기술: { kind: 'photo', photo: 'il-fl-picto', caption: '무릎을 굽히고 스틱 날을 바닥 가까이 두는 모습(플로어볼 픽토그램)' },
   },
   discgolf: {

@@ -158,15 +158,18 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   badminton: {
     keys: [
-      { title: '서브는 허리 아래', line: '칠 때 셔틀 전체가 바닥에서 1.15 m 아래에 있어야 하고, 라켓은 셔틀 코르크를 먼저 쳐요.', ref: '9.1.5 · 9.1.6', img: 'sports/ai/bd-key-1.jpg', visual: { kind: 'serveHeight' } },
-      { title: '짝수 오른쪽 · 홀수 왼쪽', line: '서브하는 쪽 점수가 0이나 짝수면 오른쪽, 홀수면 왼쪽에서 대각선으로 서브해요.', ref: '10 · 11', img: 'sports/ai/bd-key-2.jpg', visual: { kind: 'serveSide' } },
+      { title: '단식은 좁게 · 복식은 넓게', line: '단식은 안쪽 옆줄, 복식은 바깥 옆줄 안이 인이에요. 끝줄은 둘 다 맨 끝 선이에요.', why: '복식 롱 서비스 라인(끝줄 0.76 m 안쪽)은 서브에만 써요.', ref: '도표 A', visual: { kind: 'singlesDoubles', alley: 0.46 / 6.1, singles: '너비 5.18 m', doubles: '너비 6.10 m' } },
+      { title: '서브는 허리 아래', line: '칠 때 셔틀 전체가 바닥에서 1.15 m 아래에 있어야 하고, 라켓은 셔틀 코르크를 먼저 쳐요.', why: '셔틀을 돌려서 놓으면 안 돼요(2025 규칙).', ref: '9.1.5 · 9.1.6', img: 'sports/ai/bd-key-1.jpg', visual: { kind: 'serveHeight' } },
+      { title: '짝수 오른쪽 · 홀수 왼쪽', line: '서브하는 쪽 점수가 0이나 짝수면 오른쪽, 홀수면 왼쪽에서 대각선으로 서브해요.', why: '복식은 서브하는 팀이 이기면 서버만 자리를 바꿔요.', ref: '10 · 11', img: 'sports/ai/bd-key-2.jpg', visual: { kind: 'serveSide' } },
       { title: '21점 · 랠리마다 1점', line: '랠리를 이긴 쪽이 1점, 21점을 먼저 내면 게임. 3게임 중 2게임을 이기면 승리예요.', why: '20-20이면 2점 차, 29-29면 30점째에서 끝나요.', ref: '7.1 ~ 7.5', img: 'sports/ai/bd-key-3.jpg', visual: { kind: 'points', items: [{ n: '21', label: '게임' }, { n: '2', label: '20-20이면 점수 차' }, { n: '30', label: '최대' }] } },
-      { title: '네트 닿으면 폴트', line: '경기 중 라켓 · 몸 · 옷이 네트에 닿거나 네트 위로 상대 코트에 들어가면 폴트예요.', ref: '13.4', img: 'sports/ai/bd-key-4.jpg', visual: { kind: 'noContact' } },
+      { title: '네트 닿으면 폴트', line: '경기 중 라켓 · 몸 · 옷이 네트에 닿거나 네트 위로 상대 코트에 들어가면 폴트예요.', ref: '13.4', img: 'sports/ai/bd-key-4.jpg', visual: { kind: 'netTouch', label: '라켓 · 몸 · 옷이 네트에 닿으면', note: '폴트 — 상대가 1점' } },
     ],
     quiz: [
       { q: '서브하는 쪽 점수가 7점이면 왼쪽에서 서브한다.', a: true, why: '홀수면 왼쪽 서비스 코트예요.', ref: '10 · 11' },
+      { q: '복식 랠리 중 셔틀이 복식 롱 서비스 라인과 끝줄 사이에 떨어지면 아웃이다.', a: false, why: '그 줄은 서브에만 써요. 랠리 중에는 끝줄까지 인이에요.', ref: '도표 A' },
+      { q: '복식에서 받는 팀이 랠리를 이기면 받는 팀 선수들이 좌우 자리를 바꾼다.', a: false, why: '자리는 그대로, 서브권만 넘어가요. 서브하다 점수를 낼 때만 서버가 옮겨요.', ref: '11.1.5 · 11.3' },
       { q: '20-20이 되면 다음 1점을 낸 쪽이 게임을 이긴다.', a: false, why: '2점 먼저 앞서야 해요(29-29면 30점째).', ref: '7.4 · 7.5' },
-      { q: '친 뒤 라켓이 네트 위로 넘어가는 것은 괜찮다.', a: true, why: '친 뒤 따라가는 것은 괜찮아요.', ref: '13.4' },
+      { q: '친 뒤 라켓이 네트 위로 넘어가는 것은 괜찮다.', a: true, why: '친 뒤 따라가는 것은 괜찮아요.', ref: '13.4.2' },
     ],
   },
   // 네트형 추가 (2026-10-30): ITTF 2026 · USA Pickleball 2026 · IKBF 2024 원문을 읽고 sportsNet.ts에 조항을 단 내용에서 골랐다
@@ -175,7 +178,8 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
       { title: '던져 올려 서브', line: '손바닥에 공을 올려놓고 16 cm 이상 거의 똑바로 던져 올린 뒤, 떨어질 때 쳐요.', why: '내 코트에 한 번, 상대 코트에 한 번 튀어야 해요. 복식은 오른쪽에서 대각선으로.', ref: '2.6.1 ~ 2.6.3', visual: { kind: 'toss' } },
       { title: '2점마다 서브 교대', line: '2점이 날 때마다 서브하는 사람이 바뀌어요. 10-10부터는 1점마다 바꿔요.', ref: '2.13.3', visual: { kind: 'timer', n: 2, unit: '점마다', label: '서브 교대' } },
       { title: '11점 · 2점 차', line: '랠리를 이기면 1점, 11점을 먼저 내면 게임. 10-10이면 2점 앞설 때까지 해요.', ref: '2.10 · 2.11.1', visual: { kind: 'points', items: [{ n: '1', label: '랠리마다' }, { n: '11', label: '게임' }, { n: '2', label: '10-10이면 점수 차' }] } },
-      { title: '탁구대 · 네트 건드리기', line: '경기 중 탁구대를 움직이거나 네트에 닿거나, 치지 않는 손을 탁구대에 짚으면 상대 점수예요.', ref: '2.10.1.9 ~ 2.10.1.11', visual: { kind: 'noContact' } },
+      { title: '복식은 번갈아 치기', line: '복식은 서버 → 받는 사람 → 서버의 짝 → 받는 사람의 짝 순서로 한 번씩 쳐요.', why: '복식 서브는 오른쪽 반 코트에서 대각선으로만 넣어요.', ref: '2.8.2 · 2.6.3', visual: { kind: 'points', items: [{ n: 'A1', label: '서브' }, { n: 'B1', label: '받기' }, { n: 'A2', label: '짝' }, { n: 'B2', label: '짝' }] } },
+      { title: '탁구대 · 네트 터치', line: '경기 중 탁구대를 움직이거나 네트에 닿거나, 치지 않는 손을 탁구대에 짚으면 상대 점수예요.', ref: '2.10.1.9 ~ 2.10.1.11', visual: { kind: 'netTouch', label: '탁구대 · 네트를 건드리면', note: '상대 점수 — 치지 않는 손도 짚지 않아요' } },
     ],
     quiz: [
       { q: '서브가 네트에 닿고 상대 코트에 맞게 들어가면 다시 한다.', a: true, why: '서브가 네트에 닿고 맞게 들어가면 렛(다시 하기)이에요.', ref: '2.9.1.1' },
@@ -227,7 +231,7 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
     keys: [
       { title: '스틱은 허리 아래', line: '스틱 날을 허리 위로 휘두르면 반칙이에요. 무릎 위에서 공을 치는 것도 반칙이에요.', ref: '507 3) · 4)', visual: { kind: 'highStick' } },
       { title: '스틱 · 몸 치기 금지', line: '상대 스틱을 치거나 들어 올리기, 상대 몸을 치기, 밀기는 모두 반칙이에요.', ref: '507 1) · 6)', visual: { kind: 'noContact' } },
-      { title: '점프해서 멈추기 금지', line: '두 발이 다 뜬 채 공을 멈추면 반칙이에요. 골키퍼 구역에도 들어가지 않아요.', ref: '507 8) · 11)', visual: { kind: 'highStick' } },
+      { title: '점프로 멈추기 금지', line: '두 발이 다 뜬 채 공을 멈추면 반칙이에요. 골키퍼 구역에도 들어가지 않아요.', ref: '507 8) · 11)', visual: { kind: 'points', items: [{ n: '✕', label: '두 발 뜬 채 멈추기' }, { n: '✕', label: '골키퍼 구역 들어가기' }] } },
       { title: '20분 × 3', line: '20분씩 3피리어드, 사이 10분. 한 팀 6명(골키퍼 1명).', ref: '201 · 301', visual: { kind: 'timer', n: 20, unit: '분 × 3', label: '피리어드' } },
     ],
     quiz: [
@@ -240,7 +244,8 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
     keys: [
       { title: '15 · 30 · 40 · 게임', line: '점수는 러브(0) · 15 · 30 · 40 · 게임. 40-40은 듀스, 그 뒤 2점 연속으로 이겨야 게임.', ref: '5a', visual: { kind: 'points', items: [{ n: '15', label: '1점' }, { n: '30', label: '2점' }, { n: '40', label: '3점' }, { n: 'G', label: '게임' }] } },
       { title: '서브는 두 번', line: '첫 서브가 폴트면 한 번 더 기회가 있어요. 두 번 다 폴트면 더블 폴트로 1점을 잃어요.', ref: '19 · 20 · 24', visual: { kind: 'timer', n: 2, unit: '번 기회', label: '서브' } },
-      { title: '대각선으로 서브', line: '끝줄 뒤에서, 게임마다 오른쪽부터 왼쪽 · 오른쪽 번갈아 대각선 서비스 코트에 넣어요.', ref: '16 · 17', visual: { kind: 'underhand' } },
+      { title: '대각선으로 서브', line: '끝줄 뒤에서, 게임마다 오른쪽부터 왼쪽 · 오른쪽 번갈아 대각선 서비스 코트에 넣어요.', ref: '16 · 17', visual: { kind: 'points', items: [{ n: '짝', label: '점수 합 → 오른쪽' }, { n: '홀', label: '점수 합 → 왼쪽' }] } },
+      { title: '단식은 좁게 · 복식은 넓게', line: '랠리 중 단식은 안쪽 사이드라인, 복식은 바깥 사이드라인(복도)까지 인이에요.', ref: '1', visual: { kind: 'singlesDoubles', alley: 1.37 / 10.97, singles: '단식 8.23 m', doubles: '복식 10.97 m' } },
       { title: '6게임 · 타이브레이크', line: '6게임을 2게임 차로 이기면 세트. 6-6이면 타이브레이크(7점, 2점 차).', ref: '5b · 6', visual: { kind: 'points', items: [{ n: '6', label: '게임' }, { n: '2', label: '게임 차' }, { n: '7', label: '타이브레이크' }] } },
     ],
     quiz: [
@@ -251,15 +256,16 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   baseball: {
     keys: [
-      { title: '스트라이크 3 · 볼 4 · 아웃 3', line: '스트라이크 3개면 삼진, 볼 4개면 1루로 걸어 나가요. 아웃 3개면 공격과 수비를 바꿔요.', ref: '9.10 · 10.2.10', visual: { kind: 'points', items: [{ n: '3', label: '스트라이크' }, { n: '4', label: '볼' }, { n: '3', label: '아웃' }] } },
+      { title: '스트라이크 3 · 볼 4 · 아웃 3', line: '스트라이크 3개면 삼진, 볼 4개면 1루로 걸어 나가요. 아웃 3개면 공격과 수비를 바꿔요.', ref: '9.10.2 · 10.2.10', visual: { kind: 'points', items: [{ n: '3', label: '스트라이크' }, { n: '4', label: '볼' }, { n: '3', label: '아웃' }] } },
       { title: '홈을 밟으면 1점', line: '1 → 2 → 3루를 차례로 밟고 홈을 밟으면 1점. 아웃 3개 전에 들어와야 해요.', ref: '10.1 · 10.8', visual: { kind: 'timer', n: 1, unit: '점', label: '홈을 밟으면' } },
-      { title: '포스 아웃 · 태그 아웃', line: '꼭 뛰어야 하는 주자는 수비가 공을 갖고 그 루만 밟아도 아웃, 아니면 공으로 주자를 태그해야 아웃.', ref: '6.32 · 10.7', visual: { kind: 'noContact' } },
-      { title: '뜬 공은 태그 업', line: '뜬 공이 잡히면 주자는 원래 루를 다시 밟은 뒤에 뛸 수 있어요.', ref: '10.7', visual: { kind: 'turnover' } },
+      { title: '포스 · 태그 아웃', line: '꼭 뛰어야 하는 주자는 수비가 공을 갖고 그 루만 밟아도 아웃, 아니면 공으로 주자를 태그해야 아웃.', ref: '6.32 · 10.7.4 · 10.7.6', visual: { kind: 'points', items: [{ n: '포스', label: '루를 먼저 밟기' }, { n: '태그', label: '주자를 공으로 터치' }] } },
+      { title: '뜬 공은 태그 업', line: '뜬 공이 잡히면 주자는 원래 루를 다시 밟은 뒤에 뛸 수 있어요.', ref: '10.7.5', visual: { kind: 'points', items: [{ n: '①', label: '뜬 공 잡힘' }, { n: '②', label: '원래 루 밟기' }, { n: '③', label: '다음 루로' }] } },
     ],
     quiz: [
       { q: '볼이 4개면 타자는 1루로 걸어 나간다.', a: true, why: '볼넷이에요.', ref: '10.2.10' },
       { q: '파울 공은 스트라이크가 3개여도 삼진이 된다.', a: false, why: '파울은 스트라이크 2개까지만 스트라이크로 세요.', ref: '6.34' },
       { q: '3루를 건너뛰고 홈을 밟아도 점수가 된다.', a: false, why: '루는 순서대로 밟아야 해요.', ref: '10.1' },
+      { q: '공이 파울 라인 위에 떨어지면 파울이다.', a: false, why: '선 위는 페어 지역이에요.', ref: '6.27' },
     ],
   },
   // 필드형 · 기술형 나머지 (2026-10-31): 소프트볼 WBSC 2026-2029(이탈리아어판 번역) · 나머지는 체육 플레이북 근거
@@ -279,7 +285,7 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
       { title: '큰 공 · 낮은 네트', line: '지름 약 50 cm의 아주 가벼운 공(배구공의 약 두 배)으로, 배구보다 훨씬 낮은 네트(1.55~1.75 m)에서 해요.', why: '공이 천천히 날아와 누구나 받을 수 있어요.', ref: '한산신문 · 경남 블로그', visual: { kind: 'bigBall' } },
       { title: '5번 안에 넘기기', line: '우리 팀은 5번 안에 공을 상대 코트로 넘기면 돼요. 같은 사람이 연달아 두 번은 안 돼요.', ref: '한산신문', visual: { kind: 'touches', n: 5 } },
       { title: '언더핸드 서브', line: '배드민턴 서브 라인 뒤에서, 공을 던져 올리지 않고 네트보다 낮은 곳에서 아래로 쳐 넣어요.', ref: '발리볼FUN · 경남 블로그', visual: { kind: 'underhand' } },
-      { title: '15점 · 2점 차 · 17점까지', line: '세트는 15점, 2점 차로 이겨야 해요. 14 : 14면 계속하되 17점에서 끝내요. 2세트를 먼저 따면 이겨요.', ref: '한산신문', visual: { kind: 'points', items: [{ n: '15', label: '점이면 세트' }, { n: '2', label: '점 차' }, { n: '17', label: '점에서 끝' }] } },
+      { title: '15점 · 17점까지', line: '세트는 15점, 2점 차로 이겨야 해요. 14 : 14면 계속하되 17점에서 끝내요. 2세트를 먼저 따면 이겨요.', ref: '한산신문', visual: { kind: 'points', items: [{ n: '15', label: '점이면 세트' }, { n: '2', label: '점 차' }, { n: '17', label: '점에서 끝' }] } },
       { title: '연달아 두 번 금지', line: '한 사람이 공을 연속으로 두 번 치면 반칙이에요. 서브를 받는 첫 터치를 오버핸드로 바로 넘겨도 반칙이에요.', ref: '한산신문', visual: { kind: 'noDouble' } },
     ],
     quiz: [
@@ -290,9 +296,9 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   platebaseball: {
     keys: [
-      { title: '굴린 공을 튀겨서 치기', line: '투수가 바닥으로 굴린 공이 경사판(플레이트)을 타고 튀어 오르면 타자가 쳐요.', ref: 'EBS', visual: { kind: 'plateRoll' } },
-      { title: '투수는 우리 편', line: '투수는 공격하는 우리 팀이 맡아요. 치기 좋게 굴려 주는 게 투수의 일이에요.', ref: 'EBS · 수업 자료', visual: { kind: 'points', items: [{ n: '우리', label: '투수' }, { n: '우리', label: '타자' }, { n: '상대', label: '수비' }] } },
-      { title: '최대 2루까지', line: '홈런이 아니면 한 번에 2루까지만 가요. 슬라이딩 · 충돌은 금지예요.', ref: '수업 자료', visual: { kind: 'noContact' } },
+      { title: '튀어 오른 공 치기', line: '투수가 바닥으로 굴린 공이 경사판(플레이트)을 타고 튀어 오르면 타자가 쳐요.', ref: 'EBS', visual: { kind: 'plateRoll' } },
+      { title: '투수는 우리 편', line: '투수는 공격하는 우리 팀이 맡아요. 치기 좋게 굴려 주는 게 투수의 일이에요.', ref: 'EBS · 수업 자료', visual: { kind: 'points', items: [{ n: 'A', label: '투수 = 우리 팀' }, { n: 'A', label: '타자 = 우리 팀' }, { n: 'B', label: '수비 = 상대 팀' }] } },
+      { title: '최대 2루까지', line: '홈런이 아니면 한 번에 2루까지만 가요. 슬라이딩 · 충돌은 금지예요.', ref: '수업 자료', visual: { kind: 'points', items: [{ n: '2', label: '한 번에 최대 2루' }, { n: '✕', label: '슬라이딩 · 충돌' }] } },
     ],
     quiz: [
       { q: '플레이트 야구의 투수는 상대 팀 선수다.', a: false, why: '공격하는 우리 팀이 투수를 맡아 치기 좋게 굴려 줘요.', ref: 'EBS' },
@@ -301,9 +307,9 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   teeball: {
     keys: [
-      { title: '투수 없음 · 티 위의 공', line: '받침대(티)에 공을 올려놓고 쳐요. 누구나 공을 칠 수 있어요.', ref: '플레이북', visual: { kind: 'points', items: [{ n: '0', label: '투수' }, { n: '1', label: '티 위의 공' }, { n: '3', label: '파울이면 아웃' }] } },
+      { title: '티 위의 공 치기', line: '받침대(티)에 공을 올려놓고 쳐요. 누구나 공을 칠 수 있어요.', ref: '플레이북', visual: { kind: 'points', items: [{ n: '0', label: '투수' }, { n: '1', label: '티 위의 공' }, { n: '3', label: '파울이면 아웃' }] } },
       { title: '도루 없음', line: '주자는 타자가 공을 친 뒤에만 다음 루로 뛰어요.', ref: '플레이북', visual: { kind: 'timer', n: 1, unit: '타격 후 출발', label: '도루 · 리드 없음' } },
-      { title: '3가지 아웃', line: '플라이 아웃 · 포스 아웃 · 태그 아웃. 1루는 지나쳐 달려도 돼요.', ref: '플레이북', visual: { kind: 'points', items: [{ n: '뜬공', label: '플라이' }, { n: '루', label: '포스' }, { n: '터치', label: '태그' }] } },
+      { title: '3가지 아웃', line: '플라이 아웃 · 포스 아웃 · 태그 아웃. 1루는 지나쳐 달려도 돼요.', ref: '플레이북', visual: { kind: 'points', items: [{ n: '1', label: '플라이 아웃' }, { n: '2', label: '포스 아웃' }, { n: '3', label: '태그 아웃' }] } },
     ],
     quiz: [
       { q: '티볼에는 볼넷이 있다.', a: false, why: '투수가 없어서 볼넷이 없어요.', ref: '플레이북' },
@@ -312,22 +318,22 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   athletics: {
     keys: [
-      { title: '부정 출발 한 번에 실격', line: '출발 신호 전에 움직이면 부정 출발이에요. 국제 규칙은 한 번에 실격이에요.', ref: '플레이북', visual: { kind: 'timer', n: 1, unit: '번이면 실격', label: '부정 출발' } },
-      { title: '바통은 30 m 안에서', line: '이어달리기 바통은 30 m 테이크오버 존 안에서 손에서 손으로 넘겨요.', ref: '플레이북', visual: { kind: 'distance', label: '30 m', note: '테이크오버 존 안에서만' } },
-      { title: '높이뛰기 3번 실패', line: '한 발로 굴러 넘고, 3번 연달아 실패하면 탈락이에요.', ref: '플레이북', visual: { kind: 'fouls', n: 3, label: '3번째 실패 → 탈락' } },
-      { title: '멀리뛰기 구름판', line: '구름판 앞 끝선을 넘으면 파울. 기록은 끝선에서 가장 가까운 자국까지.', ref: '플레이북', visual: { kind: 'distance', label: '기록', note: '구름판 끝 → 가장 가까운 자국' } },
+      { title: '부정 출발은 실격', line: '출발 신호 전에 움직이면 부정 출발이에요. 국제 규칙은 한 번에 실격이에요.', ref: 'TR 16', visual: { kind: 'timer', n: 1, unit: '번이면 실격', label: '부정 출발' } },
+      { title: '바통은 30 m 안에서', line: '이어달리기 바통은 30 m 구역 안에서 손에서 손으로 넘겨요. 판정은 바통 위치로 해요.', ref: 'TR 24.3', visual: { kind: 'distance', label: '30 m', note: '바통 넘기는 구역 안에서만' } },
+      { title: '높이뛰기 3번 실패', line: '한 발로 굴러 넘고, 3번 연달아 실패하면 탈락이에요.', ref: 'TR 26 · 27', visual: { kind: 'fouls', n: 3, label: '3번째 실패 → 탈락' } },
+      { title: '멀리뛰기 구름선', line: '구름선을 넘어 밟으면 파울. 기록은 구름선에서 가장 가까운 자국까지.', ref: 'TR 29 · 30', visual: { kind: 'distance', label: '기록', note: '구름선 → 가장 가까운 자국' } },
     ],
     quiz: [
-      { q: '높이뛰기는 두 발로 동시에 굴러 뛰어도 된다.', a: false, why: '반드시 한 발로 굴러요.', ref: '플레이북' },
-      { q: '멀리뛰기 기록은 발뒤꿈치 자국까지가 아니라, 구름판에서 가장 가까운 자국까지 잰다.', a: true, why: '손 · 엉덩이가 뒤로 닿으면 그 자국까지예요.', ref: '플레이북' },
+      { q: '높이뛰기는 두 발로 동시에 굴러 뛰어도 된다.', a: false, why: '반드시 한 발로 굴러요.', ref: 'TR 27' },
+      { q: '멀리뛰기 기록은 구름선에서 모래에 남은 가장 가까운 자국까지 잰다.', a: true, why: '손 · 엉덩이가 뒤로 닿으면 그 자국까지예요.', ref: 'TR 29' },
       { q: '50 m 달리기는 올림픽 정식 종목이다.', a: false, why: '50 m는 국제 공식 종목이 아니에요(학교 · PAPS에서 써요).', ref: '플레이북' },
     ],
   },
   gymnastics: {
     keys: [
-      { title: '턱 당기고 구르기', line: '앞구르기는 턱을 가슴에 붙이고 등을 둥글게. 뒤구르기는 두 손으로 매트를 밀어 목을 지켜요.', ref: '플레이북', visual: { kind: 'pivot' } },
-      { title: '보조자와 함께', line: '물구나무서기 · 뒤구르기 · 옆돌기는 꼭 보조자와 함께, 선생님 허락을 받고 해요.', ref: '플레이북', visual: { kind: 'allTouch' } },
-      { title: '뜀틀 5단계', line: '도움닫기 → 두 발 구르기 → 손 짚고 밀기 → 공중 → 두 발 착지.', ref: '플레이북', visual: { kind: 'points', items: [{ n: '1', label: '도움닫기' }, { n: '2', label: '구르기' }, { n: '3', label: '착수' }, { n: '4', label: '착지' }] } },
+      { title: '턱 당기고 구르기', line: '앞구르기는 턱을 가슴에 붙이고 등을 둥글게. 뒤구르기는 두 손으로 매트를 밀어 목을 지켜요.', ref: '플레이북', visual: { kind: 'points', items: [{ n: '1', label: '턱 당기기' }, { n: '2', label: '등 둥글게' }, { n: '3', label: '두 손으로 밀기' }] } },
+      { title: '보조자와 함께', line: '물구나무서기 · 뒤구르기 · 옆돌기는 꼭 보조자와 함께, 선생님 허락을 받고 해요.', ref: '플레이북', visual: { kind: 'points', items: [{ n: '1', label: '선생님 허락' }, { n: '2', label: '보조자 옆에' }, { n: '3', label: '매트 확인' }] } },
+      { title: '뜀틀 5단계', line: '도움닫기 → 두 발 구르기 → 손 짚고 밀기 → 공중 → 두 발 착지.', ref: '플레이북', visual: { kind: 'points', items: [{ n: '1', label: '도움닫기' }, { n: '2', label: '구르기' }, { n: '3', label: '손 짚기' }, { n: '4', label: '공중' }, { n: '5', label: '착지' }] } },
     ],
     quiz: [
       { q: '물구나무서기는 혼자 연습해도 안전하다.', a: false, why: '보조자와 함께 하고, 넘어갈 땐 앞구르기로 빠져나와요.', ref: '플레이북' },
@@ -336,7 +342,7 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   jumprope: {
     keys: [
-      { title: '손목으로 돌리기', line: '팔꿈치는 옆구리에 붙이고 손목으로 작게 돌려요.', ref: '플레이북', visual: { kind: 'pivot' } },
+      { title: '손목으로 돌리기', line: '팔꿈치는 옆구리에 붙이고 손목으로 작게 돌려요.', ref: '플레이북', visual: { kind: 'points', items: [{ n: '1', label: '팔꿈치는 옆구리' }, { n: '2', label: '손목으로 작게' }] } },
       { title: '발끝으로 낮게', line: '발끝으로 2~3 cm만 뛰고 무릎을 살짝 굽혀 충격을 받아요.', ref: '플레이북', visual: { kind: 'distance', label: '2~3 cm', note: '낮게 뛰기' } },
       { title: '30초 · 30초 인터벌', line: '30초 빠르게 → 30초 천천히를 반복해 심폐지구력을 길러요.', ref: '플레이북', visual: { kind: 'timer', n: 30, unit: '초', label: '빠르게 ↔ 천천히' } },
     ],
@@ -347,9 +353,9 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   discgolf: {
     keys: [
-      { title: '적게 던질수록 이겨요', line: '홀 점수 = 던진 횟수 + 벌타. 18홀을 더해 가장 적은 사람이 이겨요.', ref: '800 · 808', visual: { kind: 'points', items: [{ n: '18', label: '홀' }, { n: '+1', label: '던질 때마다' }, { n: '+1', label: '벌타' }] } },
+      { title: '적게 던질수록 승리', line: '홀 점수 = 던진 횟수 + 벌타. 18홀을 더해 가장 적은 사람이 이겨요.', ref: '800 · 808', visual: { kind: 'points', items: [{ n: '18', label: '홀' }, { n: '+1', label: '던질 때마다' }, { n: '+1', label: '벌타' }] } },
       { title: '멈춘 자리에서', line: '원반이 멈춘 자리 바로 뒤(라이)에 발을 두고 던져요. 라이보다 앞을 밟으면 벌타.', ref: '802', visual: { kind: 'pivot' } },
-      { title: '체인에 걸려야 끝', line: '원반이 바스켓 체인 · 바구니에 걸려 멈춰야 홀이 끝나요.', ref: '807', visual: { kind: 'distance', label: '10 m', note: '퍼팅 구역 — 던진 뒤 앞으로 뛰지 않기' } },
+      { title: '체인에 걸려야 끝', line: '원반이 바스켓 체인 · 바구니에 걸려 멈춰야 홀이 끝나요.', ref: '807', visual: { kind: 'points', items: [{ n: 'O', label: '체인 · 바구니에 멈춤' }, { n: '✕', label: '치고 떨어짐' }, { n: '✕', label: '바스켓 위에 얹힘' }] } },
       { title: '심판 없이 스스로', line: '같은 조 선수들이 서로 점수를 적고 규칙을 지켜요.', ref: '801', visual: { kind: 'spirit' } },
     ],
     quiz: [

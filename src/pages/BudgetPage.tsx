@@ -1,3 +1,4 @@
+import { toDateStr } from '../lib/dates'
 import { useMemo, useRef, useState } from 'react'
 import Collapse from '../components/Collapse'
 import Icon from '../components/Icon'
@@ -206,7 +207,7 @@ export default function BudgetPage() {
                   className="btn btn-outline"
                   disabled={!picked.length}
                   onClick={() =>
-                    void saveXlsx(`체육예산_${new Date().toISOString().slice(0, 10)}.xlsx`, [
+                    void saveXlsx(`체육예산_${toDateStr(new Date())}.xlsx`, [
                       {
                         name: '예산 요약',
                         rows: [

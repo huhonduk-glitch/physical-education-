@@ -38,6 +38,10 @@ export type Visual =
   | { kind: 'highStick' }
   | { kind: 'plateRoll' }
   | { kind: 'bigBall' }
+  /** 네트(탁구는 탁구대)에 닿으면 폴트 — 라켓 종목용 */
+  | { kind: 'netTouch'; label: string; note: string }
+  /** 단식 · 복식 코트 넓이 비교 (배드민턴 · 테니스). alley = 복식 옆 띠 너비 ÷ 복식 너비 */
+  | { kind: 'singlesDoubles'; alley: number; singles: string; doubles: string }
 
 export const C = { ink: '#f5f5f7', mute: '#a1a1a6', line: '#3a3a3c', blue: '#2997ff', red: '#ff453a', green: '#30d158', orange: '#ff9f0a', yellow: '#ffd60a', court: '#1c3a2e', wood: '#3b2a1a', floor: '#1d1d1f' }
 
@@ -590,6 +594,58 @@ function ServeSide() {
   )
 }
 
+function SinglesDoubles({ alley, singles, doubles }: { alley: number; singles: string; doubles: string }) {
+  const court = (x: number, wide: boolean, label: string, note: string) => {
+    const w = 130
+    const a = w * alley
+    return (
+      <g>
+        <rect x={x} y={34} width={w} height={180} fill={wide ? C.court : C.line} />
+        {!wide && <rect x={x + a} y={34} width={w - 2 * a} height={180} fill={C.court} />}
+        <rect x={x} y={34} width={w} height={180} fill="none" stroke={C.ink} strokeWidth={2} />
+        <line x1={x + a} y1={34} x2={x + a} y2={214} stroke={C.ink} strokeWidth={1.5} />
+        <line x1={x + w - a} y1={34} x2={x + w - a} y2={214} stroke={C.ink} strokeWidth={1.5} />
+        <line x1={x - 6} y1={124} x2={x + w + 6} y2={124} stroke={C.ink} strokeWidth={4} />
+        <Txt x={x + w / 2} y={22} size={17} w={900} color={wide ? C.blue : C.green}>
+          {label}
+        </Txt>
+        <Txt x={x + w / 2} y={240} size={13} color={C.mute}>
+          {note}
+        </Txt>
+      </g>
+    )
+  }
+  return (
+    <Svg label="단식 코트와 복식 코트">
+      {court(45, false, '단식', singles)}
+      {court(225, true, '복식', doubles)}
+    </Svg>
+  )
+}
+
+function NetTouch({ label, note }: { label: string; note: string }) {
+  return (
+    <Svg label={label}>
+      <rect x={60} y={170} width={280} height={8} fill={C.court} />
+      <line x1={200} y1={70} x2={200} y2={176} stroke={C.ink} strokeWidth={3} />
+      {[90, 110, 130, 150].map((y) => (
+        <line key={y} x1={194} y1={y} x2={206} y2={y} stroke={C.mute} strokeWidth={1} />
+      ))}
+      <rect x={192} y={66} width={16} height={8} fill={C.ink} />
+      <Person x={130} y={130} color={C.orange} r={20} />
+      <line x1={150} y1={118} x2={196} y2={92} stroke={C.orange} strokeWidth={6} strokeLinecap="round" />
+      <ellipse cx={204} cy={86} rx={14} ry={10} fill="none" stroke={C.orange} strokeWidth={4} />
+      <Cross x={262} y={88} s={40} />
+      <Txt x={200} y={212} size={18}>
+        {label}
+      </Txt>
+      <Txt x={200} y={240} size={15} color={C.mute} w={600}>
+        {note}
+      </Txt>
+    </Svg>
+  )
+}
+
 function Kitchen() {
   return (
     <Svg label="키친에서는 발리 금지">
@@ -908,6 +964,10 @@ export default function RuleVisual({ v }: { v: Visual }) {
       return <PlateRoll />
     case 'bigBall':
       return <BigBall />
+    case 'netTouch':
+      return <NetTouch label={v.label} note={v.note} />
+    case 'singlesDoubles':
+      return <SinglesDoubles alley={v.alley} singles={v.singles} doubles={v.doubles} />
     case 'underhand':
       return <Underhand />
     case 'toss':
