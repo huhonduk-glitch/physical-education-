@@ -53,6 +53,8 @@ export function maskNames(text: string, names: readonly string[]): string {
     const t = n.replace(/[0-9\s]+$/g, '').trim()
     if (t.length >= 2) words.add(t)
     if (t.length >= 3) words.add(t.slice(1))
+    // 두 글자 성(남궁 · 황보 · 제갈 · 선우 …): '민수가'처럼 이름만 쓴 것도 가린다
+    if (t.length >= 4) words.add(t.slice(2))
   }
   let out = text
   for (const w of [...words].sort((a, b) => b.length - a.length)) out = out.split(w).join('학생')
