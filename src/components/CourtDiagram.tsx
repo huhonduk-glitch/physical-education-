@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
  * 경기장 그림 (2026-10-27): 공식 규칙서 치수 그대로 미터 단위로 그린다(사진 · 남의 그림을 쓰지 않음 → 저작권 걱정 없음).
  * 숫자 출처는 src/data/sports.ts 각 종목 '경기장' 절의 조항. PPT로 내보낼 때도 이 SVG를 그림으로 바꿔 쓴다.
  */
-export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder' | 'tennis' | 'tennisPlay' | 'tennisServe' | 'tennisScore' | 'tennisDoublesOrder'
+export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder' | 'tennis' | 'tennisPlay' | 'tennisServe' | 'tennisScore' | 'tennisDoublesOrder' | 'ttServe' | 'ttDoublesOrder'
 
 const INK = '#1f2937'
 const LINE = '#ffffff'
@@ -754,6 +754,97 @@ function TennisDoublesOrder() {
   )
 }
 
+
+/*
+ * 탁구 (2026-12-17): ITTF 규칙 2.1.1 탁구대 2.74 m × 1.525 m, 2.1.6 복식 가운데 선, 2.6.3 서브(복식은 오른쪽 반 코트끼리),
+ * 2.8 치는 순서, 2.13 서브 · 받기 순서. 1 = 0.25 cm (2.74 m = 1096)
+ */
+const TT = { L: 1096, W: 610 }
+const TT_BLUE = '#1f4e8c'
+function TtTable({ x = 0, y = 0, serve }: { x?: number; y?: number; serve?: 'singles' | 'doubles' }) {
+  const { L, W } = TT
+  const dbl = serve === 'doubles'
+  // 왼쪽 서버는 오른쪽(→)을 보므로 서버의 오른쪽 반 = 그림 아래, 받는 사람(←)의 오른쪽 반 = 그림 위
+  const b1 = { x: L * 0.27, y: dbl ? W * 0.75 : W * 0.6 }
+  const b2 = { x: L * 0.73, y: dbl ? W * 0.25 : W * 0.4 }
+  const start = { x: -70, y: dbl ? W * 0.8 : W * 0.65 }
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <rect x={0} y={0} width={L} height={W} fill={TT_BLUE} />
+      {serve && (dbl ? <rect x={0} y={W / 2} width={L / 2} height={W / 2} fill={BD_SERVER} opacity={0.85} /> : <rect x={0} y={0} width={L / 2} height={W} fill={BD_SERVER} opacity={0.55} />)}
+      {serve && (dbl ? <rect x={L / 2} y={0} width={L / 2} height={W / 2} fill={BD_TARGET} /> : <rect x={L / 2} y={0} width={L / 2} height={W} fill={BD_TARGET} />)}
+      <rect x={0} y={0} width={L} height={W} fill="none" stroke={LINE} strokeWidth={8} />
+      <line x1={0} y1={W / 2} x2={L} y2={W / 2} stroke={LINE} strokeWidth={dbl ? 5 : 2} strokeDasharray={dbl ? undefined : '14 12'} opacity={dbl ? 1 : 0.6} />
+      <line x1={L / 2} y1={-40} x2={L / 2} y2={W + 40} stroke="#111827" strokeWidth={14} />
+      {serve && (
+        <g>
+          <path d={`M ${start.x} ${start.y} Q ${(start.x + b1.x) / 2} ${b1.y - 120} ${b1.x} ${b1.y} Q ${(b1.x + b2.x) / 2} ${Math.min(b1.y, b2.y) - 160} ${b2.x} ${b2.y}`} fill="none" stroke="#111827" strokeWidth={9} strokeDasharray="26 16" markerEnd="url(#bdarr)" />
+          {[b1, b2].map((b, i) => (
+            <g key={i}>
+              <circle cx={b.x} cy={b.y} r={30} fill={LINE} stroke="#111827" strokeWidth={6} />
+              <text x={b.x} y={b.y + 2} fontSize={38} fontWeight={800} fill="#111827" textAnchor="middle" dominantBaseline="middle">{i + 1}</text>
+            </g>
+          ))}
+          <circle cx={start.x} cy={start.y} r={22} fill="#1d4ed8" stroke={LINE} strokeWidth={6} />
+        </g>
+      )}
+    </g>
+  )
+}
+const TtServe = () => (
+  <BdPair
+    title="탁구 단식 서브와 복식 서브 (ITTF 규칙 2.6.3)"
+    Court={TtTable}
+    rows={[
+      { label: '단식', note: '내 코트 ①에 한 번 → 상대 코트 ② 어디든 한 번', serve: 'singles' },
+      { label: '복식', note: '내 오른쪽 반 ① → 상대 오른쪽 반 ② (대각선)', serve: 'doubles' },
+    ]}
+  />
+)
+
+/** 복식 치는 순서(2.8.2)와 서브 순서(2.13.5) */
+function TtDoublesOrder() {
+  const card = (x: number, y: number, top: string, big: string, fill: string, k: string) => (
+    <g key={k} transform={`translate(${x} ${y})`}>
+      <rect x={0} y={0} width={300} height={250} rx={30} fill={fill} />
+      <text x={150} y={62} fontSize={48} fontWeight={700} fill={LINE} textAnchor="middle">{top}</text>
+      <text x={150} y={170} fontSize={84} fontWeight={800} fill={LINE} textAnchor="middle" dominantBaseline="middle">{big}</text>
+    </g>
+  )
+  const hits: [string, string, string][] = [
+    ['① 서브', 'A1', '#2563eb'],
+    ['② 받기', 'B1', '#ea580c'],
+    ['③', 'A2', '#2563eb'],
+    ['④', 'B2', '#ea580c'],
+    ['⑤', 'A1', '#2563eb'],
+  ]
+  const serves: [string, string, string][] = [
+    ['1 · 2점', 'A1 → B1', '#2563eb'],
+    ['3 · 4점', 'B1 → A2', '#ea580c'],
+    ['5 · 6점', 'A2 → B2', '#2563eb'],
+    ['7 · 8점', 'B2 → A1', '#ea580c'],
+  ]
+  return (
+    <Frame w={1880} h={1000} m={60} title="탁구 복식 치는 순서와 서브 순서 (ITTF 규칙 2.8.2 · 2.13.5)">
+      <text x={0} y={60} fontSize={64} fontWeight={800} fill={INK}>치는 순서 — 짝과 번갈아 한 번씩</text>
+      {hits.map(([t, b, f], i) => card(i * 380, 100, t, b, f, `h${i}`))}
+      {hits.slice(1).map((_, i) => (
+        <text key={i} x={i * 380 + 340} y={235} fontSize={70} fill={INK} textAnchor="middle" dominantBaseline="middle">→</text>
+      ))}
+      <text x={0} y={510} fontSize={64} fontWeight={800} fill={INK}>서브 순서 — 2점마다, 받던 사람이 서버가 돼요</text>
+      {serves.map(([t, b, f], i) => (
+        <g key={i} transform={`translate(${i * 470} 550)`}>
+          <rect x={0} y={0} width={420} height={250} rx={30} fill={f} />
+          <text x={210} y={62} fontSize={48} fontWeight={700} fill={LINE} textAnchor="middle">{t}</text>
+          <text x={210} y={170} fontSize={80} fontWeight={800} fill={LINE} textAnchor="middle" dominantBaseline="middle">{b}</text>
+        </g>
+      ))}
+      <text x={0} y={900} fontSize={50} fill={INK}>서버 → 받는 사람. 다음 서버 = 방금 받은 사람, 다음 받는 사람 = 방금 서버의 짝</text>
+      <text x={0} y={975} fontSize={50} fill={INK}>10 : 10부터는 1점마다 서브를 바꿔요 (2.13.3)</text>
+    </Frame>
+  )
+}
+
 type BdStep = { head: string; score: string; note: string; a: [string, string]; b: [string, string]; srv: string; rcv: string }
 // a = [A팀 오른쪽 서비스 코트(그림 아래), 왼쪽(그림 위)], b = [B팀 오른쪽(그림 위), 왼쪽(그림 아래)] — 빈 글자 = 아무도 없음
 function BdOrder({ title, steps, summary }: { title: string; steps: BdStep[]; summary: string[] }) {
@@ -919,5 +1010,9 @@ export default function CourtDiagram({ court }: { court: CourtId }) {
       return <TennisScore />
     case 'tennisDoublesOrder':
       return <TennisDoublesOrder />
+    case 'ttServe':
+      return <TtServe />
+    case 'ttDoublesOrder':
+      return <TtDoublesOrder />
   }
 }
