@@ -353,9 +353,9 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   discgolf: {
     keys: [
-      { title: '적게 던질수록 이겨요', line: '홀 점수 = 던진 횟수 + 벌타. 18홀을 더해 가장 적은 사람이 이겨요.', ref: '800 · 808', visual: { kind: 'points', items: [{ n: '18', label: '홀' }, { n: '+1', label: '던질 때마다' }, { n: '+1', label: '벌타' }] } },
+      { title: '적게 던질수록 승리', line: '홀 점수 = 던진 횟수 + 벌타. 18홀을 더해 가장 적은 사람이 이겨요.', ref: '800 · 808', visual: { kind: 'points', items: [{ n: '18', label: '홀' }, { n: '+1', label: '던질 때마다' }, { n: '+1', label: '벌타' }] } },
       { title: '멈춘 자리에서', line: '원반이 멈춘 자리 바로 뒤(라이)에 발을 두고 던져요. 라이보다 앞을 밟으면 벌타.', ref: '802', visual: { kind: 'pivot' } },
-      { title: '체인에 걸려야 끝', line: '원반이 바스켓 체인 · 바구니에 걸려 멈춰야 홀이 끝나요.', ref: '807', visual: { kind: 'distance', label: '10 m', note: '퍼팅 구역 — 던진 뒤 앞으로 뛰지 않기' } },
+      { title: '체인에 걸려야 끝', line: '원반이 바스켓 체인 · 바구니에 걸려 멈춰야 홀이 끝나요.', ref: '807', visual: { kind: 'points', items: [{ n: 'O', label: '체인 · 바구니에 멈춤' }, { n: '✕', label: '치고 떨어짐' }, { n: '✕', label: '바스켓 위에 얹힘' }] } },
       { title: '심판 없이 스스로', line: '같은 조 선수들이 서로 점수를 적고 규칙을 지켜요.', ref: '801', visual: { kind: 'spirit' } },
     ],
     quiz: [

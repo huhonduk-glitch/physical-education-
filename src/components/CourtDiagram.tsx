@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
  * 경기장 그림 (2026-10-27): 공식 규칙서 치수 그대로 미터 단위로 그린다(사진 · 남의 그림을 쓰지 않음 → 저작권 걱정 없음).
  * 숫자 출처는 src/data/sports.ts 각 종목 '경기장' 절의 조항. PPT로 내보낼 때도 이 SVG를 그림으로 바꿔 쓴다.
  */
-export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder' | 'tennis' | 'tennisPlay' | 'tennisServe' | 'tennisScore' | 'tennisDoublesOrder' | 'ttServe' | 'ttDoublesOrder' | 'pbDoublesSeq' | 'volleyball' | 'volleyballRotation' | 'baseball' | 'strikeZone' | 'baseballOuts' | 'softball' | 'teeball' | 'handball' | 'floorball' | 'relayZone' | 'longJump'
+export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder' | 'tennis' | 'tennisPlay' | 'tennisServe' | 'tennisScore' | 'tennisDoublesOrder' | 'ttServe' | 'ttDoublesOrder' | 'pbDoublesSeq' | 'volleyball' | 'volleyballRotation' | 'baseball' | 'strikeZone' | 'baseballOuts' | 'softball' | 'teeball' | 'handball' | 'floorball' | 'relayZone' | 'longJump' | 'discgolfHole'
 
 const INK = '#1f2937'
 const LINE = '#ffffff'
@@ -1332,6 +1332,42 @@ function LongJumpPit() {
   )
 }
 
+
+/*
+ * 플라잉디스크 골프 한 홀 (2026-12-18): PDGA 공식 규칙(웹판 2026-01-01) — 802 라이(원반 바로 뒤) · 806 퍼팅 구역 10 m ·
+ * OB(선 포함) 벌타 1. 홀 길이 · 모양은 예시(규칙에 정해진 길이 없음). 1 m = 12
+ */
+function DiscGolfHole() {
+  const u = 12
+  const W = 110 * u
+  const H = 44 * u
+  const tee = { x: 4 * u, y: H / 2 }
+  const basket = { x: 98 * u, y: H / 2 - 4 * u }
+  const disc = { x: 52 * u, y: H / 2 + 6 * u }
+  const ob = H - 6 * u
+  return (
+    <Frame w={W} h={H + 60} m={60} title="플라잉디스크 골프 한 홀 — 티에서 바스켓까지 (PDGA 공식 규칙)">
+      <rect x={0} y={0} width={W} height={ob} fill="#4d7c0f" rx={40} />
+      <rect x={0} y={ob} width={W} height={H - ob} fill="#a8a29e" />
+      <line x1={0} y1={ob} x2={W} y2={ob} stroke="#e11d48" strokeWidth={10} strokeDasharray="30 18" />
+      <text x={W - 20} y={ob + 66} fontSize={46} fontWeight={800} fill="#9f1239" textAnchor="end">OB 선 — 선을 넘으면(선 포함) 벌타 1</text>
+      <rect x={tee.x - 1.5 * u} y={tee.y - 2.5 * u} width={5 * u} height={5 * u} fill="#d6d3d1" stroke={LINE} strokeWidth={5} />
+      <text x={tee.x + u} y={tee.y - 3.5 * u} fontSize={46} fontWeight={800} fill={LINE} textAnchor="middle">티</text>
+      <path d={`M ${tee.x + 4 * u} ${tee.y} Q ${30 * u} ${tee.y - 14 * u} ${disc.x} ${disc.y}`} fill="none" stroke="#fde047" strokeWidth={8} strokeDasharray="20 14" markerEnd="url(#arr)" />
+      <text x={28 * u} y={tee.y - 11 * u} fontSize={44} fill={LINE} textAnchor="middle">1번째 던지기</text>
+      <circle cx={disc.x} cy={disc.y} r={22} fill="#f97316" stroke={LINE} strokeWidth={5} />
+      <rect x={disc.x - 1.6 * u - 22} y={disc.y - 1.1 * u} width={1.6 * u} height={2.2 * u} fill="none" stroke={LINE} strokeWidth={5} />
+      <text x={disc.x + 20} y={disc.y + 74} fontSize={42} fill={LINE} textAnchor="end">라이 (원반 바로 뒤)</text>
+      <circle cx={basket.x} cy={basket.y} r={10 * u} fill="#65a30d" stroke={LINE} strokeWidth={5} strokeDasharray="16 12" />
+      <text x={W - 30} y={basket.y + 10 * u + 50} fontSize={42} fill={LINE} textAnchor="end">퍼팅 구역 (반지름 10 m)</text>
+      <path d={`M ${disc.x + 2 * u} ${disc.y} Q ${72 * u} ${disc.y - 2 * u} ${basket.x - 2 * u} ${basket.y + u}`} fill="none" stroke="#fde047" strokeWidth={8} strokeDasharray="20 14" markerEnd="url(#arr)" />
+      <text x={70 * u} y={disc.y - 4 * u} fontSize={44} fill={LINE} textAnchor="middle">2번째 던지기</text>
+      <circle cx={basket.x} cy={basket.y} r={36} fill="#facc15" stroke={INK} strokeWidth={6} />
+      <text x={basket.x} y={basket.y - 54} fontSize={46} fontWeight={800} fill={LINE} textAnchor="middle">바스켓</text>
+    </Frame>
+  )
+}
+
 type BdStep = { head: string; score: string; note: string; a: [string, string]; b: [string, string]; srv: string; rcv: string }
 // a = [A팀 오른쪽 서비스 코트(그림 아래), 왼쪽(그림 위)], b = [B팀 오른쪽(그림 위), 왼쪽(그림 아래)] — 빈 글자 = 아무도 없음
 function BdOrder({ title, steps, summary }: { title: string; steps: BdStep[]; summary: string[] }) {
@@ -1525,5 +1561,7 @@ export default function CourtDiagram({ court }: { court: CourtId }) {
       return <RelayZone />
     case 'longJump':
       return <LongJumpPit />
+    case 'discgolfHole':
+      return <DiscGolfHole />
   }
 }
