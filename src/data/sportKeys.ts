@@ -231,7 +231,7 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
     keys: [
       { title: '스틱은 허리 아래', line: '스틱 날을 허리 위로 휘두르면 반칙이에요. 무릎 위에서 공을 치는 것도 반칙이에요.', ref: '507 3) · 4)', visual: { kind: 'highStick' } },
       { title: '스틱 · 몸 치기 금지', line: '상대 스틱을 치거나 들어 올리기, 상대 몸을 치기, 밀기는 모두 반칙이에요.', ref: '507 1) · 6)', visual: { kind: 'noContact' } },
-      { title: '점프해서 멈추기 금지', line: '두 발이 다 뜬 채 공을 멈추면 반칙이에요. 골키퍼 구역에도 들어가지 않아요.', ref: '507 8) · 11)', visual: { kind: 'highStick' } },
+      { title: '점프로 멈추기 금지', line: '두 발이 다 뜬 채 공을 멈추면 반칙이에요. 골키퍼 구역에도 들어가지 않아요.', ref: '507 8) · 11)', visual: { kind: 'points', items: [{ n: '✕', label: '두 발 뜬 채 멈추기' }, { n: '✕', label: '골키퍼 구역 들어가기' }] } },
       { title: '20분 × 3', line: '20분씩 3피리어드, 사이 10분. 한 팀 6명(골키퍼 1명).', ref: '201 · 301', visual: { kind: 'timer', n: 20, unit: '분 × 3', label: '피리어드' } },
     ],
     quiz: [
@@ -298,7 +298,7 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
     keys: [
       { title: '굴린 공을 튀겨서 치기', line: '투수가 바닥으로 굴린 공이 경사판(플레이트)을 타고 튀어 오르면 타자가 쳐요.', ref: 'EBS', visual: { kind: 'plateRoll' } },
       { title: '투수는 우리 편', line: '투수는 공격하는 우리 팀이 맡아요. 치기 좋게 굴려 주는 게 투수의 일이에요.', ref: 'EBS · 수업 자료', visual: { kind: 'points', items: [{ n: '우리', label: '투수' }, { n: '우리', label: '타자' }, { n: '상대', label: '수비' }] } },
-      { title: '최대 2루까지', line: '홈런이 아니면 한 번에 2루까지만 가요. 슬라이딩 · 충돌은 금지예요.', ref: '수업 자료', visual: { kind: 'noContact' } },
+      { title: '최대 2루까지', line: '홈런이 아니면 한 번에 2루까지만 가요. 슬라이딩 · 충돌은 금지예요.', ref: '수업 자료', visual: { kind: 'points', items: [{ n: '2', label: '한 번에 최대 2루' }, { n: '✕', label: '슬라이딩 · 충돌' }] } },
     ],
     quiz: [
       { q: '플레이트 야구의 투수는 상대 팀 선수다.', a: false, why: '공격하는 우리 팀이 투수를 맡아 치기 좋게 굴려 줘요.', ref: 'EBS' },

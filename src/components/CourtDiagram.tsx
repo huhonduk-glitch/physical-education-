@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
  * 경기장 그림 (2026-10-27): 공식 규칙서 치수 그대로 미터 단위로 그린다(사진 · 남의 그림을 쓰지 않음 → 저작권 걱정 없음).
  * 숫자 출처는 src/data/sports.ts 각 종목 '경기장' 절의 조항. PPT로 내보낼 때도 이 SVG를 그림으로 바꿔 쓴다.
  */
-export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder' | 'tennis' | 'tennisPlay' | 'tennisServe' | 'tennisScore' | 'tennisDoublesOrder' | 'ttServe' | 'ttDoublesOrder' | 'pbDoublesSeq' | 'volleyball' | 'volleyballRotation' | 'baseball' | 'strikeZone' | 'baseballOuts' | 'handball'
+export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder' | 'tennis' | 'tennisPlay' | 'tennisServe' | 'tennisScore' | 'tennisDoublesOrder' | 'ttServe' | 'ttDoublesOrder' | 'pbDoublesSeq' | 'volleyball' | 'volleyballRotation' | 'baseball' | 'strikeZone' | 'baseballOuts' | 'handball' | 'floorball'
 
 const INK = '#1f2937'
 const LINE = '#ffffff'
@@ -1169,6 +1169,64 @@ function HandballLines() {
   )
 }
 
+
+/*
+ * 플로어볼 (2026-12-17): IFF 경기 규칙 2026 — 101 링크 40 × 20 m, 102 골 구역 4 × 5 m(짧은 판에서 2.85 m),
+ * 골키퍼 구역 1 × 2.5 m(골 구역 뒷선에서 0.65 m 앞), 그 뒷선 = 골라인, 골대 1.6 m, 페이스오프 점(옆 판에서 1.5 m). 1 = 2.985 cm
+ */
+function FlHalf() {
+  const { W, m } = HB
+  const cy = W / 2
+  return (
+    <g>
+      <rect x={2.85 * m} y={cy - 2.5 * m} width={4 * m} height={5 * m} fill="#bfdbfe" stroke="#1e3a8a" strokeWidth={5} />
+      <rect x={3.5 * m} y={cy - 1.25 * m} width={1 * m} height={2.5 * m} fill="#93c5fd" stroke="#1e3a8a" strokeWidth={5} />
+      <rect x={3.5 * m - 22} y={cy - 0.8 * m} width={22} height={1.6 * m} fill="#e11d48" />
+      {[1.5 * m, W - 1.5 * m].map((y) => <circle key={y} cx={3.5 * m} cy={y} r={12} fill="#1e3a8a" />)}
+    </g>
+  )
+}
+function FloorballRink() {
+  const { L, W, m } = HB
+  const cy = W / 2
+  const marks: { n: number; x: number; y: number; name: string }[] = [
+    { n: 1, x: 6.85 * m + 34, y: cy - 2 * m, name: '골 구역 (4 m × 5 m)' },
+    { n: 2, x: 4 * m, y: cy + 2 * m, name: '골키퍼 구역 (1 m × 2.5 m)' },
+    { n: 3, x: 3.5 * m, y: cy - 1.25 * m - 40, name: '골라인 · 골 (너비 1.6 m)' },
+    { n: 4, x: 3.5 * m + 40, y: 1.5 * m + 36, name: '페이스오프 점' },
+    { n: 5, x: L / 2 + 40, y: W * 0.25, name: '센터 라인 · 센터 점' },
+    { n: 6, x: L * 0.3, y: -40, name: '판 (링크를 둘러싼 낮은 벽)' },
+  ]
+  return (
+    <Frame w={L + 1100} h={W + 200} m={140} title="플로어볼 링크 선 이름과 치수 (IFF 경기 규칙 101 · 102)">
+      <rect x={0} y={0} width={L} height={W} rx={3 * m} fill="#e5e7eb" stroke="#374151" strokeWidth={14} />
+      <line x1={L / 2} y1={0} x2={L / 2} y2={W} stroke="#1e3a8a" strokeWidth={5} />
+      <circle cx={L / 2} cy={cy} r={12} fill="#1e3a8a" />
+      {[1.5 * m, W - 1.5 * m].map((y) => <circle key={y} cx={L / 2} cy={y} r={12} fill="#1e3a8a" />)}
+      <FlHalf />
+      <g transform={`translate(${L} 0) scale(-1 1)`}>
+        <FlHalf />
+      </g>
+      {marks.map((k) => (
+        <g key={k.n}>
+          <circle cx={k.x} cy={k.y} r={32} fill="#f97316" stroke={LINE} strokeWidth={5} />
+          <text x={k.x} y={k.y + 2} fontSize={42} fontWeight={800} fill={LINE} textAnchor="middle" dominantBaseline="middle">{k.n}</text>
+        </g>
+      ))}
+      <Dim x1={0} y1={W + 70} x2={L} y2={W + 70} label="40 m" size={56} dy={46} />
+      <Dim x1={-70} y1={0} x2={-70} y2={W} label="20 m" size={52} dx={-46} />
+      <Dim x1={0} y1={W + 150} x2={3.5 * m} y2={W + 150} label="3.5 m" size={44} dy={40} />
+      {marks.map((k, i) => (
+        <g key={k.n} transform={`translate(${L + 200} ${30 + i * 115})`}>
+          <circle cx={0} cy={0} r={32} fill="#f97316" />
+          <text x={0} y={2} fontSize={42} fontWeight={800} fill={LINE} textAnchor="middle" dominantBaseline="middle">{k.n}</text>
+          <text x={54} y={2} fontSize={52} fill={INK} dominantBaseline="middle">{k.name}</text>
+        </g>
+      ))}
+    </Frame>
+  )
+}
+
 type BdStep = { head: string; score: string; note: string; a: [string, string]; b: [string, string]; srv: string; rcv: string }
 // a = [A팀 오른쪽 서비스 코트(그림 아래), 왼쪽(그림 위)], b = [B팀 오른쪽(그림 위), 왼쪽(그림 아래)] — 빈 글자 = 아무도 없음
 function BdOrder({ title, steps, summary }: { title: string; steps: BdStep[]; summary: string[] }) {
@@ -1352,5 +1410,7 @@ export default function CourtDiagram({ court }: { court: CourtId }) {
       return <BaseballOuts />
     case 'handball':
       return <HandballLines />
+    case 'floorball':
+      return <FloorballRink />
   }
 }

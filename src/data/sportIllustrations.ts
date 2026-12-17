@@ -84,7 +84,7 @@ export const SECTION_ILLUST: Record<string, Record<string, Figure>> = {
   jumprope: { '한눈에 보기': { kind: 'photo', photo: 'il-jr-longrope', caption: '긴 줄넘기 — 두 사람이 줄을 돌리고 가운데서 뛰어요' } },
   floorball: {
     '한눈에 보기': { kind: 'photo', photo: 'fl-stick', caption: '플로어볼 스틱 날과 구멍 뚫린 플라스틱 공' },
-    경기장: { kind: 'photo', photo: 'il-fl-rink', caption: '링크 40 m × 20 m — 양쪽 끝 네모(4 m × 5 m)가 골 구역, 그 안 작은 네모가 골키퍼 구역이에요. 십자는 페이스오프 점(옆 판에서 1.5 m)' },
+    '경기 진행 · 다시 시작': { kind: 'photo', photo: 'il-fl-rink', caption: '링크 40 m × 20 m — 양쪽 끝 네모가 골 구역, 십자는 페이스오프 점이에요' },
     기술: { kind: 'photo', photo: 'il-fl-picto', caption: '무릎을 굽히고 스틱 날을 바닥 가까이 두는 모습(플로어볼 픽토그램)' },
   },
   discgolf: {
