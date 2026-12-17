@@ -35,6 +35,7 @@ const SOFTBALL: SportGuide = {
         { label: '공(12인치)', value: '둘레 30.2~30.8 cm · 178~198.4 g', ref: '부록 (공 규격)' },
       ],
       items: [{ t: '15세 이하 여자는 투수 거리 12.19 m로 줄여요.', ref: '부록 F' }],
+      figure: { kind: 'court', court: 'softball', caption: '소프트볼 경기장 — 야구보다 루 사이 · 투수 거리가 짧아요', big: true },
     },
     {
       title: '주요 규칙',
@@ -74,6 +75,7 @@ const TEEBALL: SportGuide = {
         { label: '티', value: '높이를 조절하는 고무 받침대 (타자 허리 높이)', ref: P },
       ],
       items: [{ t: '배트는 가벼운 알루미늄 · 플라스틱 배트를 체격에 맞게 써요.', ref: P }],
+      figure: { kind: 'court', court: 'teeball', caption: '티볼 경기장 — 투수판 대신 홈 플레이트 위에 티를 놓아요', big: true },
     },
     {
       title: '아웃이 되는 경우',

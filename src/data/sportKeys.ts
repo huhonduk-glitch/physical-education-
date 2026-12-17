@@ -297,7 +297,7 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   platebaseball: {
     keys: [
       { title: '굴린 공을 튀겨서 치기', line: '투수가 바닥으로 굴린 공이 경사판(플레이트)을 타고 튀어 오르면 타자가 쳐요.', ref: 'EBS', visual: { kind: 'plateRoll' } },
-      { title: '투수는 우리 편', line: '투수는 공격하는 우리 팀이 맡아요. 치기 좋게 굴려 주는 게 투수의 일이에요.', ref: 'EBS · 수업 자료', visual: { kind: 'points', items: [{ n: '우리', label: '투수' }, { n: '우리', label: '타자' }, { n: '상대', label: '수비' }] } },
+      { title: '투수는 우리 편', line: '투수는 공격하는 우리 팀이 맡아요. 치기 좋게 굴려 주는 게 투수의 일이에요.', ref: 'EBS · 수업 자료', visual: { kind: 'points', items: [{ n: 'A', label: '투수 = 우리 팀' }, { n: 'A', label: '타자 = 우리 팀' }, { n: 'B', label: '수비 = 상대 팀' }] } },
       { title: '최대 2루까지', line: '홈런이 아니면 한 번에 2루까지만 가요. 슬라이딩 · 충돌은 금지예요.', ref: '수업 자료', visual: { kind: 'points', items: [{ n: '2', label: '한 번에 최대 2루' }, { n: '✕', label: '슬라이딩 · 충돌' }] } },
     ],
     quiz: [
@@ -307,9 +307,9 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   teeball: {
     keys: [
-      { title: '투수 없음 · 티 위의 공', line: '받침대(티)에 공을 올려놓고 쳐요. 누구나 공을 칠 수 있어요.', ref: '플레이북', visual: { kind: 'points', items: [{ n: '0', label: '투수' }, { n: '1', label: '티 위의 공' }, { n: '3', label: '파울이면 아웃' }] } },
+      { title: '티 위의 공 치기', line: '받침대(티)에 공을 올려놓고 쳐요. 누구나 공을 칠 수 있어요.', ref: '플레이북', visual: { kind: 'points', items: [{ n: '0', label: '투수' }, { n: '1', label: '티 위의 공' }, { n: '3', label: '파울이면 아웃' }] } },
       { title: '도루 없음', line: '주자는 타자가 공을 친 뒤에만 다음 루로 뛰어요.', ref: '플레이북', visual: { kind: 'timer', n: 1, unit: '타격 후 출발', label: '도루 · 리드 없음' } },
-      { title: '3가지 아웃', line: '플라이 아웃 · 포스 아웃 · 태그 아웃. 1루는 지나쳐 달려도 돼요.', ref: '플레이북', visual: { kind: 'points', items: [{ n: '뜬공', label: '플라이' }, { n: '루', label: '포스' }, { n: '터치', label: '태그' }] } },
+      { title: '3가지 아웃', line: '플라이 아웃 · 포스 아웃 · 태그 아웃. 1루는 지나쳐 달려도 돼요.', ref: '플레이북', visual: { kind: 'points', items: [{ n: '1', label: '플라이 아웃' }, { n: '2', label: '포스 아웃' }, { n: '3', label: '태그 아웃' }] } },
     ],
     quiz: [
       { q: '티볼에는 볼넷이 있다.', a: false, why: '투수가 없어서 볼넷이 없어요.', ref: '플레이북' },

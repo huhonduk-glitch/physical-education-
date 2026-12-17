@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
  * 경기장 그림 (2026-10-27): 공식 규칙서 치수 그대로 미터 단위로 그린다(사진 · 남의 그림을 쓰지 않음 → 저작권 걱정 없음).
  * 숫자 출처는 src/data/sports.ts 각 종목 '경기장' 절의 조항. PPT로 내보낼 때도 이 SVG를 그림으로 바꿔 쓴다.
  */
-export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder' | 'tennis' | 'tennisPlay' | 'tennisServe' | 'tennisScore' | 'tennisDoublesOrder' | 'ttServe' | 'ttDoublesOrder' | 'pbDoublesSeq' | 'volleyball' | 'volleyballRotation' | 'baseball' | 'strikeZone' | 'baseballOuts' | 'handball' | 'floorball'
+export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder' | 'tennis' | 'tennisPlay' | 'tennisServe' | 'tennisScore' | 'tennisDoublesOrder' | 'ttServe' | 'ttDoublesOrder' | 'pbDoublesSeq' | 'volleyball' | 'volleyballRotation' | 'baseball' | 'strikeZone' | 'baseballOuts' | 'softball' | 'teeball' | 'handball' | 'floorball'
 
 const INK = '#1f2937'
 const LINE = '#ffffff'
@@ -987,26 +987,40 @@ function VolleyballRotation() {
  */
 const BB_GRASS = '#3f7d3a'
 const BB_DIRT = '#c8955f'
-function BaseballField() {
+type FieldSpec = { title: string; pitch: number | null; specs: [string, string][]; tee?: boolean }
+const BASEBALL_SPEC: FieldSpec = {
+  title: '야구장 — 내야와 외야 (WBSC 공식 야구 규칙 2.1)',
+  pitch: 18.44 / 27.43,
+  specs: [
+    ['루 사이', '27.43 m (90피트)'],
+    ['홈 → 투수판', '18.44 m (60피트 6인치)'],
+    ['홈 → 파울 기둥', '83.82 m 이상'],
+    ['12세 이하', '루 22.86 m · 투수 15.54 m'],
+  ],
+}
+/** 내야 · 외야 그림 (루 사이를 같은 크기로 그리고, 투수판은 루 사이에 대한 비율로) */
+function BaseballField({ spec = BASEBALL_SPEC }: { spec?: FieldSpec }) {
   const side = 274.3
   const home = { x: 0, y: 0 }
   const r = side / Math.SQRT2
   const first = { x: r, y: -r }
   const second = { x: 0, y: -2 * r }
   const third = { x: -r, y: -r }
-  const mound = { x: 0, y: -184.4 }
+  const mound = { x: 0, y: -(spec.pitch ?? 0) * side }
   const foul = 838 / Math.SQRT2
   const base = (b: { x: number; y: number }, k: string) => <rect key={k} x={b.x - 14} y={b.y - 14} width={28} height={28} fill={LINE} stroke="#111827" strokeWidth={3} transform={`rotate(45 ${b.x} ${b.y})`} />
   const tag = (x: number, y: number, t: string, anchor: 'start' | 'middle' | 'end' = 'middle') => <text x={x} y={y} fontSize={38} fontWeight={700} fill={INK} textAnchor={anchor} dominantBaseline="middle">{t}</text>
   return (
-    <Frame w={1720} h={900} m={60} title="야구장 — 내야와 외야 (WBSC 공식 야구 규칙 2.1)">
+    <Frame w={1720} h={900} m={60} title={spec.title}>
       <g transform="translate(560 820)">
         <path d={`M 0 0 L ${-foul} ${-foul} A ${foul * 1.42} ${foul * 1.42} 0 0 1 ${foul} ${-foul} Z`} fill={BB_GRASS} />
         <path d={`M ${home.x} ${home.y} L ${first.x} ${first.y} L ${second.x} ${second.y} L ${third.x} ${third.y} Z`} fill={BB_GRASS} stroke={BB_DIRT} strokeWidth={26} strokeLinejoin="round" />
         <line x1={0} y1={0} x2={-foul} y2={-foul} stroke={LINE} strokeWidth={5} />
         <line x1={0} y1={0} x2={foul} y2={-foul} stroke={LINE} strokeWidth={5} />
-        <circle cx={mound.x} cy={mound.y} r={28} fill={BB_DIRT} stroke="#8a5a2b" strokeWidth={3} />
-        <rect x={-10} y={mound.y - 3} width={20} height={6} fill={LINE} />
+        {spec.pitch !== null && <circle cx={mound.x} cy={mound.y} r={28} fill={BB_DIRT} stroke="#8a5a2b" strokeWidth={3} />}
+        {spec.pitch !== null && <rect x={-10} y={mound.y - 3} width={20} height={6} fill={LINE} />}
+        {spec.tee && <rect x={-6} y={-46} width={12} height={40} fill="#111827" />}
+        {spec.tee && <circle cx={0} cy={-54} r={12} fill="#fde047" stroke="#111827" strokeWidth={3} />}
         {base(first, 'b1')}
         {base(second, 'b2')}
         {base(third, 'b3')}
@@ -1015,20 +1029,16 @@ function BaseballField() {
         {tag(first.x + 34, first.y, '1루', 'start')}
         {tag(second.x, second.y - 40, '2루')}
         {tag(third.x - 34, third.y, '3루', 'end')}
-        {tag(48, mound.y, '투수판', 'start')}
+        {spec.pitch !== null && tag(48, mound.y, '투수판', 'start')}
+        {spec.tee && tag(-28, -54, '티', 'end')}
         {tag(-foul + 40, -foul + 90, '파울 라인', 'start')}
         <text x={0} y={-2 * r - 190} fontSize={52} fontWeight={800} fill={LINE} textAnchor="middle">외야 (페어 지역)</text>
-        <text x={0} y={-80} fontSize={40} fontWeight={800} fill={LINE} textAnchor="middle">내야</text>
+        <text x={0} y={spec.tee ? -130 : -80} fontSize={40} fontWeight={800} fill={LINE} textAnchor="middle">내야</text>
         <text x={-foul + 10} y={-60} fontSize={44} fill={INK} textAnchor="start">파울 지역</text>
         <text x={foul - 10} y={-60} fontSize={44} fill={INK} textAnchor="end">파울 지역</text>
       </g>
       <g transform="translate(1120 120)">
-        {[
-          ['루 사이', '27.43 m (90피트)'],
-          ['홈 → 투수판', '18.44 m (60피트 6인치)'],
-          ['홈 → 파울 기둥', '83.82 m 이상'],
-          ['12세 이하', '루 22.86 m · 투수 15.54 m'],
-        ].map(([a, b], i) => (
+        {spec.specs.map(([a, b], i) => (
           <g key={a} transform={`translate(0 ${i * 150})`}>
             <text x={0} y={0} fontSize={44} fontWeight={800} fill={INK}>{a}</text>
             <text x={0} y={60} fontSize={42} fill={INK}>{b}</text>
@@ -1037,6 +1047,27 @@ function BaseballField() {
       </g>
     </Frame>
   )
+}
+
+const SOFTBALL_SPEC: FieldSpec = {
+  title: '소프트볼 경기장 (WBSC 소프트볼 규칙 부록 F)',
+  pitch: 13.11 / 18.29,
+  specs: [
+    ['루 사이', '18.29 m (60피트)'],
+    ['홈 → 투수판', '여자 13.11 m · 남자 14.02 m'],
+    ['15세 이하 여자', '투수 거리 12.19 m'],
+    ['1루', '두 칸짜리 더블 베이스'],
+  ],
+}
+const TEEBALL_SPEC: FieldSpec = {
+  title: '티볼 경기장 (학교 운동장에 맞춤)',
+  pitch: null,
+  tee: true,
+  specs: [
+    ['루 사이', '약 15~18 m (운동장에 맞춤)'],
+    ['투수', '없음 — 티 위의 공을 쳐요'],
+    ['티 높이', '타자 허리 높이로 조절'],
+  ],
 }
 
 /** 스트라이크 존 (6.78): 홈 플레이트 위, 무릎 아래 ~ 어깨 위와 바지 위 가운데 */
@@ -1408,6 +1439,10 @@ export default function CourtDiagram({ court }: { court: CourtId }) {
       return <StrikeZone />
     case 'baseballOuts':
       return <BaseballOuts />
+    case 'softball':
+      return <BaseballField spec={SOFTBALL_SPEC} />
+    case 'teeball':
+      return <BaseballField spec={TEEBALL_SPEC} />
     case 'handball':
       return <HandballLines />
     case 'floorball':
