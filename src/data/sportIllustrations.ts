@@ -61,7 +61,7 @@ export const SECTION_ILLUST: Record<string, Record<string, Figure>> = {
   },
   baseball: {
     '한눈에 보기': { kind: 'photo', photo: 'il-bs-scene', caption: '타자 · 포수 · 주심' },
-    경기장: { kind: 'photo', photo: 'il-bs-diamond', caption: '내야 — 홈 플레이트 · 1루 · 2루 · 3루가 정사각형을 이루고, 가운데에 투수 마운드, 양쪽으로 파울 라인이 뻗어요' },
+    '페어와 파울': { kind: 'photo', photo: 'il-bs-diamond', caption: '내야 — 홈 플레이트 · 1루 · 2루 · 3루가 정사각형을 이루고, 양쪽으로 파울 라인이 뻗어요' },
     포지션: { kind: 'photo', photo: 'il-bs-positions', caption: '수비 아홉 자리 — 그림 속 번호는 기록할 때 쓰는 수비 번호예요(1 투수 · 2 포수 · 3 1루수 · 4 2루수 · 5 3루수 · 6 유격수 · 7 좌익수 · 8 중견수 · 9 우익수)' },
   },
   softball: {

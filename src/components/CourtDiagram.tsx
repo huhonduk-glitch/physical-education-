@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
  * 경기장 그림 (2026-10-27): 공식 규칙서 치수 그대로 미터 단위로 그린다(사진 · 남의 그림을 쓰지 않음 → 저작권 걱정 없음).
  * 숫자 출처는 src/data/sports.ts 각 종목 '경기장' 절의 조항. PPT로 내보낼 때도 이 SVG를 그림으로 바꿔 쓴다.
  */
-export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder' | 'tennis' | 'tennisPlay' | 'tennisServe' | 'tennisScore' | 'tennisDoublesOrder' | 'ttServe' | 'ttDoublesOrder' | 'pbDoublesSeq' | 'volleyball' | 'volleyballRotation'
+export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder' | 'tennis' | 'tennisPlay' | 'tennisServe' | 'tennisScore' | 'tennisDoublesOrder' | 'ttServe' | 'ttDoublesOrder' | 'pbDoublesSeq' | 'volleyball' | 'volleyballRotation' | 'baseball' | 'strikeZone' | 'baseballOuts'
 
 const INK = '#1f2937'
 const LINE = '#ffffff'
@@ -980,6 +980,121 @@ function VolleyballRotation() {
   )
 }
 
+
+/*
+ * 야구 (2026-12-17): WBSC 공식 야구 규칙 2025-2026 — 2.1.1 내야 한 변 27.43 m, 2.1.2 파울 기둥까지 83.82 m 이상,
+ * 2.1.3 표 홈 → 투수판 18.44 m(60피트 6인치), 6.78 스트라이크 존, 9.10 · 10.7 아웃. 1 = 10 cm, 홈 플레이트가 아래
+ */
+const BB_GRASS = '#3f7d3a'
+const BB_DIRT = '#c8955f'
+function BaseballField() {
+  const side = 274.3
+  const home = { x: 0, y: 0 }
+  const r = side / Math.SQRT2
+  const first = { x: r, y: -r }
+  const second = { x: 0, y: -2 * r }
+  const third = { x: -r, y: -r }
+  const mound = { x: 0, y: -184.4 }
+  const foul = 838 / Math.SQRT2
+  const base = (b: { x: number; y: number }, k: string) => <rect key={k} x={b.x - 14} y={b.y - 14} width={28} height={28} fill={LINE} stroke="#111827" strokeWidth={3} transform={`rotate(45 ${b.x} ${b.y})`} />
+  const tag = (x: number, y: number, t: string, anchor: 'start' | 'middle' | 'end' = 'middle') => <text x={x} y={y} fontSize={38} fontWeight={700} fill={INK} textAnchor={anchor} dominantBaseline="middle">{t}</text>
+  return (
+    <Frame w={1720} h={900} m={60} title="야구장 — 내야와 외야 (WBSC 공식 야구 규칙 2.1)">
+      <g transform="translate(560 820)">
+        <path d={`M 0 0 L ${-foul} ${-foul} A ${foul * 1.42} ${foul * 1.42} 0 0 1 ${foul} ${-foul} Z`} fill={BB_GRASS} />
+        <path d={`M ${home.x} ${home.y} L ${first.x} ${first.y} L ${second.x} ${second.y} L ${third.x} ${third.y} Z`} fill={BB_GRASS} stroke={BB_DIRT} strokeWidth={26} strokeLinejoin="round" />
+        <line x1={0} y1={0} x2={-foul} y2={-foul} stroke={LINE} strokeWidth={5} />
+        <line x1={0} y1={0} x2={foul} y2={-foul} stroke={LINE} strokeWidth={5} />
+        <circle cx={mound.x} cy={mound.y} r={28} fill={BB_DIRT} stroke="#8a5a2b" strokeWidth={3} />
+        <rect x={-10} y={mound.y - 3} width={20} height={6} fill={LINE} />
+        {base(first, 'b1')}
+        {base(second, 'b2')}
+        {base(third, 'b3')}
+        <path d="M -14 -6 L 14 -6 L 14 6 L 0 18 L -14 6 Z" fill={LINE} stroke="#111827" strokeWidth={3} />
+        {tag(0, 58, '홈 플레이트')}
+        {tag(first.x + 34, first.y, '1루', 'start')}
+        {tag(second.x, second.y - 40, '2루')}
+        {tag(third.x - 34, third.y, '3루', 'end')}
+        {tag(48, mound.y, '투수판', 'start')}
+        {tag(-foul + 40, -foul + 90, '파울 라인', 'start')}
+        <text x={0} y={-2 * r - 190} fontSize={52} fontWeight={800} fill={LINE} textAnchor="middle">외야 (페어 지역)</text>
+        <text x={0} y={-80} fontSize={40} fontWeight={800} fill={LINE} textAnchor="middle">내야</text>
+        <text x={-foul + 10} y={-60} fontSize={44} fill={INK} textAnchor="start">파울 지역</text>
+        <text x={foul - 10} y={-60} fontSize={44} fill={INK} textAnchor="end">파울 지역</text>
+      </g>
+      <g transform="translate(1120 120)">
+        {[
+          ['루 사이', '27.43 m (90피트)'],
+          ['홈 → 투수판', '18.44 m (60피트 6인치)'],
+          ['홈 → 파울 기둥', '83.82 m 이상'],
+          ['12세 이하', '루 22.86 m · 투수 15.54 m'],
+        ].map(([a, b], i) => (
+          <g key={a} transform={`translate(0 ${i * 150})`}>
+            <text x={0} y={0} fontSize={44} fontWeight={800} fill={INK}>{a}</text>
+            <text x={0} y={60} fontSize={42} fill={INK}>{b}</text>
+          </g>
+        ))}
+      </g>
+    </Frame>
+  )
+}
+
+/** 스트라이크 존 (6.78): 홈 플레이트 위, 무릎 아래 ~ 어깨 위와 바지 위 가운데 */
+function StrikeZone() {
+  const C = { skin: '#f2c9a0', shirt: '#2563eb', pants: '#e5e7eb', ink: '#111827' }
+  return (
+    <Frame w={1500} h={900} m={50} title="스트라이크 존 (WBSC 공식 야구 규칙 6.78)">
+      <g transform="translate(230 40)">
+        <circle cx={120} cy={70} r={60} fill={C.skin} stroke={C.ink} strokeWidth={4} />
+        <rect x={60} y={140} width={130} height={250} rx={30} fill={C.shirt} stroke={C.ink} strokeWidth={4} />
+        <rect x={60} y={390} width={130} height={170} rx={20} fill={C.pants} stroke={C.ink} strokeWidth={4} />
+        <rect x={70} y={560} width={50} height={230} rx={20} fill={C.pants} stroke={C.ink} strokeWidth={4} />
+        <rect x={130} y={560} width={50} height={230} rx={20} fill={C.pants} stroke={C.ink} strokeWidth={4} />
+        <line x1={190} y1={230} x2={300} y2={120} stroke="#8a5a2b" strokeWidth={22} strokeLinecap="round" />
+        <rect x={320} y={265} width={260} height={380} fill="#fde047" opacity={0.55} stroke="#ca8a04" strokeWidth={8} strokeDasharray="22 12" />
+        <text x={450} y={455} fontSize={46} fontWeight={800} fill={C.ink} textAnchor="middle" dominantBaseline="middle">스트라이크</text>
+        <text x={450} y={520} fontSize={46} fontWeight={800} fill={C.ink} textAnchor="middle" dominantBaseline="middle">존</text>
+        <line x1={20} y1={140} x2={600} y2={140} stroke={C.ink} strokeWidth={3} strokeDasharray="10 8" />
+        <line x1={20} y1={390} x2={600} y2={390} stroke={C.ink} strokeWidth={3} strokeDasharray="10 8" />
+        <line x1={20} y1={645} x2={600} y2={645} stroke={C.ink} strokeWidth={3} strokeDasharray="10 8" />
+        <path d="M 320 830 L 580 830 L 580 800 L 450 780 L 320 800 Z" fill={LINE} stroke={C.ink} strokeWidth={4} />
+        <text x={450} y={870} fontSize={40} fill={C.ink} textAnchor="middle">홈 플레이트 위</text>
+      </g>
+      <g transform="translate(880 120)">
+        <text x={0} y={60} fontSize={50} fill={INK}>어깨 위</text>
+        <text x={0} y={190} fontSize={50} fontWeight={800} fill="#ca8a04">↑ 위쪽 끝 = 가운데</text>
+        <text x={0} y={330} fontSize={50} fill={INK}>바지 위</text>
+        <text x={0} y={585} fontSize={50} fontWeight={800} fill="#ca8a04">↓ 아래쪽 끝 = 무릎 아래</text>
+        <text x={0} y={720} fontSize={42} fill={INK}>공이 조금이라도 존을 지나면</text>
+        <text x={0} y={780} fontSize={42} fill={INK}>스트라이크 (치려는 자세로 판단)</text>
+      </g>
+    </Frame>
+  )
+}
+
+/** 아웃이 되는 경우 (9.10 · 10.7 · 6.32) */
+function BaseballOuts() {
+  const outs: [string, string, string, string][] = [
+    ['삼진', '스트라이크 3개', '9.10.2', '#2563eb'],
+    ['플라이 아웃', '뜬 공을 바로 잡음', '9.10.1', '#0891b2'],
+    ['포스 아웃', '꼭 가야 할 루를 먼저 밟음', '6.32 · 10.7.6', '#7c3aed'],
+    ['태그 아웃', '루에서 떨어진 주자를 공으로 터치', '10.7.4', '#ea580c'],
+  ]
+  return (
+    <Frame w={1800} h={760} m={60} title="야구 아웃이 되는 경우 (WBSC 공식 야구 규칙 9.10 · 10.7)">
+      <text x={0} y={60} fontSize={64} fontWeight={800} fill={INK}>아웃 3개면 공격과 수비를 바꿔요</text>
+      {outs.map(([t, d, ref, fill], i) => (
+        <g key={t} transform={`translate(${(i % 2) * 910} ${110 + Math.floor(i / 2) * 320})`}>
+          <rect x={0} y={0} width={870} height={280} rx={30} fill={fill} />
+          <text x={40} y={95} fontSize={82} fontWeight={800} fill={LINE}>{t}</text>
+          <text x={40} y={180} fontSize={50} fill={LINE}>{d}</text>
+          <text x={40} y={245} fontSize={38} fill={LINE} opacity={0.85}>규칙 {ref}</text>
+        </g>
+      ))}
+    </Frame>
+  )
+}
+
 type BdStep = { head: string; score: string; note: string; a: [string, string]; b: [string, string]; srv: string; rcv: string }
 // a = [A팀 오른쪽 서비스 코트(그림 아래), 왼쪽(그림 위)], b = [B팀 오른쪽(그림 위), 왼쪽(그림 아래)] — 빈 글자 = 아무도 없음
 function BdOrder({ title, steps, summary }: { title: string; steps: BdStep[]; summary: string[] }) {
@@ -1155,5 +1270,11 @@ export default function CourtDiagram({ court }: { court: CourtId }) {
       return <VolleyballLines />
     case 'volleyballRotation':
       return <VolleyballRotation />
+    case 'baseball':
+      return <BaseballField />
+    case 'strikeZone':
+      return <StrikeZone />
+    case 'baseballOuts':
+      return <BaseballOuts />
   }
 }
