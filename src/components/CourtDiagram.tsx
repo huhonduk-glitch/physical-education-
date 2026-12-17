@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
  * 경기장 그림 (2026-10-27): 공식 규칙서 치수 그대로 미터 단위로 그린다(사진 · 남의 그림을 쓰지 않음 → 저작권 걱정 없음).
  * 숫자 출처는 src/data/sports.ts 각 종목 '경기장' 절의 조항. PPT로 내보낼 때도 이 SVG를 그림으로 바꿔 쓴다.
  */
-export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder'
+export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder' | 'tennis' | 'tennisPlay' | 'tennisServe' | 'tennisScore' | 'tennisDoublesOrder'
 
 const INK = '#1f2937'
 const LINE = '#ffffff'
@@ -524,11 +524,12 @@ function BadmintonLines() {
 }
 
 /** 두 코트를 옆으로 견줌 (장 전체 그림용) */
-function BdPair({ title, rows }: { title: string; rows: { label: string; note: string; area?: 'singles' | 'doubles'; serve?: 'singles' | 'doubles' }[] }) {
+type PairRow = { label: string; note: string; area?: 'singles' | 'doubles'; serve?: 'singles' | 'doubles'; half?: 'right' | 'left' }
+function BdPair({ title, rows, Court = BdCourt }: { title: string; rows: PairRow[]; Court?: (p: PairRow & { x?: number; y?: number }) => ReactNode }) {
   const gap = 200
   const top = 230
   return (
-    <Frame w={rows.length * (BD.L + gap) - gap} h={BD.W + top + 40} m={60} title={title}>
+    <Frame w={rows.length * (BD.L + gap) - gap} h={BD.W + top + 40} m={110} title={title}>
       <BdDefs />
       {rows.map((r, i) => {
         const x = i * (BD.L + gap)
@@ -536,7 +537,7 @@ function BdPair({ title, rows }: { title: string; rows: { label: string; note: s
           <g key={r.label}>
             <text x={x} y={90} fontSize={84} fontWeight={800} fill={INK}>{r.label}</text>
             <text x={x} y={170} fontSize={50} fill={INK}>{r.note}</text>
-            <BdCourt x={x} y={top} area={r.area} serve={r.serve} />
+            <Court {...r} x={x} y={top} />
           </g>
         )
       })}
@@ -564,6 +565,195 @@ const BadmintonServe = () => (
 )
 
 /** 복식 서브 순서 (제11조): A1이 처음 서브, 받는 사람은 B1 */
+
+/*
+ * 테니스 (2026-12-17): ITF Rules of Tennis 2026 제1조 — 23.77 m × 단식 8.23 m · 복식 10.97 m, 서비스 라인은 네트에서 6.40 m,
+ * 센터 서비스 라인은 두 서비스 라인 사이, 센터 마크는 끝줄 가운데 10 cm. 배드민턴 그림과 같은 크기로 보이게 1 = 1.774 cm(23.77 m = 1340).
+ */
+const TU = 2377 / 1340
+const TN = { L: 1340, W: 1097 / TU, alley: 137 / TU, svc: 640 / TU }
+const tnNet = TN.L / 2
+type TnArea = { x1: number; y1: number; x2: number; y2: number }
+const tnBox = (a: TnArea, fill: string) => <rect x={a.x1} y={a.y1} width={a.x2 - a.x1} height={a.y2 - a.y1} fill={fill} />
+
+function TnLines({ lw = 5 }: { lw?: number }) {
+  const { L, W, alley, svc } = TN
+  const ln = (x1: number, y1: number, x2: number, y2: number, k: string) => <line key={k} x1={x1} y1={y1} x2={x2} y2={y2} stroke={LINE} strokeWidth={lw} />
+  return (
+    <g>
+      <rect x={0} y={0} width={L} height={W} fill="none" stroke={LINE} strokeWidth={lw} />
+      {ln(0, alley, L, alley, 's1')}
+      {ln(0, W - alley, L, W - alley, 's2')}
+      {ln(tnNet - svc, alley, tnNet - svc, W - alley, 'v1')}
+      {ln(tnNet + svc, alley, tnNet + svc, W - alley, 'v2')}
+      {ln(tnNet - svc, W / 2, tnNet + svc, W / 2, 'c')}
+      {ln(0, W / 2, 16, W / 2, 'm1')}
+      {ln(L - 16, W / 2, L, W / 2, 'm2')}
+      <line x1={tnNet} y1={-28} x2={tnNet} y2={W + 28} stroke="#111827" strokeWidth={lw * 2.4} />
+      <circle cx={tnNet} cy={-28} r={13} fill="#111827" />
+      <circle cx={tnNet} cy={W + 28} r={13} fill="#111827" />
+    </g>
+  )
+}
+
+/** 테니스 코트 하나. area = 랠리 때 인, serve = 서버가 서는 곳(끝줄 뒤) · 받는 서비스 코트, half = 오른쪽(듀스) · 왼쪽(애드) */
+function TnCourt({ x = 0, y = 0, area, serve, half = 'right', sides = false, children }: { x?: number; y?: number; area?: 'singles' | 'doubles'; serve?: 'singles' | 'doubles'; half?: 'right' | 'left'; sides?: boolean; children?: ReactNode }) {
+  const { L, W, alley, svc } = TN
+  // 왼쪽 선수는 오른쪽(→)을 보고 서므로 그 선수의 오른쪽 = 그림 아래
+  const right = half === 'right'
+  const edge = serve === 'singles' ? alley : 0
+  const from: TnArea = right ? { x1: -90, y1: W / 2, x2: -8, y2: W - edge } : { x1: -90, y1: edge, x2: -8, y2: W / 2 }
+  const to: TnArea = right ? { x1: tnNet, y1: alley, x2: tnNet + svc, y2: W / 2 } : { x1: tnNet, y1: W / 2, x2: tnNet + svc, y2: W - alley }
+  const t = { fontSize: 46, fill: LINE, fillOpacity: 0.8, textAnchor: 'middle' as const, dominantBaseline: 'middle' as const, fontWeight: 700 }
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <rect x={0} y={0} width={L} height={W} fill={area === 'singles' ? BD_OUT : BD_GREEN} />
+      {area === 'singles' && tnBox({ x1: 0, y1: alley, x2: L, y2: W - alley }, BD_GREEN)}
+      {serve && tnBox(from, BD_SERVER)}
+      {serve && tnBox(to, BD_TARGET)}
+      <TnLines />
+      {area === 'singles' && [alley / 2, W - alley / 2].map((cy) => (
+        <text key={cy} x={L / 4} y={cy} {...t} fontSize={34} fill="#111827">아웃</text>
+      ))}
+      {sides && (
+        <g>
+          <text x={tnNet - svc / 2} y={W * 0.33} {...t}>왼쪽</text>
+          <text x={tnNet - svc / 2} y={W * 0.67} {...t}>오른쪽</text>
+          <text x={tnNet + svc / 2} y={W * 0.33} {...t}>오른쪽</text>
+          <text x={tnNet + svc / 2} y={W * 0.67} {...t}>왼쪽</text>
+        </g>
+      )}
+      {serve && <BdArrow from={{ x: (from.x1 + from.x2) / 2, y: (from.y1 + from.y2) / 2 }} to={{ x: (to.x1 + to.x2) / 2, y: (to.y1 + to.y2) / 2 }} />}
+      {children}
+    </g>
+  )
+}
+
+function TennisLines() {
+  const { L, W, alley, svc } = TN
+  const marks: { n: number; x: number; y: number; name: string }[] = [
+    { n: 1, x: 0, y: W * 0.3, name: '베이스라인 (끝줄)' },
+    { n: 2, x: L * 0.2, y: alley, name: '단식 사이드라인' },
+    { n: 3, x: L * 0.2, y: W, name: '복식 사이드라인' },
+    { n: 4, x: tnNet - svc, y: W * 0.72, name: '서비스 라인' },
+    { n: 5, x: tnNet - svc / 2, y: W / 2, name: '센터 서비스 라인' },
+    { n: 6, x: 8, y: W / 2, name: '센터 마크' },
+  ]
+  return (
+    <Frame w={L + 1080} h={W + 180} m={150} title="테니스 코트 선 이름과 치수 (ITF 테니스 규칙 제1조)">
+      <TnCourt sides />
+      {marks.map((m) => (
+        <g key={m.n}>
+          <circle cx={m.x} cy={m.y} r={34} fill="#f97316" stroke={LINE} strokeWidth={5} />
+          <text x={m.x} y={m.y + 2} fontSize={44} fontWeight={800} fill={LINE} textAnchor="middle" dominantBaseline="middle">{m.n}</text>
+        </g>
+      ))}
+      <Dim x1={0} y1={-80} x2={L} y2={-80} label="23.77 m" size={56} dy={-40} />
+      <Dim x1={-80} y1={0} x2={-80} y2={W} label="10.97 m (복식)" size={48} dx={-40} />
+      <Dim x1={L + 70} y1={alley} x2={L + 70} y2={W - alley} label="8.23 m (단식)" size={48} dx={40} />
+      <Dim x1={tnNet - svc} y1={W + 80} x2={tnNet} y2={W + 80} label="6.40 m" size={50} dy={46} />
+      <Dim x1={0} y1={W + 80} x2={tnNet - svc} y2={W + 80} label="5.49 m" size={50} dy={46} />
+      <text x={tnNet + 30} y={W + 140} fontSize={48} fill={INK}>네트: 가운데 0.914 m · 기둥 1.07 m</text>
+      {marks.map((m, i) => (
+        <g key={m.n} transform={`translate(${L + 200} ${20 + i * 115})`}>
+          <circle cx={0} cy={0} r={34} fill="#f97316" />
+          <text x={0} y={2} fontSize={44} fontWeight={800} fill={LINE} textAnchor="middle" dominantBaseline="middle">{m.n}</text>
+          <text x={56} y={2} fontSize={58} fill={INK} dominantBaseline="middle">{m.name}</text>
+        </g>
+      ))}
+    </Frame>
+  )
+}
+
+const TennisPlay = () => (
+  <BdPair
+    title="테니스 단식과 복식 경기 코트 비교"
+    Court={TnCourt}
+    rows={[
+      { label: '단식', note: '안쪽 사이드라인 · 베이스라인 안', area: 'singles' },
+      { label: '복식', note: '바깥 사이드라인(복도까지) · 베이스라인 안', area: 'doubles' },
+    ]}
+  />
+)
+const TennisServe = () => (
+  <BdPair
+    title="테니스 서브 위치 — 오른쪽(듀스 코트)과 왼쪽(애드 코트)"
+    Court={TnCourt}
+    rows={[
+      { label: '오른쪽에서', note: '게임 첫 점 · 이 게임에서 짝수 점을 끝낸 뒤', serve: 'singles', half: 'right' },
+      { label: '왼쪽에서', note: '이 게임에서 홀수 점을 끝낸 뒤', serve: 'singles', half: 'left' },
+    ]}
+  />
+)
+
+/** 점수 부르기 (제5조): 0(러브) → 15 → 30 → 40 → 게임, 40-40 듀스 */
+function TennisScore() {
+  const step = (x: number, y: number, big: string, small: string, fill: string, k: string) => (
+    <g key={k} transform={`translate(${x} ${y})`}>
+      <rect x={0} y={0} width={230} height={230} rx={30} fill={fill} />
+      <text x={115} y={110} fontSize={100} fontWeight={800} fill={LINE} textAnchor="middle" dominantBaseline="middle">{big}</text>
+      <text x={115} y={192} fontSize={42} fill={LINE} textAnchor="middle">{small}</text>
+    </g>
+  )
+  const arrow = (x: number, y: number, k: string) => <text key={k} x={x} y={y} fontSize={80} fill={INK} textAnchor="middle" dominantBaseline="middle">→</text>
+  const pts = [
+    ['0', '러브'],
+    ['15', '1점'],
+    ['30', '2점'],
+    ['40', '3점'],
+  ]
+  return (
+    <Frame w={1560} h={1000} m={60} title="테니스 점수 부르기 (ITF 테니스 규칙 제5조)">
+      <text x={0} y={60} fontSize={64} fontWeight={800} fill={INK}>한 게임 점수</text>
+      {pts.map(([b, sm], i) => step(i * 330, 110, b, sm, '#2563eb', `p${i}`))}
+      {pts.map((_, i) => arrow(i * 330 + 280, 225, `a${i}`))}
+      {step(4 * 330, 110, '게임', '4점', '#16a34a', 'g')}
+      <text x={0} y={470} fontSize={64} fontWeight={800} fill={INK}>40 : 40이 되면</text>
+      {step(0, 520, '듀스', '40 : 40', '#ea580c', 'd')}
+      {arrow(280, 635, 'd1')}
+      {step(330, 520, '어드', '한 점 앞섬', '#7c3aed', 'ad')}
+      {arrow(610, 635, 'd2')}
+      {step(660, 520, '게임', '또 이기면', '#16a34a', 'g2')}
+      <text x={960} y={600} fontSize={50} fill={INK}>어드에서 지면</text>
+      <text x={960} y={670} fontSize={50} fill={INK}>다시 듀스 ↺</text>
+      <text x={0} y={860} fontSize={54} fill={INK}>서버 점수를 먼저 불러요: 서버 2점 · 받는 쪽 1점 = “30 : 15”</text>
+      <text x={0} y={950} fontSize={54} fill={INK}>세트: 6게임 먼저(2게임 차) · 6 : 6이면 타이브레이크</text>
+    </Frame>
+  )
+}
+
+/** 복식 서브 순서 (제14 · 15조): 게임마다 팀을 바꿔, 팀 안에서는 번갈아 */
+function TennisDoublesOrder() {
+  const games = [
+    ['1게임', 'A1', 'A팀이 정함'],
+    ['2게임', 'B1', 'B팀이 정함'],
+    ['3게임', 'A2', '1게임 서버 짝'],
+    ['4게임', 'B2', '2게임 서버 짝'],
+    ['5게임', 'A1', '처음으로'],
+  ]
+  return (
+    <Frame w={1800} h={900} m={60} title="테니스 복식 서브 순서 (ITF 테니스 규칙 제14 · 15조)">
+      <text x={0} y={60} fontSize={64} fontWeight={800} fill={INK}>서브는 한 게임 동안 한 사람이 해요</text>
+      {games.map(([g, who, note], i) => {
+        const x = i * 360
+        const a = who[0] === 'A'
+        return (
+          <g key={g} transform={`translate(${x} 110)`}>
+            <rect x={0} y={0} width={330} height={330} rx={30} fill={a ? '#2563eb' : '#ea580c'} />
+            <text x={165} y={70} fontSize={56} fontWeight={700} fill={LINE} textAnchor="middle">{g}</text>
+            <text x={165} y={190} fontSize={110} fontWeight={800} fill={LINE} textAnchor="middle" dominantBaseline="middle">{who}</text>
+            <text x={165} y={290} fontSize={40} fill={LINE} textAnchor="middle">서브</text>
+            <text x={165} y={400} fontSize={46} fill={INK} textAnchor="middle">{note}</text>
+          </g>
+        )
+      })}
+      <text x={0} y={620} fontSize={64} fontWeight={800} fill={INK}>받는 쪽은 한 점마다 번갈아 받아요</text>
+      <text x={0} y={710} fontSize={52} fill={INK}>첫 점은 받는 팀이 정한 사람 → 다음 점은 그 짝 → 다시 처음 사람 …</text>
+      <text x={0} y={790} fontSize={52} fill={INK}>서브가 돌아온 뒤에는 두 사람 중 누가 쳐도 돼요 (둘이 함께 치면 실점)</text>
+    </Frame>
+  )
+}
+
 type BdStep = { head: string; score: string; note: string; a: [string, string]; b: [string, string]; srv: string; rcv: string }
 // a = [A팀 오른쪽 서비스 코트(그림 아래), 왼쪽(그림 위)], b = [B팀 오른쪽(그림 위), 왼쪽(그림 아래)] — 빈 글자 = 아무도 없음
 function BdOrder({ title, steps, summary }: { title: string; steps: BdStep[]; summary: string[] }) {
@@ -719,5 +909,15 @@ export default function CourtDiagram({ court }: { court: CourtId }) {
       return <BadmintonDoublesOrder />
     case 'badmintonSinglesOrder':
       return <BadmintonSinglesOrder />
+    case 'tennis':
+      return <TennisLines />
+    case 'tennisPlay':
+      return <TennisPlay />
+    case 'tennisServe':
+      return <TennisServe />
+    case 'tennisScore':
+      return <TennisScore />
+    case 'tennisDoublesOrder':
+      return <TennisDoublesOrder />
   }
 }

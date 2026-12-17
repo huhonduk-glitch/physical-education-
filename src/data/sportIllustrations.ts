@@ -60,7 +60,7 @@ export const SECTION_ILLUST: Record<string, Record<string, Figure>> = {
   },
   tennis: {
     '한눈에 보기': { kind: 'photo', photo: 'il-tn-player', caption: '포핸드를 준비하는 선수' },
-    경기장: { kind: 'photo', photo: 'il-tn-court', caption: '테니스 코트 — 안쪽 세로선 사이가 단식(8.23 m), 바깥 세로선 사이가 복식(10.97 m)이에요' },
+    '점수를 잃는 경우': { kind: 'photo', photo: 'il-tn-court', caption: '실제 테니스 코트 — 안쪽 세로선 사이가 단식, 바깥 세로선 사이가 복식이에요' },
   },
   baseball: {
     '한눈에 보기': { kind: 'photo', photo: 'il-bs-scene', caption: '타자 · 포수 · 주심' },

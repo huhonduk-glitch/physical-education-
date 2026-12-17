@@ -243,7 +243,8 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
     keys: [
       { title: '15 · 30 · 40 · 게임', line: '점수는 러브(0) · 15 · 30 · 40 · 게임. 40-40은 듀스, 그 뒤 2점 연속으로 이겨야 게임.', ref: '5a', visual: { kind: 'points', items: [{ n: '15', label: '1점' }, { n: '30', label: '2점' }, { n: '40', label: '3점' }, { n: 'G', label: '게임' }] } },
       { title: '서브는 두 번', line: '첫 서브가 폴트면 한 번 더 기회가 있어요. 두 번 다 폴트면 더블 폴트로 1점을 잃어요.', ref: '19 · 20 · 24', visual: { kind: 'timer', n: 2, unit: '번 기회', label: '서브' } },
-      { title: '대각선으로 서브', line: '끝줄 뒤에서, 게임마다 오른쪽부터 왼쪽 · 오른쪽 번갈아 대각선 서비스 코트에 넣어요.', ref: '16 · 17', visual: { kind: 'underhand' } },
+      { title: '대각선으로 서브', line: '끝줄 뒤에서, 게임마다 오른쪽부터 왼쪽 · 오른쪽 번갈아 대각선 서비스 코트에 넣어요.', ref: '16 · 17', visual: { kind: 'points', items: [{ n: '짝', label: '점수 합 → 오른쪽' }, { n: '홀', label: '점수 합 → 왼쪽' }] } },
+      { title: '단식은 좁게 · 복식은 넓게', line: '랠리 중 단식은 안쪽 사이드라인, 복식은 바깥 사이드라인(복도)까지 인이에요.', ref: '1', visual: { kind: 'singlesDoubles', alley: 1.37 / 10.97, singles: '단식 8.23 m', doubles: '복식 10.97 m' } },
       { title: '6게임 · 타이브레이크', line: '6게임을 2게임 차로 이기면 세트. 6-6이면 타이브레이크(7점, 2점 차).', ref: '5b · 6', visual: { kind: 'points', items: [{ n: '6', label: '게임' }, { n: '2', label: '게임 차' }, { n: '7', label: '타이브레이크' }] } },
     ],
     quiz: [
