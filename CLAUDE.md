@@ -1171,7 +1171,7 @@ attendance      { id, schoolYear, groupId, studentId, date, period?, status: 'ab
 **다음에 할 일 (2026-12-17 교사에게 보고한 목록 — 교사 말이 없으면 A1 → A2 순서로 진행)**
 - A. 혼자 바로 할 수 있는 것
   1. **설명서 캡처**: 웹 설명서 그림이 manual-18(체력왕)까지만 있음 → 자세 분석 새 화면(자동 고르기 · 회차 분석판 · 왕복달리기 결과)을 배포 사이트 시연 모드로 찍어 `portfolio/images` · `public/manual/img`(webp) · `portfolio/manual.md` · `public/manual/index.html`에 (`pe-log-demo-video/` cap 스크립트)
-  2. **체육관 예약 '내 시간표' 칸이 이번 주만 바꾸기를 따르게**: `src/pages/space/BookPage.tsx`가 아직 요일 시간표(`timetable`)만 봄 → `lessonsOnDate(date, timetable, timetableChanges)` 사용(12-17 확인: 안 고쳐져 있음)
+  2. ✅ (12-17, v1.36.5, 브랜치 `book-changes`) **체육관 예약 '내 시간표' 칸이 이번 주만 바꾸기를 따르게**: `src/pages/space/BookPage.tsx`가 아직 요일 시간표(`timetable`)만 봄 → `lessonsOnDate(date, timetable, timetableChanges)` 사용(12-17 확인: 안 고쳐져 있음)
 - B. 교사 자료 · 키가 있어야 하는 것
   3. **10m 왕복달리기 옆에서 찍은 실제 영상 대조** (6-41, 센서 · 스톱워치 기록과 함께)
   4. **AI 평가 실제 호출**: 교사 키가 들어간 기기에서 [AI에게 평가받기] → `parseMotionAi`가 실제 답 모양을 읽는지

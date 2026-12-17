@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'
 import { addDays, todayStr } from '../../lib/dates'
+import { lessonsOnDate } from '../../lib/timetable'
 import { SpaceError, bookingAt, bookingClashes, deleteItem, putItem, rowId, weekDates, type Booking } from '../../lib/space'
 import { useApp } from '../../state/AppContext'
 import { useSpace } from '../../state/useSpace'
@@ -113,7 +114,7 @@ export default function BookPage() {
                   {days.map((d, di) => {
                     const b = bookingAt(rows, place, d, p)
                     const mine = b?.data.teacher === conn.me
-                    const myClass = settings.timetable.some((t) => t.day === di + 1 && t.period === p)
+                    const myClass = lessonsOnDate(d, settings.timetable, settings.timetableChanges).some((t) => t.period === p)
                     const clash = clashes.has(`${place}|${d}|${p}`)
                     return (
                       <td key={d} className="h-12 border-b border-l border-line p-0.5">
