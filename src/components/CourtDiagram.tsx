@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
  * 경기장 그림 (2026-10-27): 공식 규칙서 치수 그대로 미터 단위로 그린다(사진 · 남의 그림을 쓰지 않음 → 저작권 걱정 없음).
  * 숫자 출처는 src/data/sports.ts 각 종목 '경기장' 절의 조항. PPT로 내보낼 때도 이 SVG를 그림으로 바꿔 쓴다.
  */
-export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder' | 'tennis' | 'tennisPlay' | 'tennisServe' | 'tennisScore' | 'tennisDoublesOrder' | 'ttServe' | 'ttDoublesOrder' | 'pbDoublesSeq' | 'volleyball' | 'volleyballRotation' | 'baseball' | 'strikeZone' | 'baseballOuts' | 'softball' | 'teeball' | 'handball' | 'floorball'
+export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder' | 'tennis' | 'tennisPlay' | 'tennisServe' | 'tennisScore' | 'tennisDoublesOrder' | 'ttServe' | 'ttDoublesOrder' | 'pbDoublesSeq' | 'volleyball' | 'volleyballRotation' | 'baseball' | 'strikeZone' | 'baseballOuts' | 'softball' | 'teeball' | 'handball' | 'floorball' | 'relayZone' | 'longJump'
 
 const INK = '#1f2937'
 const LINE = '#ffffff'
@@ -1258,6 +1258,80 @@ function FloorballRink() {
   )
 }
 
+
+/*
+ * 육상 (2026-12-18): World Athletics C2.1 기술 규칙(2026-12판) — TR24.3 바통 구역 30 m · 출발선(스크래치 라인)은 구역 시작에서 20 m,
+ * 바통 위치만으로 판정 · TR14 레인 너비 1.22 m. 1 m = 40
+ */
+function RelayZone() {
+  const u = 40
+  const L = 40 * u
+  const lane = 130
+  const y0 = 120
+  const z0 = 5 * u
+  const z1 = z0 + 30 * u
+  const sc = z0 + 20 * u
+  const run = (x: number, color: string, label: string) => (
+    <g>
+      <circle cx={x} cy={y0 + lane / 2} r={30} fill={color} stroke={LINE} strokeWidth={5} />
+      <text x={x} y={y0 + lane + 66} fontSize={46} fontWeight={700} fill={INK} textAnchor="middle">{label}</text>
+    </g>
+  )
+  return (
+    <Frame w={L} h={540} m={60} title="이어달리기 바통 넘기는 구역 (World Athletics 기술 규칙 24.3)">
+      <rect x={0} y={y0} width={L} height={lane} fill="#c2410c" />
+      <line x1={0} y1={y0} x2={L} y2={y0} stroke={LINE} strokeWidth={6} />
+      <line x1={0} y1={y0 + lane} x2={L} y2={y0 + lane} stroke={LINE} strokeWidth={6} />
+      <rect x={z0} y={y0} width={z1 - z0} height={lane} fill="#fde68a" opacity={0.45} />
+      {[z0, z1].map((x) => <line key={x} x1={x} y1={y0 - 30} x2={x} y2={y0 + lane + 30} stroke="#facc15" strokeWidth={12} />)}
+      <line x1={sc} y1={y0} x2={sc} y2={y0 + lane} stroke={LINE} strokeWidth={10} strokeDasharray="18 12" />
+      <text x={sc} y={y0 - 40} fontSize={46} fontWeight={800} fill={INK} textAnchor="middle">출발선(구간 시작)</text>
+      <text x={z0} y={y0 - 40} fontSize={46} fill={INK} textAnchor="middle">구역 시작</text>
+      <text x={z1} y={y0 - 40} fontSize={46} fill={INK} textAnchor="middle">구역 끝</text>
+      {run(z0 - 2.5 * u, '#2563eb', '앞 주자 (바통)')}
+      {run(z0 + 6 * u, '#16a34a', '받는 주자')}
+      <path d={`M ${z0 + 7.5 * u} ${y0 + lane / 2} L ${z0 + 12 * u} ${y0 + lane / 2}`} stroke={LINE} strokeWidth={10} markerEnd="url(#arr)" />
+      <Dim x1={z0} y1={y0 + lane + 150} x2={sc} y2={y0 + lane + 150} label="20 m" size={50} dy={44} />
+      <Dim x1={sc} y1={y0 + lane + 150} x2={z1} y2={y0 + lane + 150} label="10 m" size={50} dy={44} />
+      <Dim x1={z0} y1={y0 + lane + 270} x2={z1} y2={y0 + lane + 270} label="바통 넘기는 구역 30 m (4×100 m)" size={50} dy={44} />
+      <text x={L - 20} y={y0 + lane / 2} fontSize={56} fontWeight={800} fill={LINE} textAnchor="end" dominantBaseline="middle">→</text>
+      <text x={L - 10} y={y0 + lane + 66} fontSize={46} fill={INK} textAnchor="end">달리는 방향</text>
+    </Frame>
+  )
+}
+
+/* World Athletics C2.1 TR29 도움닫기 길 너비 1.22 m · 발구름판 1.22 m × 0.20 m, 앞 끝 = 구름선 · 모래밭 너비 2.75~3 m ·
+ * TR30 구름선 → 모래밭 앞 1~3 m, 구름선 → 모래밭 끝 10 m 이상 · TR29 기록은 몸이 남긴 가장 가까운 자국 → 구름선, 구름선에 수직. 1 m = 80 */
+function LongJumpPit() {
+  const u = 80
+  const cy = 260
+  const board = 6 * u
+  const pit0 = board + 0.2 * u + 2 * u
+  const pitL = 8 * u
+  const mark = pit0 + 3.4 * u
+  return (
+    <Frame w={pit0 + pitL + 40} h={540} m={110} title="멀리뛰기 발구름판과 모래밭 (World Athletics 기술 규칙 29 · 30)">
+      <rect x={0} y={cy - 0.61 * u} width={board} height={1.22 * u} fill="#c2410c" />
+      <text x={board / 2} y={cy} fontSize={46} fill={LINE} textAnchor="middle" dominantBaseline="middle">도움닫기 길 →</text>
+      <Dim x1={-40} y1={cy - 0.61 * u} x2={-40} y2={cy + 0.61 * u} label="1.22 m" size={40} dx={-34} />
+      <rect x={board} y={cy - 0.61 * u} width={0.2 * u} height={1.22 * u} fill="#ffffff" stroke={INK} strokeWidth={4} />
+      <rect x={board + 0.2 * u} y={cy - 0.61 * u} width={2 * u} height={1.22 * u} fill="#c2410c" />
+      <line x1={board + 0.2 * u} y1={cy - 1.9 * u} x2={board + 0.2 * u} y2={cy + 1.9 * u} stroke="#e11d48" strokeWidth={8} />
+      <text x={board + 0.2 * u} y={cy - 1.9 * u - 24} fontSize={48} fontWeight={800} fill="#e11d48" textAnchor="middle">구름선</text>
+      <text x={board + 0.1 * u} y={cy + 0.61 * u + 60} fontSize={42} fill={INK} textAnchor="end">발구름판 (흰색) 1.22 m × 0.20 m</text>
+      <rect x={pit0} y={cy - 1.5 * u} width={pitL} height={3 * u} fill="#fcd9a0" stroke="#b45309" strokeWidth={5} />
+      <text x={pit0 + pitL - 30} y={cy + 1.5 * u - 30} fontSize={44} fill="#7c2d12" textAnchor="end">모래밭 · 너비 2.75~3 m</text>
+      <ellipse cx={mark + 0.3 * u} cy={cy + 0.15 * u} rx={0.5 * u} ry={0.22 * u} fill="#b45309" opacity={0.6} />
+      <ellipse cx={mark - 0.05 * u} cy={cy - 0.35 * u} rx={0.16 * u} ry={0.12 * u} fill="#7c2d12" />
+      <text x={mark + 0.6 * u} y={cy - 0.95 * u} fontSize={42} fill={INK} textAnchor="middle">가장 가까운 자국</text>
+      <line x1={board + 0.2 * u} y1={cy - 0.35 * u} x2={mark - 0.05 * u} y2={cy - 0.35 * u} stroke="#2563eb" strokeWidth={8} markerEnd="url(#arr)" />
+      <text x={(board + 0.2 * u + pit0) / 2} y={cy - 0.35 * u - 28} fontSize={46} fontWeight={800} fill="#2563eb" textAnchor="middle">기록</text>
+      <Dim x1={board + 0.2 * u} y1={cy + 2.9 * u} x2={pit0} y2={cy + 2.9 * u} label="1~3 m" size={44} dy={40} />
+      <Dim x1={board + 0.2 * u} y1={cy - 2.9 * u} x2={pit0 + pitL} y2={cy - 2.9 * u} label="구름선 → 모래밭 끝 10 m 이상" size={44} dy={-38} />
+    </Frame>
+  )
+}
+
 type BdStep = { head: string; score: string; note: string; a: [string, string]; b: [string, string]; srv: string; rcv: string }
 // a = [A팀 오른쪽 서비스 코트(그림 아래), 왼쪽(그림 위)], b = [B팀 오른쪽(그림 위), 왼쪽(그림 아래)] — 빈 글자 = 아무도 없음
 function BdOrder({ title, steps, summary }: { title: string; steps: BdStep[]; summary: string[] }) {
@@ -1447,5 +1521,9 @@ export default function CourtDiagram({ court }: { court: CourtId }) {
       return <HandballLines />
     case 'floorball':
       return <FloorballRink />
+    case 'relayZone':
+      return <RelayZone />
+    case 'longJump':
+      return <LongJumpPit />
   }
 }

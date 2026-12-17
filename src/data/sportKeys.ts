@@ -318,14 +318,14 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   athletics: {
     keys: [
-      { title: '부정 출발 한 번에 실격', line: '출발 신호 전에 움직이면 부정 출발이에요. 국제 규칙은 한 번에 실격이에요.', ref: '플레이북', visual: { kind: 'timer', n: 1, unit: '번이면 실격', label: '부정 출발' } },
-      { title: '바통은 30 m 안에서', line: '이어달리기 바통은 30 m 테이크오버 존 안에서 손에서 손으로 넘겨요.', ref: '플레이북', visual: { kind: 'distance', label: '30 m', note: '테이크오버 존 안에서만' } },
-      { title: '높이뛰기 3번 실패', line: '한 발로 굴러 넘고, 3번 연달아 실패하면 탈락이에요.', ref: '플레이북', visual: { kind: 'fouls', n: 3, label: '3번째 실패 → 탈락' } },
-      { title: '멀리뛰기 구름판', line: '구름판 앞 끝선을 넘으면 파울. 기록은 끝선에서 가장 가까운 자국까지.', ref: '플레이북', visual: { kind: 'distance', label: '기록', note: '구름판 끝 → 가장 가까운 자국' } },
+      { title: '부정 출발은 실격', line: '출발 신호 전에 움직이면 부정 출발이에요. 국제 규칙은 한 번에 실격이에요.', ref: 'TR 16', visual: { kind: 'timer', n: 1, unit: '번이면 실격', label: '부정 출발' } },
+      { title: '바통은 30 m 안에서', line: '이어달리기 바통은 30 m 구역 안에서 손에서 손으로 넘겨요. 판정은 바통 위치로 해요.', ref: 'TR 24.3', visual: { kind: 'distance', label: '30 m', note: '바통 넘기는 구역 안에서만' } },
+      { title: '높이뛰기 3번 실패', line: '한 발로 굴러 넘고, 3번 연달아 실패하면 탈락이에요.', ref: 'TR 26 · 27', visual: { kind: 'fouls', n: 3, label: '3번째 실패 → 탈락' } },
+      { title: '멀리뛰기 구름선', line: '구름선을 넘어 밟으면 파울. 기록은 구름선에서 가장 가까운 자국까지.', ref: 'TR 29 · 30', visual: { kind: 'distance', label: '기록', note: '구름선 → 가장 가까운 자국' } },
     ],
     quiz: [
-      { q: '높이뛰기는 두 발로 동시에 굴러 뛰어도 된다.', a: false, why: '반드시 한 발로 굴러요.', ref: '플레이북' },
-      { q: '멀리뛰기 기록은 발뒤꿈치 자국까지가 아니라, 구름판에서 가장 가까운 자국까지 잰다.', a: true, why: '손 · 엉덩이가 뒤로 닿으면 그 자국까지예요.', ref: '플레이북' },
+      { q: '높이뛰기는 두 발로 동시에 굴러 뛰어도 된다.', a: false, why: '반드시 한 발로 굴러요.', ref: 'TR 27' },
+      { q: '멀리뛰기 기록은 구름선에서 모래에 남은 가장 가까운 자국까지 잰다.', a: true, why: '손 · 엉덩이가 뒤로 닿으면 그 자국까지예요.', ref: 'TR 29' },
       { q: '50 m 달리기는 올림픽 정식 종목이다.', a: false, why: '50 m는 국제 공식 종목이 아니에요(학교 · PAPS에서 써요).', ref: '플레이북' },
     ],
   },
