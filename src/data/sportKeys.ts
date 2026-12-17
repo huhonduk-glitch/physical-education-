@@ -158,15 +158,18 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
   },
   badminton: {
     keys: [
-      { title: '서브는 허리 아래', line: '칠 때 셔틀 전체가 바닥에서 1.15 m 아래에 있어야 하고, 라켓은 셔틀 코르크를 먼저 쳐요.', ref: '9.1.5 · 9.1.6', img: 'sports/ai/bd-key-1.jpg', visual: { kind: 'serveHeight' } },
-      { title: '짝수 오른쪽 · 홀수 왼쪽', line: '서브하는 쪽 점수가 0이나 짝수면 오른쪽, 홀수면 왼쪽에서 대각선으로 서브해요.', ref: '10 · 11', img: 'sports/ai/bd-key-2.jpg', visual: { kind: 'serveSide' } },
+      { title: '단식은 좁게 · 복식은 넓게', line: '단식은 안쪽 옆줄, 복식은 바깥 옆줄 안이 인이에요. 끝줄은 둘 다 맨 끝 선이에요.', why: '복식 롱 서비스 라인(끝줄 0.76 m 안쪽)은 서브에만 써요.', ref: '도표 A', visual: { kind: 'singlesDoubles', alley: 0.46 / 6.1, singles: '너비 5.18 m', doubles: '너비 6.10 m' } },
+      { title: '서브는 허리 아래', line: '칠 때 셔틀 전체가 바닥에서 1.15 m 아래에 있어야 하고, 라켓은 셔틀 코르크를 먼저 쳐요.', why: '셔틀을 돌려서 놓으면 안 돼요(2025 규칙).', ref: '9.1.5 · 9.1.6', img: 'sports/ai/bd-key-1.jpg', visual: { kind: 'serveHeight' } },
+      { title: '짝수 오른쪽 · 홀수 왼쪽', line: '서브하는 쪽 점수가 0이나 짝수면 오른쪽, 홀수면 왼쪽에서 대각선으로 서브해요.', why: '복식은 서브하는 팀이 이기면 서버만 자리를 바꿔요.', ref: '10 · 11', img: 'sports/ai/bd-key-2.jpg', visual: { kind: 'serveSide' } },
       { title: '21점 · 랠리마다 1점', line: '랠리를 이긴 쪽이 1점, 21점을 먼저 내면 게임. 3게임 중 2게임을 이기면 승리예요.', why: '20-20이면 2점 차, 29-29면 30점째에서 끝나요.', ref: '7.1 ~ 7.5', img: 'sports/ai/bd-key-3.jpg', visual: { kind: 'points', items: [{ n: '21', label: '게임' }, { n: '2', label: '20-20이면 점수 차' }, { n: '30', label: '최대' }] } },
-      { title: '네트 닿으면 폴트', line: '경기 중 라켓 · 몸 · 옷이 네트에 닿거나 네트 위로 상대 코트에 들어가면 폴트예요.', ref: '13.4', img: 'sports/ai/bd-key-4.jpg', visual: { kind: 'noContact' } },
+      { title: '네트 닿으면 폴트', line: '경기 중 라켓 · 몸 · 옷이 네트에 닿거나 네트 위로 상대 코트에 들어가면 폴트예요.', ref: '13.4', img: 'sports/ai/bd-key-4.jpg', visual: { kind: 'netTouch', label: '라켓 · 몸 · 옷이 네트에 닿으면', note: '폴트 — 상대가 1점' } },
     ],
     quiz: [
       { q: '서브하는 쪽 점수가 7점이면 왼쪽에서 서브한다.', a: true, why: '홀수면 왼쪽 서비스 코트예요.', ref: '10 · 11' },
+      { q: '복식 랠리 중 셔틀이 복식 롱 서비스 라인과 끝줄 사이에 떨어지면 아웃이다.', a: false, why: '그 줄은 서브에만 써요. 랠리 중에는 끝줄까지 인이에요.', ref: '도표 A' },
+      { q: '복식에서 받는 팀이 랠리를 이기면 받는 팀 선수들이 좌우 자리를 바꾼다.', a: false, why: '자리는 그대로, 서브권만 넘어가요. 서브하다 점수를 낼 때만 서버가 옮겨요.', ref: '11.1.5 · 11.3' },
       { q: '20-20이 되면 다음 1점을 낸 쪽이 게임을 이긴다.', a: false, why: '2점 먼저 앞서야 해요(29-29면 30점째).', ref: '7.4 · 7.5' },
-      { q: '친 뒤 라켓이 네트 위로 넘어가는 것은 괜찮다.', a: true, why: '친 뒤 따라가는 것은 괜찮아요.', ref: '13.4' },
+      { q: '친 뒤 라켓이 네트 위로 넘어가는 것은 괜찮다.', a: true, why: '친 뒤 따라가는 것은 괜찮아요.', ref: '13.4.2' },
     ],
   },
   // 네트형 추가 (2026-10-30): ITTF 2026 · USA Pickleball 2026 · IKBF 2024 원문을 읽고 sportsNet.ts에 조항을 단 내용에서 골랐다
@@ -175,7 +178,7 @@ export const SPORT_KEYS: Record<string, SportKeys> = {
       { title: '던져 올려 서브', line: '손바닥에 공을 올려놓고 16 cm 이상 거의 똑바로 던져 올린 뒤, 떨어질 때 쳐요.', why: '내 코트에 한 번, 상대 코트에 한 번 튀어야 해요. 복식은 오른쪽에서 대각선으로.', ref: '2.6.1 ~ 2.6.3', visual: { kind: 'toss' } },
       { title: '2점마다 서브 교대', line: '2점이 날 때마다 서브하는 사람이 바뀌어요. 10-10부터는 1점마다 바꿔요.', ref: '2.13.3', visual: { kind: 'timer', n: 2, unit: '점마다', label: '서브 교대' } },
       { title: '11점 · 2점 차', line: '랠리를 이기면 1점, 11점을 먼저 내면 게임. 10-10이면 2점 앞설 때까지 해요.', ref: '2.10 · 2.11.1', visual: { kind: 'points', items: [{ n: '1', label: '랠리마다' }, { n: '11', label: '게임' }, { n: '2', label: '10-10이면 점수 차' }] } },
-      { title: '탁구대 · 네트 건드리기', line: '경기 중 탁구대를 움직이거나 네트에 닿거나, 치지 않는 손을 탁구대에 짚으면 상대 점수예요.', ref: '2.10.1.9 ~ 2.10.1.11', visual: { kind: 'noContact' } },
+      { title: '탁구대 · 네트 건드리기', line: '경기 중 탁구대를 움직이거나 네트에 닿거나, 치지 않는 손을 탁구대에 짚으면 상대 점수예요.', ref: '2.10.1.9 ~ 2.10.1.11', visual: { kind: 'netTouch', label: '탁구대 · 네트를 건드리면', note: '상대 점수 — 치지 않는 손도 짚지 않아요' } },
     ],
     quiz: [
       { q: '서브가 네트에 닿고 상대 코트에 맞게 들어가면 다시 한다.', a: true, why: '서브가 네트에 닿고 맞게 들어가면 렛(다시 하기)이에요.', ref: '2.9.1.1' },

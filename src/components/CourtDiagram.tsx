@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
  * 경기장 그림 (2026-10-27): 공식 규칙서 치수 그대로 미터 단위로 그린다(사진 · 남의 그림을 쓰지 않음 → 저작권 걱정 없음).
  * 숫자 출처는 src/data/sports.ts 각 종목 '경기장' 절의 조항. PPT로 내보낼 때도 이 SVG를 그림으로 바꿔 쓴다.
  */
-export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball'
+export type CourtId = 'basketball' | 'football' | 'futsal' | 'netball' | 'tchoukball' | 'ultimate' | 'tabletennis' | 'pickleball' | 'kinball' | 'bigvolleyball' | 'platebaseball' | 'badminton' | 'badmintonPlay' | 'badmintonServe' | 'badmintonDoublesOrder' | 'badmintonSinglesOrder'
 
 const INK = '#1f2937'
 const LINE = '#ffffff'
@@ -395,6 +395,263 @@ function BigVolleyball() {
   )
 }
 
+/*
+ * 배드민턴 (2026-12-17): cm 단위. BWF Laws of Badminton(2025-04-26 v5.0) 제1조 · Diagram A —
+ * 13.40 m × 6.10 m(복식), 단식 옆줄은 복식 옆줄 0.46 m 안쪽(5.18 m), 짧은 서비스 라인은 네트에서 1.98 m,
+ * 복식 롱 서비스 라인은 끝줄 0.76 m 안쪽, 센터 라인은 짧은 서비스 라인 ~ 끝줄. 선(40 mm)은 그 구역에 들어감(1.3).
+ * 그림 방향: 왼쪽 선수는 오른쪽(→)을 보고 서므로 그 선수의 '오른쪽 서비스 코트'는 그림 아래쪽이다.
+ */
+const BD = { L: 1340, W: 610, side: 46, ssl: 198, dl: 76 }
+const BD_GREEN = '#2f7a56'
+const BD_OUT = '#9aa39f'
+const BD_TARGET = '#f2c14e'
+const BD_SERVER = '#8cc0f0'
+type BdArea = { x1: number; y1: number; x2: number; y2: number }
+const bdNet = BD.L / 2
+/** 서버(왼쪽 편 오른쪽 코트, 그림 아래) · 받는 곳(오른쪽 편 오른쪽 코트, 그림 위) */
+const BD_SERVE: Record<'singles' | 'doubles', { from: BdArea; to: BdArea }> = {
+  singles: { from: { x1: 0, y1: BD.W / 2, x2: bdNet - BD.ssl, y2: BD.W - BD.side }, to: { x1: bdNet + BD.ssl, y1: BD.side, x2: BD.L, y2: BD.W / 2 } },
+  doubles: { from: { x1: BD.dl, y1: BD.W / 2, x2: bdNet - BD.ssl, y2: BD.W }, to: { x1: bdNet + BD.ssl, y1: 0, x2: BD.L - BD.dl, y2: BD.W / 2 } },
+}
+const mid = (a: BdArea) => ({ x: (a.x1 + a.x2) / 2, y: (a.y1 + a.y2) / 2 })
+const box = (a: BdArea, fill: string, key?: string) => <rect key={key} x={a.x1} y={a.y1} width={a.x2 - a.x1} height={a.y2 - a.y1} fill={fill} />
+
+function BdLines({ lw = 5 }: { lw?: number }) {
+  const { L, W, side, ssl, dl } = BD
+  const ln = (x1: number, y1: number, x2: number, y2: number, k: string) => <line key={k} x1={x1} y1={y1} x2={x2} y2={y2} stroke={LINE} strokeWidth={lw} />
+  return (
+    <g>
+      <rect x={0} y={0} width={L} height={W} fill="none" stroke={LINE} strokeWidth={lw} />
+      {ln(0, side, L, side, 's1')}
+      {ln(0, W - side, L, W - side, 's2')}
+      {ln(dl, 0, dl, W, 'd1')}
+      {ln(L - dl, 0, L - dl, W, 'd2')}
+      {ln(bdNet - ssl, 0, bdNet - ssl, W, 'v1')}
+      {ln(bdNet + ssl, 0, bdNet + ssl, W, 'v2')}
+      {ln(0, W / 2, bdNet - ssl, W / 2, 'c1')}
+      {ln(bdNet + ssl, W / 2, L, W / 2, 'c2')}
+      <line x1={bdNet} y1={-24} x2={bdNet} y2={W + 24} stroke="#111827" strokeWidth={lw * 2.4} />
+      <circle cx={bdNet} cy={-24} r={13} fill="#111827" />
+      <circle cx={bdNet} cy={W + 24} r={13} fill="#111827" />
+    </g>
+  )
+}
+
+/** 코트 하나. area = 경기 중 안(in)으로 치는 곳, serve = 서비스 코트 보이기 */
+function BdCourt({ x = 0, y = 0, area, serve, sides = false, children }: { x?: number; y?: number; area?: 'singles' | 'doubles'; serve?: 'singles' | 'doubles'; sides?: boolean; children?: ReactNode }) {
+  const { L, W, side } = BD
+  const s = serve ? BD_SERVE[serve] : null
+  const t = { fontSize: 46, fill: LINE, fillOpacity: 0.75, textAnchor: 'middle' as const, dominantBaseline: 'middle' as const, fontWeight: 700 }
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <rect x={0} y={0} width={L} height={W} fill={area === 'singles' ? BD_OUT : BD_GREEN} />
+      {area === 'singles' && box({ x1: 0, y1: side, x2: L, y2: W - side }, BD_GREEN)}
+      {s && box(s.from, BD_SERVER)}
+      {s && box(s.to, BD_TARGET)}
+      <BdLines />
+      {area === 'singles' && [side / 2, W - side / 2].map((cy) => (
+        <text key={cy} x={L / 4} y={cy} {...t} fontSize={34} fill="#111827" fillOpacity={0.8}>아웃</text>
+      ))}
+      {sides && (
+        <g>
+          <text x={(bdNet - BD.ssl) / 2} y={W * 0.25} {...t}>왼쪽</text>
+          <text x={(bdNet - BD.ssl) / 2} y={W * 0.75} {...t}>오른쪽</text>
+          <text x={L - (bdNet - BD.ssl) / 2} y={W * 0.25} {...t}>오른쪽</text>
+          <text x={L - (bdNet - BD.ssl) / 2} y={W * 0.75} {...t}>왼쪽</text>
+        </g>
+      )}
+      {s && <BdArrow from={mid(s.from)} to={mid(s.to)} />}
+      {children}
+    </g>
+  )
+}
+
+function BdArrow({ from, to }: { from: { x: number; y: number }; to: { x: number; y: number } }) {
+  const cx = (from.x + to.x) / 2
+  const cy = Math.min(from.y, to.y) - 60
+  return (
+    <g>
+      <path d={`M ${from.x} ${from.y} Q ${cx} ${cy} ${to.x} ${to.y}`} fill="none" stroke="#111827" strokeWidth={9} strokeDasharray="26 16" markerEnd="url(#bdarr)" />
+      <circle cx={from.x} cy={from.y} r={22} fill="#1d4ed8" stroke={LINE} strokeWidth={6} />
+    </g>
+  )
+}
+
+const BdDefs = () => (
+  <defs>
+    <marker id="bdarr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#111827" />
+    </marker>
+  </defs>
+)
+
+function BadmintonLines() {
+  const { L, W, side, ssl, dl } = BD
+  // 번호를 단 선과 그 이름 (BWF Diagram A의 선 이름을 우리말로)
+  const marks: { n: number; x: number; y: number; name: string }[] = [
+    { n: 1, x: 0, y: W * 0.62, name: '끝줄 = 단식 롱 서비스 라인' },
+    { n: 2, x: dl, y: W * 0.38, name: '복식 롱 서비스 라인' },
+    { n: 3, x: bdNet - ssl, y: W * 0.62, name: '짧은 서비스 라인' },
+    { n: 4, x: (bdNet - ssl) * 0.55, y: W / 2, name: '센터 라인' },
+    { n: 5, x: L * 0.3, y: side, name: '단식 옆줄' },
+    { n: 6, x: L * 0.3, y: W, name: '복식 옆줄' },
+  ]
+  return (
+    <Frame w={L + 1080} h={W + 180} m={150} title="배드민턴 코트 선 이름과 치수 (BWF 경기 규칙 제1조)">
+      <BdCourt sides />
+      {marks.map((m) => (
+        <g key={m.n}>
+          <circle cx={m.x} cy={m.y} r={34} fill="#f97316" stroke={LINE} strokeWidth={5} />
+          <text x={m.x} y={m.y + 2} fontSize={44} fontWeight={800} fill={LINE} textAnchor="middle" dominantBaseline="middle">{m.n}</text>
+        </g>
+      ))}
+      <Dim x1={0} y1={-80} x2={L} y2={-80} label="13.40 m" size={56} dy={-40} />
+      <Dim x1={-80} y1={0} x2={-80} y2={W} label="6.10 m (복식)" size={48} dx={-40} />
+      <Dim x1={L + 70} y1={side} x2={L + 70} y2={W - side} label="5.18 m (단식)" size={48} dx={40} />
+      <Dim x1={0} y1={W + 80} x2={dl} y2={W + 80} label="0.76" size={44} dy={46} />
+      <Dim x1={dl} y1={W + 80} x2={bdNet - ssl} y2={W + 80} label="3.88 m" size={50} dy={46} />
+      <Dim x1={bdNet - ssl} y1={W + 80} x2={bdNet} y2={W + 80} label="1.98 m" size={50} dy={46} />
+      <text x={bdNet + 30} y={W + 140} fontSize={48} fill={INK}>네트: 가운데 1.524 m · 옆줄 위 1.55 m</text>
+      {marks.map((m, i) => (
+        <g key={m.n} transform={`translate(${L + 200} ${20 + i * 115})`}>
+          <circle cx={0} cy={0} r={34} fill="#f97316" />
+          <text x={0} y={2} fontSize={44} fontWeight={800} fill={LINE} textAnchor="middle" dominantBaseline="middle">{m.n}</text>
+          <text x={56} y={2} fontSize={58} fill={INK} dominantBaseline="middle">{m.name}</text>
+        </g>
+      ))}
+    </Frame>
+  )
+}
+
+/** 두 코트를 옆으로 견줌 (장 전체 그림용) */
+function BdPair({ title, rows }: { title: string; rows: { label: string; note: string; area?: 'singles' | 'doubles'; serve?: 'singles' | 'doubles' }[] }) {
+  const gap = 200
+  const top = 230
+  return (
+    <Frame w={rows.length * (BD.L + gap) - gap} h={BD.W + top + 40} m={60} title={title}>
+      <BdDefs />
+      {rows.map((r, i) => {
+        const x = i * (BD.L + gap)
+        return (
+          <g key={r.label}>
+            <text x={x} y={90} fontSize={84} fontWeight={800} fill={INK}>{r.label}</text>
+            <text x={x} y={170} fontSize={50} fill={INK}>{r.note}</text>
+            <BdCourt x={x} y={top} area={r.area} serve={r.serve} />
+          </g>
+        )
+      })}
+    </Frame>
+  )
+}
+
+const BadmintonPlay = () => (
+  <BdPair
+    title="배드민턴 단식과 복식 경기 코트 비교"
+    rows={[
+      { label: '단식', note: '안쪽 옆줄 · 끝줄 안 — 길고 좁게', area: 'singles' },
+      { label: '복식', note: '바깥 옆줄 · 끝줄 안 — 넓게', area: 'doubles' },
+    ]}
+  />
+)
+const BadmintonServe = () => (
+  <BdPair
+    title="배드민턴 단식과 복식 서비스 코트 비교"
+    rows={[
+      { label: '단식 서비스', note: '안쪽 옆줄 ~ 끝줄 — 좁고 길게', serve: 'singles' },
+      { label: '복식 서비스', note: '바깥 옆줄 ~ 복식 롱 서비스 라인 — 넓고 짧게', serve: 'doubles' },
+    ]}
+  />
+)
+
+/** 복식 서브 순서 (제11조): A1이 처음 서브, 받는 사람은 B1 */
+type BdStep = { head: string; score: string; note: string; a: [string, string]; b: [string, string]; srv: string; rcv: string }
+// a = [A팀 오른쪽 서비스 코트(그림 아래), 왼쪽(그림 위)], b = [B팀 오른쪽(그림 위), 왼쪽(그림 아래)] — 빈 글자 = 아무도 없음
+function BdOrder({ title, steps, summary }: { title: string; steps: BdStep[]; summary: string[] }) {
+  const pos = (who: string, p: BdStep) => {
+    const { L, W } = BD
+    const xA = (bdNet - BD.ssl) * 0.55
+    const xB = L - xA
+    if (p.a[0] === who) return { x: xA, y: W * 0.75 }
+    if (p.a[1] === who) return { x: xA, y: W * 0.25 }
+    if (p.b[0] === who) return { x: xB, y: W * 0.25 }
+    return { x: xB, y: W * 0.75 }
+  }
+  const colW = BD.L + 140
+  const rowH = BD.W + 420
+  const rows = Math.ceil((steps.length + 1) / 3)
+  return (
+    <Frame w={colW * 3 - 140} h={rowH * rows - 30} m={60} title={title}>
+      <BdDefs />
+      {steps.map((st, i) => {
+        const x = (i % 3) * colW
+        const y = Math.floor(i / 3) * rowH + 290
+        const from = pos(st.srv, st)
+        const end = pos(st.rcv, st)
+        // 화살촉이 받는 선수 원에 가리지 않게 원 바깥에서 멈춘다
+        const dx = from.x - end.x
+        const dy = from.y - 60 - end.y
+        const k = 80 / Math.hypot(dx, dy)
+        const to = { x: end.x + dx * k, y: end.y + dy * k }
+        return (
+          <g key={st.head}>
+            <text x={x} y={y - 190} fontSize={100} fontWeight={800} fill={INK}>{st.head}</text>
+            <text x={x + BD.L} y={y - 190} fontSize={100} fontWeight={800} fill="#1d4ed8" textAnchor="end">A {st.score} B</text>
+            <text x={x} y={y - 80} fontSize={70} fill={INK}>{st.note}</text>
+            <BdCourt x={x} y={y}>
+              <path d={`M ${from.x} ${from.y} Q ${(from.x + to.x) / 2} ${Math.min(from.y, to.y) - 60} ${to.x} ${to.y}`} fill="none" stroke={BD_TARGET} strokeWidth={12} strokeDasharray="30 18" markerEnd="url(#bdarr)" />
+              {[...st.a, ...st.b].filter(Boolean).map((who) => {
+                const p = pos(who, st)
+                const team = who[0] === 'A'
+                return (
+                  <g key={who}>
+                    <circle cx={p.x} cy={p.y} r={56} fill={team ? '#2563eb' : '#ea580c'} stroke={who === st.srv ? BD_TARGET : LINE} strokeWidth={who === st.srv ? 14 : 6} />
+                    <text x={p.x} y={p.y + 3} fontSize={52} fontWeight={800} fill={LINE} textAnchor="middle" dominantBaseline="middle">{who}</text>
+                  </g>
+                )
+              })}
+            </BdCourt>
+          </g>
+        )
+      })}
+      <g transform={`translate(${(steps.length % 3) * colW} ${(rows - 1) * rowH + 200})`}>
+        {summary.map((t, i) => (
+          <text key={t} x={0} y={i * 125 - 60} fontSize={84} fontWeight={i === summary.length - 1 ? 800 : 500} fill={INK}>{t}</text>
+        ))}
+      </g>
+    </Frame>
+  )
+}
+
+/** 복식 서브 순서 (제11조): A1이 처음 서브, 받는 사람은 B1 */
+const BadmintonDoublesOrder = () => (
+  <BdOrder
+    title="배드민턴 복식 서브 순서 (BWF 경기 규칙 제11조)"
+    steps={[
+      { head: '① 시작', score: '0 : 0', note: '0점(짝수) → 오른쪽 A1이 서브', a: ['A1', 'A2'], b: ['B1', 'B2'], srv: 'A1', rcv: 'B1' },
+      { head: '② A팀 득점', score: '1 : 0', note: '서버 A1만 왼쪽으로 옮김', a: ['A2', 'A1'], b: ['B1', 'B2'], srv: 'A1', rcv: 'B2' },
+      { head: '③ B팀 득점', score: '1 : 1', note: '자리 그대로 · 왼쪽 B2가 서브', a: ['A2', 'A1'], b: ['B1', 'B2'], srv: 'B2', rcv: 'A1' },
+      { head: '④ B팀 득점', score: '1 : 2', note: '서버 B2만 오른쪽으로 옮김', a: ['A2', 'A1'], b: ['B2', 'B1'], srv: 'B2', rcv: 'A2' },
+      { head: '⑤ A팀 득점', score: '2 : 2', note: '자리 그대로 · 오른쪽 A2가 서브', a: ['A2', 'A1'], b: ['B2', 'B1'], srv: 'A2', rcv: 'B2' },
+    ]}
+    summary={['팀 점수 짝수 → 오른쪽', '팀 점수 홀수 → 왼쪽', '서브 팀 득점 → 서버만 옮김', '받는 팀 득점 → 자리 그대로', '서브 차례', 'A1 → B2 → A2 → B1 …']}
+  />
+)
+
+/** 단식 서브 순서 (제10조) */
+const BadmintonSinglesOrder = () => (
+  <BdOrder
+    title="배드민턴 단식 서브 순서 (BWF 경기 규칙 제10조)"
+    steps={[
+      { head: '① 시작', score: '0 : 0', note: '0점(짝수) → 오른쪽에서 서브', a: ['A', ''], b: ['B', ''], srv: 'A', rcv: 'B' },
+      { head: '② A 득점', score: '1 : 0', note: '1점(홀수) → 왼쪽으로 옮김', a: ['', 'A'], b: ['', 'B'], srv: 'A', rcv: 'B' },
+      { head: '③ B 득점', score: '1 : 1', note: 'B가 서브권 · 1점 → 왼쪽', a: ['', 'A'], b: ['', 'B'], srv: 'B', rcv: 'A' },
+      { head: '④ B 득점', score: '1 : 2', note: '2점(짝수) → 오른쪽으로 옮김', a: ['A', ''], b: ['B', ''], srv: 'B', rcv: 'A' },
+      { head: '⑤ A 득점', score: '2 : 2', note: 'A가 서브권 · 2점 → 오른쪽', a: ['A', ''], b: ['B', ''], srv: 'A', rcv: 'B' },
+    ]}
+    summary={['서버 점수 짝수 → 오른쪽', '서버 점수 홀수 → 왼쪽', '서버 득점 → 옆 칸으로', '리시버 득점 → 서브권 넘어감', '받는 사람은 늘 대각선']}
+  />
+)
+
 function PlateBaseball() {
   // 크기는 학교 운동장에 맞춘다(공식 규격 없음) — 배치만 그림
   const c = 100
@@ -452,5 +709,15 @@ export default function CourtDiagram({ court }: { court: CourtId }) {
       return <BigVolleyball />
     case 'platebaseball':
       return <PlateBaseball />
+    case 'badminton':
+      return <BadmintonLines />
+    case 'badmintonPlay':
+      return <BadmintonPlay />
+    case 'badmintonServe':
+      return <BadmintonServe />
+    case 'badmintonDoublesOrder':
+      return <BadmintonDoublesOrder />
+    case 'badmintonSinglesOrder':
+      return <BadmintonSinglesOrder />
   }
 }

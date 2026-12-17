@@ -326,6 +326,20 @@ function SectionSlide({ slide, step }: { slide: Extract<Slide, { kind: 'section'
   const photo = ill ? null : fig
   const court = slide.figure?.kind === 'court' ? slide.figure : null
   const specOffset = slide.specs?.length ? 1 : 0
+  if (court?.big)
+    return (
+      <div className="relative flex h-full flex-col overflow-hidden bg-black p-[3%] tall:overflow-y-auto">
+        <Eyebrow n={slide.chapter} label={slide.title} />
+        <H>{slide.lead ?? slide.title}</H>
+        {slide.notes && <p className="mt-[1%] text-[clamp(0.9rem,1.8vw,1.4rem)] font-bold text-[#2997ff]">{slide.items.map((it) => it.t).join('   ·   ')}</p>}
+        <figure className="mt-[1.5%] flex min-h-0 flex-1 flex-col items-center justify-center">
+          <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl [&>svg]:h-full [&>svg]:w-auto tall:[&>svg]:h-auto tall:[&>svg]:w-full">
+            <CourtDiagram court={court.court} />
+          </div>
+          <figcaption className="mt-2 text-center text-[clamp(0.7rem,1.2vw,0.95rem)] text-[#86868b]">{court.caption}</figcaption>
+        </figure>
+      </div>
+    )
   return (
     <div className="relative h-full overflow-hidden bg-black">
       {photo && <PhotoBleed photo={photo.photo} caption={photo.caption} />}

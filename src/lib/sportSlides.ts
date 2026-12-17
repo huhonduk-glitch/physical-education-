@@ -29,7 +29,7 @@ export function stepsOf(s: Slide): number {
     case 'key':
       return s.key.img ? 0 : s.key.why ? 2 : 1
     case 'section':
-      return teachImage(s) ? 0 : s.items.length + (s.specs?.length ? 1 : 0)
+      return teachImage(s) || (s.figure?.kind === 'court' && s.figure.big) ? 0 : s.items.length + (s.specs?.length ? 1 : 0)
     case 'quiz':
       return 1
     default:
