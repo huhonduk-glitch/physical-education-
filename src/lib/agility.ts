@@ -4,8 +4,8 @@
  * - 출발 = 엉덩이가 움직이기 시작한 때(출발 신호는 영상에서 알 수 없음), 끝 = 출발 자리를 다시 지난 때
  * - 구간마다 걸린 시간 · 가장 빠른 속도, 방향 바꾸기마다 걸린 시간 · 낮춘 깊이 · 무릎 각도
  * - m/s는 키를 넣으면 키로, 없으면 '방향 바꾼 두 자리 사이 = 구간 거리'로 어림한다 (엉덩이는 선까지 가지 않으므로 거칠다)
- * - 코스 끝(앞 · 뒤)에서 찍은 영상(입시 영상에 많음)은 가로 자리 대신 '화면 속 몸 크기'로 거리를 본다: 거리 ∝ 1 / 몸 크기
- *   (몸 크기가 p95/p5로 1.6배 넘게 바뀌면 끝에서 찍은 것으로 봄). 이때는 방향 바꾸기 자세(낮춘 깊이 · 무릎)를 재지 않는다
+ * - 코스 끝(앞 · 뒤)에서 찍은 영상(몸 크기가 p95/p5로 1.6배 넘게 바뀜)은 재지 않는다 (2026-12-17 센서 기록이 있는 실제 입시 영상 3개로 확인:
+ *   멀리 가면 사람이 작아져 1~2초씩 놓치고, 결승선을 지나는 순간이 화면 밖이고, 원근 때문에 거리가 고르지 않아 1.24초 · 8.77초(센서 7.32 · 7.86) 같은 틀린 값이 나왔다)
  * 기록(초)은 스톱워치 · 전자계측이 우선이다. 점수 · 등급은 만들지 않는다.
  */
 import { jointAngle } from './motion'
@@ -16,9 +16,9 @@ export interface ShuttleTurn {
   at: number
   /** 엉덩이 가로 속도가 앞 구간 최고의 40% 아래였던 시간 = 멈췄다 다시 나가는 시간 (초) */
   time: number
-  /** 서 있을 때보다 엉덩이를 낮춘 깊이 (다리 길이 배수) — 끝에서 찍었으면 null */
-  lower: number | null
-  /** 방향 바꿀 때 가장 굽힌 무릎 각도 — 끝에서 찍었으면 null */
+  /** 서 있을 때보다 엉덩이를 낮춘 깊이 (다리 길이 배수) */
+  lower: number
+  /** 방향 바꿀 때 가장 굽힌 무릎 각도 */
   knee: number | null
 }
 export interface ShuttleLeg { from: number; to: number; time: number; peak: number }
@@ -32,8 +32,6 @@ export interface Shuttle {
   /** 엉덩이 가로 이동 1단위 = 몇 m (어림) */
   mPerUnit: number
   scaleBy: 'height' | 'course'
-  /** side = 옆에서, end = 코스 끝(앞 · 뒤)에서 찍음 */
-  view: 'side' | 'end'
 }
 
 const r2 = (x: number) => Math.round(x * 100) / 100
@@ -43,14 +41,14 @@ const pct = (a: number[], p: number) => {
 }
 
 /**
- * 코스 위 자리 신호: 옆에서 찍었으면 엉덩이 가로 자리, 끝에서 찍었으면 1 / 몸 크기(어깨~발목).
+ * 코스 위 자리 신호: 옆에서 찍었으면 엉덩이 가로 자리, 끝에서 찍었으면 발 높이(몸 크기가 크게 바뀌면 끝에서 찍은 것).
  * unit = 문턱 단위 (옆 = 다리 길이, 끝 = 신호 폭의 1/10 — shortcut: 10m 코스를 다리 약 10개로 본 어림, 다른 거리면 문턱이 어긋날 수 있음)
  */
 export function courseSignal(s: Series): { pos: number[]; view: 'side' | 'end'; unit: number } {
   const size = s.t.map((_, i) => Math.hypot(s.j.shoulder[i].x - s.j.ankle[i].x, s.j.shoulder[i].y - s.j.ankle[i].y))
   if (pct(size, 0.95) > 1.6 * pct(size, 0.05)) {
-    const m = pct(size, 0.5)
-    const pos = size.map((z) => m / Math.max(z, 1e-6))
+    // 거리는 발이 바닥에 닿은 화면 높이로 (멀수록 화면 위). 예전 '1 / 몸 크기'는 선을 짚으려 숙이면 몸이 작아져 멀리 간 것처럼 튀었다 (2026-12-17 실제 입시 영상)
+    const pos = s.t.map((_, i) => -Math.max(s.j.ankle[i].y, s.j.heel[i].y, s.j.toe[i].y))
     return { pos, view: 'end', unit: (Math.max(...pos) - Math.min(...pos)) / 10 }
   }
   return { pos: s.j.hip.map((p) => p.x), view: 'side', unit: s.leg }
@@ -94,6 +92,7 @@ function turnsOf(x: number[], from = 0): number[] {
 
 export function shuttleAnalysis(s: Series, legM = 10, cmPerUnit: number | null = null): Shuttle | null {
   const { pos: x, view, unit } = courseSignal(s)
+  if (view === 'end') return null // 코스 끝에서 찍은 영상은 믿을 만큼 못 잰다 (맨 위 설명)
   const n = x.length
   const v = velOf(s, x)
   const vmax = Math.max(...v.map(Math.abs))
@@ -101,7 +100,6 @@ export function shuttleAnalysis(s: Series, legM = 10, cmPerUnit: number | null =
   // 출발: 처음으로 빨라진 때(최고의 30%)에서 거꾸로 거의 멈춘 때(다리 0.3배/초)까지
   let start = v.findIndex((q) => Math.abs(q) > 0.3 * vmax)
   while (start > 0 && Math.abs(v[start - 1]) > 0.3 * unit) start--
-  if (view === 'end') cmPerUnit = null // 몸 크기 신호는 키로 m를 바꿀 수 없음 → 구간 거리로
   const turns = turnsOf(x, start)
   if (!turns.length) return null
   // 끝: 마지막으로 방향 바꾼 뒤 출발 자리를 지난 때 (장면 사이는 직선으로 이어 시각을 어림)
@@ -123,7 +121,6 @@ export function shuttleAnalysis(s: Series, legM = 10, cmPerUnit: number | null =
   const dists = turns.length >= 2 ? turns.slice(1).map((t, k) => Math.abs(x[t] - x[turns[k]])) : [Math.abs(x[turns[0]] - x0)]
   const course = dists.reduce((a, b) => a + b, 0) / dists.length
   const mPerUnit = cmPerUnit ? cmPerUnit / 100 : legM / (course || 1)
-  const side = view === 'side'
   const legs = marks.slice(1).map((to, k) => {
     const from = marks[k]
     let peak = 0
@@ -140,14 +137,14 @@ export function shuttleAnalysis(s: Series, legM = 10, cmPerUnit: number | null =
     while (b < marks[k + 2] && Math.abs(v[b + 1]) < slow) b++
     let low = t
     let knee: number | null = null
-    for (let i = a; i <= b && side; i++) {
+    for (let i = a; i <= b; i++) {
       if (s.j.hip[i].y > s.j.hip[low].y) low = i
       const kn = jointAngle(s.j.hip[i], s.j.knee[i], s.j.ankle[i])
       if (kn !== null && (knee === null || kn < knee)) knee = kn
     }
-    return { at: t, time: r2(s.t[b] - s.t[a]), lower: side ? r2((s.j.hip[low].y - stand) / s.leg) : null, knee }
+    return { at: t, time: r2(s.t[b] - s.t[a]), lower: r2((s.j.hip[low].y - stand) / s.leg), knee }
   })
-  return { start, finish, total, legs, turns: out, mPerUnit, scaleBy: cmPerUnit ? 'height' : 'course', view }
+  return { start, finish, total, legs, turns: out, mPerUnit, scaleBy: cmPerUnit ? 'height' : 'course' }
 }
 
 /** 고칠 점 후보 (판정 아님): 다른 방향 바꾸기보다 0.2초 넘게 오래 걸린 곳, 앞 구간보다 뒤 구간이 0.3초 넘게 느려짐 */

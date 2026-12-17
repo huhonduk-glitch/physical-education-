@@ -64,7 +64,7 @@ describe('tacticPresetLink · 기본 전술', () => {
   it('전술보드에 없는 종목은 버튼 목록이 없고, 있는 종목 id는 모두 tpl-', () => {
     for (const id of ['ultimate', 'pickleball', 'tennis', 'baseball', 'softball', 'gymnastics', 'jumprope', 'discgolf']) expect(TACTIC_PRESETS[id]).toBeUndefined()
     const ids = Object.values(TACTIC_PRESETS).flat().map((t) => t.id)
-    expect(ids.length).toBe(44)
+    expect(ids.length).toBe(70) // 전술보드 v1.6.0 75개 − 피구 5개
     expect(new Set(ids).size).toBe(ids.length)
     // 버튼이 실제로 보이려면 그 종목에 붙일 절이 있어야 한다
     for (const sp of Object.keys(TACTIC_PRESETS)) expect(sportOf(sp)?.sections.some((x) => x.title === tacticSectionOf(sp)), sp).toBe(true)
