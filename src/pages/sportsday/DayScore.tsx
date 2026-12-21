@@ -114,6 +114,14 @@ export default function DayScore() {
         <RankList rows={rows} top={top} />
         <p className="hint">합계가 같으면 1위가 많은 반, 그다음 2위가 많은 반이 앞이에요. 다 같으면 같은 순위예요.</p>
       </section>
+      {/* 여러 기기에서 같이 띄울 때만 교사가 따로 만든 앱 (2026-12-22 교사 판단 요청 → 하루 행사는 이 화면, 여러 기기는 그 앱) */}
+      <p className="hint px-1">
+        이 점수는 이 기기에만 있어요. 본부석 폰에서 넣고 강당 TV는 다른 기기로 띄우려면{' '}
+        <a className="font-bold text-brand underline" href="https://huhonduk-glitch.github.io/sports-day-scoreboard/" target="_blank" rel="noopener noreferrer">
+          체육대회 점수판 앱
+        </a>
+        (여러 기기에 바로 반영 · 교사 PIN)을 써요.
+      </p>
       {big && <BigBoard rows={rows} top={top} done={done} all={board.events.length} onClose={() => setBig(false)} />}
     </div>
   )
