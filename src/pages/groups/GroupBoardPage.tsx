@@ -21,7 +21,7 @@ import { todayStr } from '../../lib/dates'
 import { memberNo, saveLastGroup, SEMESTER_LABEL } from '../../lib/groups'
 import { holdersOn } from '../../lib/classRoles'
 import { pointTally, summarizeDay } from '../../lib/recordStats'
-import { classForNow } from '../../lib/timetable'
+import { classForNow, lessonsOnDate } from '../../lib/timetable'
 import { useApp } from '../../state/AppContext'
 import { useGroups } from '../../state/useGroups'
 import { AttendView } from './AttendView'
@@ -249,6 +249,24 @@ export default function GroupBoardPage() {
         </FirstTip>
         {/* PC는 왼쪽 메뉴에 반 이름이 있어 폰에서만 */}
         {groups && groups.length > 1 && <div className="lg:hidden"><GroupPicker groups={groups} value={id} onChange={choose} /></div>}
+        {/* 그날 내 수업을 교시 칩으로 — 누르면 그 반으로 (2026-12-22, schoolpe 출석 화면의 '오늘 내 시간표' 참고) */}
+        {(() => {
+          const day = lessonsOnDate(date, settings.timetable, settings.timetableChanges).filter((l) => groups?.some((g) => g.id === l.groupId))
+          if (new Set(day.map((l) => l.groupId)).size < 2) return null
+          return (
+            <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] md:flex-wrap md:overflow-visible" role="group" aria-label="이날 내 수업">
+              {day.map((l) => {
+                const on = l.groupId === id
+                return (
+                  <button key={`${l.period}-${l.groupId}`} type="button" className={`btn min-h-[44px] shrink-0 px-3 text-[0.92rem] ${on ? 'btn-primary' : 'btn-soft'}`} onClick={() => !on && choose(l.groupId)} aria-pressed={on}>
+                    <b className="mr-1 tabular-nums">{l.period}교시</b>
+                    {groups!.find((g) => g.id === l.groupId)!.name}
+                  </button>
+                )
+              })}
+            </div>
+          )
+        })()}
         {/* 넓은 화면: 날짜 · 수업 일지를 한 줄로 (표가 더 위로 올라오게, 2026-11-12) */}
         <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3 lg:space-y-0">
         <DateBar value={date} onChange={setDate} marked={marked} />

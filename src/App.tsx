@@ -54,6 +54,7 @@ const TermsGate = lazy(() => import('./pages/TermsPage').then((m) => ({ default:
 const SectionHubPage = lazy(() => import('./pages/SectionHubPage'))
 const PickPage = lazy(() => import('./pages/tools/PickPage'))
 const TeamsPage = lazy(() => import('./pages/tools/TeamsPage'))
+const ScorePage = lazy(() => import('./pages/tools/ScorePage'))
 const StudentDetailPage = lazy(() => import('./pages/StudentDetailPage'))
 const CaptainsPage = lazy(() => import('./pages/CaptainsPage'))
 const AbsencesPage = lazy(() => import('./pages/AbsencesPage'))
@@ -209,6 +210,7 @@ export default function App() {
           <Route path="/tools" element={<Navigate to="/class" replace />} />
           <Route path="/tools/pick" element={<PickPage />} />
           <Route path="/tools/teams" element={<TeamsPage />} />
+          <Route path="/tools/score" element={<ScorePage />} />
           <Route path="/tools/apps" element={<TeamAppsPage />} />
           <Route path="/tools/video" element={<VideoPage />} />
           <Route path="/tools/pose" element={<PosePage />} />

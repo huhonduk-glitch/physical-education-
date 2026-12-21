@@ -115,6 +115,7 @@ export const NAV: NavSection[] = [
           { to: '/timer', label: '타이머 · 스톱워치', icon: 'timer', desc: '카운트다운 · 인터벌 · 랩', feature: 'tools' },
           { to: '/tools/pick', label: '뽑기', icon: 'dice', desc: '발표 · 순서', feature: 'tools' },
           { to: '/tools/teams', label: '팀 나누기', icon: 'team', desc: '남녀 · 실력 고르게', feature: 'tools' },
+          { to: '/tools/score', label: '점수판', icon: 'grid', desc: '두 팀 큰 점수 · 전체 화면', feature: 'tools' },
           { to: '/referee', label: 'AI 보조심판', icon: 'flag', desc: '판정 · 점수 · 팀 파울', feature: 'sports' },
           { to: '/tools/video', label: '동작 영상', icon: 'eye', desc: '지연 재생 · 슬로모션', feature: 'tools' },
           { to: '/tools/pose', label: '자세 분석', icon: 'eye', desc: '종목 상관없이 자동 · 회차 · AI 평가', feature: 'tools' },
@@ -263,6 +264,7 @@ export const NAV: NavSection[] = [
         desc: '계획 · 종목 · 팀 · 대진 · 안전 · 정산',
         items: [
           { to: '/work/sportsday', label: '흐름도', icon: 'layers', feature: 'work' },
+          { to: '/work/sportsday/score', label: '반 대항 점수', icon: 'medal', feature: 'work' },
           { to: '/work/sportsday/tools', label: '준비 도구', icon: 'timer', feature: 'work' },
           { to: '/work/sportsday/safety', label: '안전', icon: 'alert', feature: 'work' },
           ...fieldDocs('sportsday', '/work/sportsday/docs'),
