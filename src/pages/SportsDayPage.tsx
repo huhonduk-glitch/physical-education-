@@ -7,10 +7,12 @@ import type { IconName } from '../components/Icon'
 import { AUTHOR_DOCS } from '../data/authorDocs'
 import { SPORTSDAY_SAFETY, workFlow } from '../data/peFlows'
 import { srcLabel } from '../data/peWork'
+import DayScore from './sportsday/DayScore'
 
-type Tab = 'flow' | 'tools' | 'safety' | 'docs'
+type Tab = 'flow' | 'score' | 'tools' | 'safety' | 'docs'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'flow', label: '흐름도' },
+  { id: 'score', label: '반 대항 점수' },
   { id: 'tools', label: '준비 도구' },
   { id: 'safety', label: '안전' },
   { id: 'docs', label: '현장 양식' },
@@ -21,6 +23,7 @@ const TOOLS: { to: string; icon: IconName; title: string; desc: string }[] = [
   { to: '/sports', icon: 'book', title: '종목 수업자료', desc: '경기 규칙 · 한 장 그림으로 학생 안내' },
   { to: '/tools/teams', icon: 'team', title: '팀 나누기', desc: '남녀 · 실력 고르게, 견학 학생 빼고' },
   { to: '/tools/apps', icon: 'grid', title: '대진표 · 팀 편성', desc: 'SPORTS BRACKET 리그 · 토너먼트, 전술 보드' },
+  { to: '/tools/score', icon: 'grid', title: '점수판', desc: '두 팀 큰 점수 · 빔 · TV 전체 화면' },
   { to: '/referee', icon: 'flag', title: 'AI 보조심판', desc: '점수 · 경기 시간 · 판정' },
   { to: '/timer', icon: 'timer', title: '타이머 · 스톱워치', desc: '경기 시간 · 큰 숫자 화면' },
   { to: '/tools/pick', icon: 'dice', title: '뽑기', desc: '순서 · 대표 정하기' },
@@ -56,6 +59,8 @@ export default function SportsDayPage() {
         </div>
 
         {tab === 'flow' && <WorkFlowChart flow={flow} />}
+
+        {tab === 'score' && <DayScore />}
 
         {tab === 'tools' && (
           <GroupPanel title="체육대회 준비 도구" icon="timer" tone={tone} count={TOOLS.length}>

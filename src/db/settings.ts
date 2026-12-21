@@ -96,6 +96,8 @@ export interface AppSettings {
   yearLinks: import('../lib/yearLink').YearLinkOverrides
   /** 학교체육소위원회 (학년도 → 위원 · 회의 기록). 교직원 · 학부모 이름만, 학생 정보 없음 */
   committee: Record<string, import('../lib/committee').CommitteeYear>
+  /** 체육대회 반 대항 점수 (학년도 → 반 · 종목 · 등수, 2026-12-22). 학생 정보 없음 */
+  sportsDay: Record<string, import('../lib/sportsDayScore').DayBoard>
   /** 설문 · 자기평가 (학년도 → 설문 목록). 학생이 써 낸 답이라 세특에는 참고만 */
   surveys: Record<string, import('../lib/survey').Survey[]>
   /** 홈 칸 순서 · 숨긴 칸 (2026-11-12 대시보드). 없으면 기본 배치 */
@@ -231,6 +233,7 @@ export function defaultSettings(): AppSettings {
     clinic: {},
     yearLinks: {},
     committee: {},
+    sportsDay: {},
     surveys: {},
     space: null,
     weatherLoc: null,
