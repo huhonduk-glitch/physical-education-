@@ -22,10 +22,10 @@ import TargetsSheet from './TargetsSheet'
 
 type Kind = AutoKind
 type Pick = Kind | 'auto'
-/** 고르는 칩: 자동(종목 상관없이)이 먼저. 일반 동작은 결과 화면에서만 바꿔 고름 */
-const PICKS: Pick[] = ['auto', 'sljump', 'shuttle10', 'squat', 'pushup', 'kneePushup', 'throw']
+/** 고르는 칩: 자동(종목 상관없이) → 체대입시 실기 → 보강훈련 → 그 밖 (2026-12-21 교사 '입시 종목 · 보강훈련 먼저'). 일반 동작은 결과 화면에서만 바꿔 고름 */
+const PICKS: Pick[] = ['auto', 'sljump', 'shuttle10', 'zigzag', 'mball', 'squat', 'deadlift', 'pushup', 'kneePushup', 'throw']
 const kindLabel = (k: Pick) => (k === 'auto' ? '자동 (종목 상관없이)' : KIND_NAME[k])
-const isRep = (k: Pick): k is RepKind => k === 'squat' || k === 'pushup' || k === 'kneePushup'
+const isRep = (k: Pick): k is RepKind => k === 'squat' || k === 'deadlift' || k === 'pushup' || k === 'kneePushup'
 
 interface Attempt { id: number; kind: Kind; auto: boolean; guessed: Kind; name: string; label: string; url: string; frames: PoseFrame[]; aspect: number; cm: string }
 type Mode = 'ready' | 'camera' | 'analyzing' | 'result'
@@ -257,10 +257,12 @@ export default function PosePage() {
                   </button>
                 ))}
               </div>
-              {kind === 'auto' && <p className="hint">어떤 종목이든 올리면 움직임 모양으로 동작 유형을 가려요: 제자리멀리뛰기 · 스쿼트 · 팔굽혀펴기 · 던지기 · 치기(메디신볼 · 공 던지기 · 스윙 등) · 그 밖의 일반 동작. 종목 이름은 알아맞히지 않으니 아래에 적어 주면 제목과 AI 질문에 넣어요.</p>}
+              {kind === 'auto' && <p className="hint">어떤 종목이든 올리면 움직임 모양으로 동작 유형을 가려요: 제자리멀리뛰기 · 10m 왕복달리기 · 스쿼트 · 데드리프트 · 팔굽혀펴기 · 던지기 · 치기(공 던지기 · 스윙 등) · 그 밖의 일반 동작. 지그재그런 · 메디신볼은 위 칩으로 골라 주세요. 종목 이름은 알아맞히지 않으니 아래에 적어 주면 제목과 AI 질문에 넣어요.</p>}
               {kind === 'shuttle10' && <p className="hint">왕복 횟수는 기관마다 달라서(예: 국민체력100은 10m 4회 왕복) 영상에서 방향을 바꾼 횟수로 세요. 구간 시간 · 방향 바꾸기마다 걸린 시간 · 낮춘 깊이 · 속도를 재요. 기록은 스톱워치가 우선이에요.</p>}
+              {kind === 'zigzag' && <p className="hint">콘 배치는 대학마다 달라서(예: 전남대 — 가로 15m × 세로 8m 안 콘 5개) 엉덩이가 느려진 곳을 콘 돌기로 세요. 구간 시간 · 콘 돌기마다 걸린 시간 · 낮춘 깊이 · 무릎을 재요. 기록은 센서 · 스톱워치가 우선이에요.</p>}
+              {kind === 'mball' && <p className="hint">서서 머리 위로 · 앉아서 가슴 앞으로 둘 다 돼요. 손이 가장 빠른 순간을 '놓는 순간'으로 어림해 손 속도 · 각도 · 높이 · 힘 이어짐을 재고, 요강 파울(머리보다 아래에서 던짐 · 발이 뜸 · 등이 떨어짐)을 참고로 보여 줘요. 공은 인식하지 못해요.</p>}
               {kind === 'throw' && <p className="hint">손이 가장 빠른 순간을 '놓는 순간'으로 어림해 손 속도 · 각도 · 높이와 엉덩이 → 어깨 → 팔꿈치 → 손목 힘 이어짐을 재요. 공은 인식하지 못해요.</p>}
-              <input className="field w-full" placeholder="종목 · 동작 이름 (선택) 예: 메디신볼 던지기" value={name} onChange={(e) => setName(e.target.value)} aria-label="종목 · 동작 이름" />
+              <input className="field w-full" placeholder="종목 · 동작 이름 (선택) 예: 사이드 스텝" value={name} onChange={(e) => setName(e.target.value)} aria-label="종목 · 동작 이름" />
               {isRep(kind) && <p className="hint">한 세트(3~10회)를 찍으면 회차를 저절로 세고, 회차마다 깊이 · 내려가고 올라오는 시간 · 몸 자세를 재서 앞 회차와 뒤 회차를 비교해요. PAPS 공식 판정이 아니에요.</p>}
             </section>
             <section className="card space-y-3">
@@ -272,7 +274,14 @@ export default function PosePage() {
                   <li>머리부터 발끝까지 보이게, <b>60fps</b> 일반 촬영</li>
                   <li>같이 뛰는 사람 없이 한 명씩</li>
                 </ol>
-              ) : kind === 'auto' || kind === 'throw' ? (
+              ) : kind === 'zigzag' ? (
+                <ol className="list-decimal space-y-1 pl-5 text-[0.95rem]">
+                  <li>코스 <b>긴 쪽 옆</b>에서, 출발선과 콘이 <b>모두</b> 화면에 들어오게 멀리 떨어져서</li>
+                  <li>폰을 <b>가로</b>로 세워 <b>고정</b>, <b>60fps</b> 일반 촬영</li>
+                  <li>사람이 너무 작으면 몸을 놓쳐요 — 코스가 다 들어오는 가장 가까운 자리에서</li>
+                  <li>같이 뛰는 사람 없이 한 명씩</li>
+                </ol>
+              ) : kind === 'auto' || kind === 'throw' || kind === 'mball' ? (
                 <ol className="list-decimal space-y-1 pl-5 text-[0.95rem]">
                   <li>움직이는 방향의 <b>옆</b>에서, 폰을 세워 <b>고정</b></li>
                   <li>머리부터 발끝까지, 동작 내내 화면 안에 들어오게</li>
@@ -366,7 +375,9 @@ export default function PosePage() {
             )}
             {a.kind === 'shuttle10' ? (
               <ShuttleResult key={`${a.id}${a.kind}`} url={a.url} frames={a.frames} aspect={a.aspect} label={a.label} height={height} onHeight={setHeight} onNext={() => setMode('ready')} />
-            ) : a.kind === 'throw' || a.kind === 'general' ? (
+            ) : a.kind === 'zigzag' ? (
+              <ShuttleResult key={`${a.id}${a.kind}`} kind="zigzag" url={a.url} frames={a.frames} aspect={a.aspect} label={a.label} height={height} onHeight={setHeight} onNext={() => setMode('ready')} />
+            ) : a.kind === 'throw' || a.kind === 'mball' || a.kind === 'general' ? (
               <GeneralResult key={`${a.id}${a.kind}`} kind={a.kind} url={a.url} frames={a.frames} aspect={a.aspect} label={a.label} name={a.name} height={height} onHeight={setHeight} onNext={() => setMode('ready')} />
             ) : isRep(a.kind) ? (
               <RepResult key={`${a.id}${a.kind}`} kind={a.kind} url={a.url} frames={a.frames} aspect={a.aspect} targets={settings.repTargets ?? {}} label={a.label} onNext={() => (setKind(a.auto ? 'auto' : a.kind), setMode('ready'))} />

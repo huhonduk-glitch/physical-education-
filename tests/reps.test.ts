@@ -98,7 +98,7 @@ describe('repFeedback', () => {
 })
 
 it('AI 질문: 회차 값만, 이름 칸 없음', () => {
-  const rows: RepValues[] = [{ depth: 80, thigh: null, trunk: null, body: 4, down: 0.6, up: 0.5, lockout: 170 }]
+  const rows: RepValues[] = [{ depth: 80, knee: null, thigh: null, trunk: null, body: 4, down: 0.6, up: 0.5, lockout: 170 }]
   const p = repPrompt('pushup', rows, '어깨가 아프다고 함')
   expect(p).toContain('팔굽혀펴기 1회')
   expect(p).toContain('1회 80°')
