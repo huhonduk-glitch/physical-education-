@@ -29,9 +29,11 @@ export interface Shuttle {
   total: number | null
   legs: ShuttleLeg[]
   turns: ShuttleTurn[]
-  /** 엉덩이 가로 이동 1단위 = 몇 m (어림) */
+  /** 엉덩이 가로 이동 1단위 = 몇 m (어림). scaleBy 'leg'이면 m가 아니라 다리 길이(속도 = 다리/초) */
   mPerUnit: number
-  scaleBy: 'height' | 'course'
+  scaleBy: 'height' | 'course' | 'leg'
+  /** 장면마다 엉덩이 속도 (mPerUnit 단위/초) — 그래프용 */
+  speed: number[]
 }
 
 const r2 = (x: number) => Math.round(x * 100) / 100
@@ -121,20 +123,36 @@ export function shuttleAnalysis(s: Series, legM = 10, cmPerUnit: number | null =
   const dists = turns.length >= 2 ? turns.slice(1).map((t, k) => Math.abs(x[t] - x[turns[k]])) : [Math.abs(x[turns[0]] - x0)]
   const course = dists.reduce((a, b) => a + b, 0) / dists.length
   const mPerUnit = cmPerUnit ? cmPerUnit / 100 : legM / (course || 1)
-  const legs = marks.slice(1).map((to, k) => {
+  const legs = legsOf(s, v, marks, mPerUnit)
+  const out = turnMetrics(s, v, start, marks, legs, mPerUnit, 0.4)
+  return { start, finish, total, legs, turns: out, mPerUnit, scaleBy: cmPerUnit ? 'height' : 'course', speed: v.map((q) => Math.abs(q) * mPerUnit) }
+}
+
+/** 구간마다 걸린 시간 · 가장 빠른 속도 (speed = 1초당 단위) */
+function legsOf(s: Series, speed: number[], marks: number[], mPerUnit: number): ShuttleLeg[] {
+  return marks.slice(1).map((to, k) => {
     const from = marks[k]
     let peak = 0
-    for (let i = from; i <= to; i++) peak = Math.max(peak, Math.abs(v[i]))
+    for (let i = from; i <= to; i++) peak = Math.max(peak, Math.abs(speed[i]))
     return { from, to, time: r2(s.t[to] - s.t[from]), peak: r2(peak * mPerUnit) }
   })
+}
+
+/**
+ * 방향 바꾸기 · 콘 돌기마다: 속도가 앞뒤 구간 최고의 slowAt 아래였던 시간 · 낮춘 깊이 · 가장 굽힌 무릎.
+ * perSide면 앞쪽은 앞 구간, 뒤쪽은 뒤 구간 최고에 댄다 (지그재그런은 콘 양쪽 구간 길이가 달라 더 빠른 쪽에 대면 느린 쪽 시간이 부풀려짐)
+ */
+function turnMetrics(s: Series, v: number[], start: number, marks: number[], legs: ShuttleLeg[], mPerUnit: number, slowAt: number, perSide = false): ShuttleTurn[] {
   const standY = [...s.j.hip.slice(0, Math.max(1, start)).map((p) => p.y)].sort((a, b) => a - b)
   const stand = standY[Math.floor(standY.length / 2)]
-  const out: ShuttleTurn[] = turns.map((t, k) => {
-    const slow = 0.4 * Math.max(legs[k].peak, legs[k + 1]?.peak ?? 0) / mPerUnit
+  return marks.slice(1, -1).map((t, k) => {
+    const both = slowAt * Math.max(legs[k].peak, legs[k + 1]?.peak ?? 0) / mPerUnit
+    const slowA = perSide ? (slowAt * legs[k].peak) / mPerUnit : both
+    const slowB = perSide ? (slowAt * (legs[k + 1]?.peak ?? 0)) / mPerUnit : both
     let a = t
     let b = t
-    while (a > marks[k] && Math.abs(v[a - 1]) < slow) a--
-    while (b < marks[k + 2] && Math.abs(v[b + 1]) < slow) b++
+    while (a > marks[k] && Math.abs(v[a - 1]) < slowA) a--
+    while (b < marks[k + 2] && Math.abs(v[b + 1]) < slowB) b++
     let low = t
     let knee: number | null = null
     for (let i = a; i <= b; i++) {
@@ -144,17 +162,76 @@ export function shuttleAnalysis(s: Series, legM = 10, cmPerUnit: number | null =
     }
     return { at: t, time: r2(s.t[b] - s.t[a]), lower: r2((s.j.hip[low].y - stand) / s.leg), knee }
   })
-  return { start, finish, total, legs, turns: out, mPerUnit, scaleBy: cmPerUnit ? 'height' : 'course' }
+}
+
+/**
+ * 지그재그런 (2026-12-21 교사 '체대입시 종목: 지그재그런'). 코스는 대학마다 다르다
+ * (예: 전남대 2026 정시 모집요강 20쪽 — 가로 15m × 세로 8m 안 콘 5개를 지그재그로 돌아옴, 콘 위치는 그림에만, 센서 측정).
+ * 코스가 화면 안쪽으로도 꺾이므로 엉덩이의 화면 속 2차원 속도로 본다: 콘을 돌 때 느려지는 곳(앞뒤 1초 안 가장 빠른 속도의 70% 아래로
+ * 떨어진 골짜기, 0.3초 넘게 떨어짐) = 콘 돌기. 끝 = 가장 먼 곳에 간 뒤 출발 자리(출발 → 가장 먼 곳 방향으로 본 자리)를 다시 지난 때.
+ * 원근 때문에 속도 · 거리는 거칠어 m/s는 키를 넣었을 때만, 시간은 어림(센서 · 스톱워치가 우선)
+ */
+export function zigzagAnalysis(s: Series, cmPerUnit: number | null = null): Shuttle | null {
+  const n = s.t.length
+  const h = s.j.hip
+  const v = s.t.map((_, i) => {
+    const a = Math.max(0, i - 1)
+    const b = Math.min(n - 1, i + 1)
+    return Math.hypot(h[b].x - h[a].x, h[b].y - h[a].y) / (s.t[b] - s.t[a] || 1)
+  })
+  const vmax = Math.max(...v)
+  if (vmax < 1.5 * s.leg) return null
+  let start = v.findIndex((q) => q > 0.3 * vmax)
+  while (start > 0 && v[start - 1] > 0.3 * s.leg) start--
+  // 코스 방향 = 출발 자리 → 가장 먼 자리, 그 방향으로 잰 자리 x
+  const far = h.reduce((m, p, i) => (Math.hypot(p.x - h[start].x, p.y - h[start].y) > Math.hypot(h[m].x - h[start].x, h[m].y - h[start].y) ? i : m), start)
+  const dx = h[far].x - h[start].x
+  const dy = h[far].y - h[start].y
+  const len = Math.hypot(dx, dy)
+  if (len < 3 * s.leg) return null
+  const x = h.map((p) => ((p.x - h[start].x) * dx + (p.y - h[start].y) * dy) / len)
+  let finish: number | null = null
+  let total: number | null = null
+  for (let i = far + 1; i < n; i++) {
+    if (x[i] <= 0) {
+      finish = i
+      const f = x[i - 1] / (x[i - 1] - x[i] || 1)
+      total = r2(s.t[i - 1] + f * (s.t[i] - s.t[i - 1]) - s.t[start])
+      break
+    }
+  }
+  // 끝을 못 찾으면 마지막으로 빨리 움직인 장면까지
+  let end = finish ?? n - 1
+  if (finish === null) while (end > start && v[end] < 0.3 * vmax) end--
+  const win = Math.round(s.fps)
+  const gap = Math.max(1, Math.round(0.3 * s.fps))
+  const cones: number[] = []
+  for (let i = start + gap; i < end - gap; i++) {
+    const lo = Math.max(start, i - win)
+    const hi = Math.min(end, i + win)
+    let isMin = true
+    for (let k = Math.max(start, i - gap); k <= Math.min(end, i + gap); k++) if (v[k] < v[i]) isMin = false
+    if (!isMin) continue
+    const before = Math.max(...v.slice(lo, i + 1))
+    const after = Math.max(...v.slice(i, hi + 1))
+    if (v[i] < 0.7 * Math.min(before, after) && (!cones.length || i - cones[cones.length - 1] > gap)) cones.push(i)
+  }
+  if (!cones.length) return null
+  const mPerUnit = cmPerUnit ? cmPerUnit / 100 : 1 / s.leg
+  const marks = [start, ...cones, end]
+  const legs = legsOf(s, v, marks, mPerUnit)
+  const turns = turnMetrics(s, v, start, marks, legs, mPerUnit, 0.7, true)
+  return { start, finish, total, legs, turns, mPerUnit, scaleBy: cmPerUnit ? 'height' : 'leg', speed: v.map((q) => q * mPerUnit) }
 }
 
 /** 고칠 점 후보 (판정 아님): 다른 방향 바꾸기보다 0.2초 넘게 오래 걸린 곳, 앞 구간보다 뒤 구간이 0.3초 넘게 느려짐 */
-export function shuttleNotes(r: Shuttle): string[] {
+export function shuttleNotes(r: Shuttle, turnName = '방향 바꾸기'): string[] {
   const notes: string[] = []
   if (r.turns.length >= 2) {
     const times = r.turns.map((t) => t.time)
     const best = Math.min(...times)
     r.turns.forEach((t, k) => {
-      if (t.time - best > 0.2) notes.push(`${k + 1}번째 방향 바꾸기가 가장 빠른 때보다 ${r2(t.time - best)}초 더 걸렸어요`)
+      if (t.time - best > 0.2) notes.push(`${k + 1}번째 ${turnName}가 가장 빠른 때보다 ${r2(t.time - best)}초 더 걸렸어요`)
     })
   }
   const legs = r.legs.slice(0, r.finish === null ? -1 : undefined)

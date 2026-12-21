@@ -12,7 +12,8 @@ import { findReps, findRepsIn, type RepKind } from './reps'
 import { findPhases } from './sljump'
 import { looksShuttle } from './agility'
 
-export type AutoKind = 'sljump' | RepKind | 'shuttle10' | 'throw' | 'general'
+/** zigzag · mball은 고를 때만 (움직임 모양으로는 왕복달리기 · 던지기와 가려지지 않음) */
+export type AutoKind = 'sljump' | RepKind | 'shuttle10' | 'zigzag' | 'throw' | 'mball' | 'general'
 
 const r1 = (x: number) => Math.round(x * 10) / 10
 const r2 = (x: number) => Math.round(x * 100) / 100
@@ -69,13 +70,17 @@ export function guessKind(s: Series): AutoKind {
     const deep = reps.some((r) => (jointAngle(s.j.hip[r.b], s.j.knee[r.b], s.j.ankle[r.b]) ?? 180) < 140)
     // 한 번 앉았다가 손을 세게 뻗으면 던지기(메디신볼 머리 위 던지기에서 '스쿼트 1회'로 잘못 본 것, 2026-12-16)
     if (deep && (reps.length >= 2 || (reps.length === 1 && !throwy))) return 'squat'
+    // 데드리프트: 어깨로 센 회차에서 엉덩이는 깊게 접고(130° 아래) 무릎은 덜 굽힘(130° 넘음)
+    const dl = findRepsIn('deadlift', s)
+    const at = (r: { b: number }, f: (i: number) => number | null) => f(r.b) ?? 180
+    if (dl.length >= 2 && !throwy && median(dl.map((r) => at(r, (i) => jointAngle(s.j.shoulder[i], s.j.hip[i], s.j.knee[i])))) < 130 && median(dl.map((r) => at(r, (i) => jointAngle(s.j.hip[i], s.j.knee[i], s.j.ankle[i])))) > 130) return 'deadlift'
   }
   if (throwy) return 'throw'
   return 'general'
 }
 
 export const KIND_NAME: Record<AutoKind, string> = {
-  sljump: '제자리멀리뛰기', squat: '스쿼트', pushup: '팔굽혀펴기', kneePushup: '무릎 대고 팔굽혀펴기', shuttle10: '10m 왕복달리기', throw: '던지기 · 치기', general: '일반 동작',
+  sljump: '제자리멀리뛰기', shuttle10: '10m 왕복달리기', zigzag: '지그재그런', mball: '메디신볼 던지기', squat: '스쿼트', deadlift: '데드리프트', pushup: '팔굽혀펴기', kneePushup: '무릎 대고 팔굽혀펴기', throw: '던지기 · 치기', general: '일반 동작',
 }
 
 // ---------- 던지기 · 치기 ----------
@@ -154,6 +159,35 @@ export function chainBreaks(c: ThrowRep['chain'], fps: number): string[] {
   const out: string[] = []
   for (let a = 0; a < c.length; a++) for (let b = a + 1; b < c.length; b++) if (c[b].dt < c[a].dt - tol) out.push(`${c[b].label}이(가) ${c[a].label}보다 먼저`)
   return out
+}
+
+/**
+ * 메디신볼 요강 파울 참고값 (판정 아님 — 영상으로 확인할 곳을 알려 줌). 근거 원문:
+ * - 국민대 2026 정시 모집요강 23쪽(서서): 오버헤드만 허용, 머리 위치보다 아래에서 던지면 파울, 던질 때 발이 지면에서 완전히 떨어지면 파울
+ * - 숭실대 2026 정시 모집요강 24쪽(앉아서 체스트 스로우): 등받이에서 등이 떨어지는 경우 · 몸의 반동을 사용하는 경우 파울
+ */
+export interface MballCheck {
+  /** 놓을 때 손목이 어깨보다 위(+) · 아래(−), 다리 길이 배수 — 머리 높이는 몸 점으로 재지 않아 어깨로 어림 */
+  handOverShoulder: number
+  /** 놓을 때 보이는 쪽 발(뒤꿈치 · 발끝 중 낮은 쪽)이 바닥에서 뜬 높이, 다리 길이 배수 */
+  footLift: number
+  /** 놓기 1초 전 ~ 0.2초 뒤 몸통 기울기가 움직인 폭(°) */
+  trunkMove: number | null
+}
+
+export function mballCheck(s: Series, r: ThrowRep): MballCheck {
+  const p = r.release
+  const fy = floorY(s)
+  const tr = s.t
+    .map((_, i) => i)
+    .filter((i) => i >= p - Math.round(s.fps) && i <= p + Math.round(0.2 * s.fps))
+    .map((i) => tilt(s.j.shoulder[i], s.j.hip[i]))
+    .filter((v): v is number => v !== null)
+  return {
+    handOverShoulder: r2((s.j.shoulder[p].y - s.j.wrist[p].y) / s.leg),
+    footLift: r2((fy - Math.max(s.j.heel[p].y, s.j.toe[p].y)) / s.leg),
+    trunkMove: tr.length ? r1(Math.max(...tr) - Math.min(...tr)) : null,
+  }
 }
 
 // ---------- 일반 동작 (어떤 동작에도) ----------

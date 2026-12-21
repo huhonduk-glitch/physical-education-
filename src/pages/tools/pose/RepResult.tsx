@@ -8,6 +8,7 @@ import AiCoach from './AiCoach'
 import { drawSkeleton } from './skeleton'
 
 const REP_COLOR = '#2fd3f0'
+const JOINT_NAME = { knee: '무릎', hip: '엉덩이', elbow: '팔꿈치' } as const
 
 /** 반복 운동 한 세트의 결과: 회차 칩 · 관절 각도 그래프 · 회차 표 · 고칠 점 · 영상과 뼈대 · AI 질문 복사 */
 export default function RepResult({ kind, url, frames, aspect, targets, label, onNext }: {
@@ -53,7 +54,7 @@ export default function RepResult({ kind, url, frames, aspect, targets, label, o
     const a = angles[k]
     const u = Math.max(2, Math.round(Math.min(c.width, c.height) / 200))
     ctx.font = `bold ${u * 9}px system-ui, sans-serif`
-    const text = `${n >= 0 ? `${n + 1}회` : reps.some((r) => r.e < k) ? `${reps.filter((r) => r.e < k).length}회 끝` : '준비'}${a === null ? '' : ` · ${info.joint === 'knee' ? '무릎' : '팔꿈치'} ${Math.round(a)}°`}`
+    const text = `${n >= 0 ? `${n + 1}회` : reps.some((r) => r.e < k) ? `${reps.filter((r) => r.e < k).length}회 끝` : '준비'}${a === null ? '' : ` · ${JOINT_NAME[info.joint]} ${Math.round(a)}°`}`
     const w = ctx.measureText(text).width + u * 8
     ctx.fillStyle = 'rgba(0,0,0,0.6)'
     ctx.fillRect(u * 4, u * 4, w, u * 14)
@@ -123,7 +124,7 @@ export default function RepResult({ kind, url, frames, aspect, targets, label, o
     const r = e.currentTarget.getBoundingClientRect()
     goFrame(Math.round(((e.clientX - r.left) / r.width) * (n - 1)))
   }
-  const jointName = info.joint === 'knee' ? '무릎' : '팔꿈치'
+  const jointName = JOINT_NAME[info.joint]
 
   return (
     <div className="space-y-4">
@@ -150,7 +151,7 @@ export default function RepResult({ kind, url, frames, aspect, targets, label, o
             ))}
           </div>
         ) : (
-          <p className="rounded-xl bg-white/10 px-3 py-2 text-[0.92rem]">회차를 찾지 못했어요. 옆에서 찍었는지, 한 번 동작할 때마다 끝까지 {kind === 'squat' ? '일어섰는지' : '팔을 폈는지'} 확인해 주세요.</p>
+          <p className="rounded-xl bg-white/10 px-3 py-2 text-[0.92rem]">회차를 찾지 못했어요. 옆에서 찍었는지, 한 번 동작할 때마다 끝까지 {info.joint === 'elbow' ? '팔을 폈는지' : '일어섰는지'} 확인해 주세요.</p>
         )}
 
         <div>

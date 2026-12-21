@@ -8,8 +8,8 @@
 import { jointAngle, tilt } from './motion'
 import type { Series } from './poseSeries'
 
-export type RepKind = 'squat' | 'pushup' | 'kneePushup'
-export type RepMetricId = 'depth' | 'thigh' | 'trunk' | 'body' | 'down' | 'up' | 'lockout'
+export type RepKind = 'squat' | 'deadlift' | 'pushup' | 'kneePushup'
+export type RepMetricId = 'depth' | 'knee' | 'thigh' | 'trunk' | 'body' | 'down' | 'up' | 'lockout'
 /** 시작 · 가장 깊은 장면 · 끝 (Series 장면 번호) */
 export interface Rep { s: number; b: number; e: number }
 export type RepValues = Record<RepMetricId, number | null>
@@ -18,7 +18,7 @@ export type RepTargets = Partial<Record<string, { min?: number; max?: number; ti
 interface MetricDef { label: string; unit: '°' | '초'; up: string; down: string }
 const TIME = (label: string): MetricDef => ({ label, unit: '초', up: '느려졌어요', down: '빨라졌어요' })
 
-export const REP_KINDS: Record<RepKind, { label: string; joint: 'knee' | 'elbow'; metrics: Partial<Record<RepMetricId, MetricDef>>; shoot: string[] }> = {
+export const REP_KINDS: Record<RepKind, { label: string; joint: 'knee' | 'hip' | 'elbow'; metrics: Partial<Record<RepMetricId, MetricDef>>; shoot: string[] }> = {
   squat: {
     label: '스쿼트',
     joint: 'knee',
@@ -31,6 +31,20 @@ export const REP_KINDS: Record<RepKind, { label: string; joint: 'knee' | 'elbow'
       lockout: { label: '일어섰을 때 무릎 펴기', unit: '°', up: '더 폈어요', down: '덜 폈어요' },
     },
     shoot: ['몸 옆에서, 폰을 허리 높이에 세워 고정', '머리부터 발끝까지 화면에 다 들어오게', '한 세트 3~10회, 회차 사이에 끝까지 일어서기'],
+  },
+  // 데드리프트 (2026-12-21 교사 '체대입시 보강훈련: 스쿼트, 데드리프트'): 엉덩이를 접는 운동이라 기준 관절 = 엉덩이(어깨–엉덩이–무릎)
+  deadlift: {
+    label: '데드리프트',
+    joint: 'hip',
+    metrics: {
+      depth: { label: '가장 숙였을 때 엉덩이 각도', unit: '°', up: '덜 숙였어요', down: '더 숙였어요' },
+      knee: { label: '그때 무릎 각도', unit: '°', up: '무릎을 덜 굽혔어요', down: '무릎을 더 굽혔어요' },
+      trunk: { label: '몸통 숙임(세로에서)', unit: '°', up: '더 숙였어요', down: '덜 숙였어요' },
+      down: TIME('내려가는 시간'),
+      up: TIME('올라오는 시간'),
+      lockout: { label: '일어섰을 때 엉덩이 펴기', unit: '°', up: '더 폈어요', down: '덜 폈어요' },
+    },
+    shoot: ['몸 옆에서, 폰을 허리 높이에 세워 고정', '머리부터 발끝 · 바벨(케틀벨)까지 화면에 다 들어오게', '한 세트 3~8회, 회차마다 끝까지 일어서기', '등이 둥글게 굽는지는 몸 점으로 잴 수 없어요 — 영상으로 꼭 보세요'],
   },
   pushup: {
     label: '팔굽혀펴기',
@@ -61,10 +75,10 @@ export const REP_KINDS: Record<RepKind, { label: string; joint: 'knee' | 'elbow'
 export const metricIds = (k: RepKind) => Object.keys(REP_KINDS[k].metrics) as RepMetricId[]
 export const targetKey = (k: RepKind, id: RepMetricId) => `${k}.${id}`
 
-/** 회차를 셀 신호: 클수록 깊다 (y 아래로 +) — 스쿼트는 엉덩이, 팔굽혀펴기는 어깨 */
+/** 회차를 셀 신호: 클수록 깊다 (y 아래로 +) — 스쿼트는 엉덩이, 데드리프트(엉덩이는 조금만 내려감) · 팔굽혀펴기는 어깨 */
 export const repSignal = (k: RepKind, s: Series) => (k === 'squat' ? s.j.hip : s.j.shoulder).map((p) => p.y)
 /** 한 회차로 볼 최소 움직임 (다리 길이 대비) */
-const MIN_RANGE: Record<RepKind, number> = { squat: 0.15, pushup: 0.08, kneePushup: 0.06 }
+const MIN_RANGE: Record<RepKind, number> = { squat: 0.15, deadlift: 0.2, pushup: 0.08, kneePushup: 0.06 }
 
 /**
  * 히스테리시스로 회차 나누기: 아래 10% · 위 5%를 뺀 움직임 폭의 55%를 넘으면 들어가고 30% 아래로 오면 끝.
@@ -107,10 +121,13 @@ const r1 = (x: number) => Math.round(x * 10) / 10
 const r2 = (x: number) => Math.round(x * 100) / 100
 const idx = (a: number, b: number) => Array.from({ length: Math.max(0, b - a + 1) }, (_, k) => a + k)
 
-/** 그 장면의 기준 관절 각도 (스쿼트 = 무릎, 팔굽혀펴기 = 팔꿈치) */
+/** 그 장면의 기준 관절 각도 (스쿼트 = 무릎, 데드리프트 = 엉덩이, 팔굽혀펴기 = 팔꿈치) */
 export function jointAt(k: RepKind, s: Series, i: number): number | null {
   const j = s.j
-  return REP_KINDS[k].joint === 'knee' ? jointAngle(j.hip[i], j.knee[i], j.ankle[i]) : jointAngle(j.shoulder[i], j.elbow[i], j.wrist[i])
+  const by = REP_KINDS[k].joint
+  if (by === 'knee') return jointAngle(j.hip[i], j.knee[i], j.ankle[i])
+  if (by === 'hip') return jointAngle(j.shoulder[i], j.hip[i], j.knee[i])
+  return jointAngle(j.shoulder[i], j.elbow[i], j.wrist[i])
 }
 
 /** 몸 꺾임: 180 − 어깨–엉덩이–(발목|무릎) 각. 엉덩이가 어깨–끝 선보다 아래(처짐)면 +, 위(듦)면 − */
@@ -132,6 +149,7 @@ export function measureRep(k: RepKind, s: Series, rep: Rep): RepValues {
   const lock = idx(Math.max(0, rep.e - near), Math.min(s.t.length - 1, rep.e + near)).map((i) => jointAt(k, s, i)).filter((v): v is number => v !== null)
   const out: RepValues = {
     depth: joint.length ? Math.min(...joint) : null,
+    knee: null,
     thigh: null,
     trunk: null,
     body: null,
@@ -139,10 +157,11 @@ export function measureRep(k: RepKind, s: Series, rep: Rep): RepValues {
     up: r2(s.t[rep.e] - s.t[rep.b]),
     lockout: lock.length ? Math.max(...lock) : null,
   }
-  if (k === 'squat') {
+  if (k === 'squat' || k === 'deadlift') {
     const h = s.j.hip[rep.b]
     const n = s.j.knee[rep.b]
-    out.thigh = r1((Math.atan2(n.y - h.y, Math.abs(n.x - h.x) || 1e-9) * 180) / Math.PI)
+    if (k === 'squat') out.thigh = r1((Math.atan2(n.y - h.y, Math.abs(n.x - h.x) || 1e-9) * 180) / Math.PI)
+    else out.knee = jointAngle(h, n, s.j.ankle[rep.b])
     const tr = vals((i) => {
       const t = tilt(s.j.shoulder[i], s.j.hip[i])
       return t === null ? null : 90 - t
