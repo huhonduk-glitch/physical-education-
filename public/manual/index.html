@@ -148,6 +148,7 @@
 
   .shots { display: grid; gap: 14px; margin: 16px 0 6px; justify-items: center; }
   @media (min-width: 640px) { .shots.two { grid-template-columns: 1fr 1fr; align-items: start; } }
+  @media (min-width: 900px) { .shots.three { grid-template-columns: repeat(3, 1fr); } }
   figure.shot { margin: 0; width: 100%; }
   figure.shot img { border-radius: 18px; border: 1px solid var(--line); background: #fff; box-shadow: 0 8px 26px rgba(16,40,90,.08); }
   figure.shot.phone { max-width: 300px; }
@@ -495,6 +496,10 @@
         <div class="mini"><h4>자세 분석 (제자리멀리뛰기)</h4><p>옆에서 찍은 영상을 넣으면 관절 33곳을 찾아 분석판을 보여 줘요: 단계 5개(준비 · 웅크리기 · 밀기 · 비행 · 착지), 엉덩이 높이 · 속도 그래프, 번호 붙은 지금 각도, 체크 목록, 고칠 점 하나. 키를 넣으면 어림 기록(cm) · 이륙 속도(m/s)도 나와요(줄자 기록이 우선). 영상 위에 바닥선 · 궤적 · 착지 거리를 그리고, 그림이 들어간 분석 영상(슬로모션)을 저장할 수 있어요. 각도 목표는 선생님이 [기준 정하기]에 넣어요(기본값 없음). 폰 고정 · 60fps가 가장 정확하지만 손으로 따라 찍거나 다른 사람이 같이 나와도 돼요. 인식은 기기 안에서만, 영상은 저장하지 않아요. 스쿼트 · 팔굽혀펴기를 고르면 한 세트 영상에서 회차를 저절로 세고, 회차마다 깊이 · 내려가고 올라오는 시간 · 몸 자세를 재서 앞 회차와 뒤 회차를 비교해요(점수는 매기지 않아요). 기본값 '자동'은 메디신볼 던지기처럼 앱에 없는 종목도 던지기 · 치기 / 일반 동작으로 가려 놓는 순간 손 속도 · 각도 · 힘 이어짐 · 관절 범위를 재고, AI를 연결했으면 숫자만 보내 잘한 점 · 고칠 점을 받아요(영상 · 이름은 보내지 않아요). 10m 왕복달리기는 방향을 바꾼 횟수로 구간을 세고 구간 시간 · 방향 바꾸기 시간 · 속도를 재요(기록은 스톱워치가 우선). 체대입시 종목 지그재그런(콘 배치는 대학마다 달라 엉덩이가 느려진 곳을 콘 돌기로 세고, 구간 시간 · 콘 돌기마다 걸린 시간 · 낮춘 깊이 · 무릎 — 코스 긴 쪽 옆에서 코스가 다 들어오게) · 메디신볼 던지기(던지기 분석 + 대학 요강 파울 참고값: 서서 머리 위 = 손이 어깨보다 위인지 · 발이 떴는지, 앉아서 가슴 앞 = 몸통이 얼마나 움직였는지, 판정은 안 함)와 보강훈련 데드리프트(회차마다 엉덩이 각도 · 무릎 · 몸통 숙임 · 시간, 등이 둥글게 굽는지는 영상으로)도 골라요.</p></div>
         <div class="mini"><h4>대진표 · 팀 편성 · 전술 보드</h4><p>반 명단을 SPORTS BRACKET(팀 편성 · 대진표 · 리그전)에 복사해 넣거나 K-TacticBoard(전술 보드)에 넣은 채로 열어요. 종목마다 그 앱에서 고를 경기 방식 · 승점을 안내해요.</p></div>
       </div>
+      <div class="shots two">
+        <figure class="shot phone"><img src="img/manual-19.webp" alt="점수판: 두 팀 점수를 크게, +2 · +3 · −1" width="780" height="1688" loading="lazy"><figcaption>점수판 — 반쪽을 누르면 +1, 농구는 +2 · +3</figcaption></figure>
+        <figure class="shot phone"><img src="img/manual-21.webp" alt="자세 분석: 무엇을 분석할까요 — 자동 · 체대입시 종목 · 보강훈련" width="780" height="1688" loading="lazy"><figcaption>자세 분석 — 자동 · 체대입시 종목 · 보강훈련 고르기</figcaption></figure>
+      </div>
     </div>
   </section>
 
@@ -641,9 +646,10 @@
         <li><b>체육대회</b>: 흐름도 · 반 대항 점수(반을 등수대로 누르면 종합 순위, 크게 보기) · 준비 도구(종목 규칙 · 팀 나누기 · 대진표 · 보조심판 · 견적서) · 안전(행사 전 교직원 안전교육 · 사고 대응 순서).</li>
         <li><b>현장 양식</b>: 앱을 만든 현직 체육교사가 실제 업무에 쓴 양식을 개인정보를 지워 올려 둘 칸이에요. 양식이 올라간 업무에만 나타나요(차례로 올릴 예정).</li>
       </ul>
-      <div class="shots two">
+      <div class="shots two three">
         <figure class="shot phone"><img src="img/manual-13.webp" alt="업무 메뉴: 업무마다 흐름도 · 나이스 할 일 · 지침 · 양식" width="780" height="1688" loading="lazy"><figcaption>업무 메뉴 — 업무마다 흐름도 · 나이스 할 일 · 지침 · 양식</figcaption></figure>
         <figure class="shot phone"><img src="img/manual-17.webp" alt="학교스포츠클럽 흐름도: 단계마다 시기 · 꼬리표 · 근거 쪽 · 바로가기" width="780" height="1688" loading="lazy"><figcaption>흐름도 (학교스포츠클럽) — 시기 · 어디서 · 근거 쪽 · 바로가기</figcaption></figure>
+        <figure class="shot phone"><img src="img/manual-20.webp" alt="체육대회 반 대항 점수: 크게 보기 순위판" width="780" height="1688" loading="lazy"><figcaption>체육대회 반 대항 점수 — 빔 · TV용 크게 보기</figcaption></figure>
       </div>
     </div>
 
