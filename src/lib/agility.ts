@@ -47,7 +47,9 @@ const pct = (a: number[], p: number) => {
  * unit = 문턱 단위 (옆 = 다리 길이, 끝 = 신호 폭의 1/10 — shortcut: 10m 코스를 다리 약 10개로 본 어림, 다른 거리면 문턱이 어긋날 수 있음)
  */
 export function courseSignal(s: Series): { pos: number[]; view: 'side' | 'end'; unit: number } {
-  const size = s.t.map((_, i) => Math.hypot(s.j.shoulder[i].x - s.j.ankle[i].x, s.j.shoulder[i].y - s.j.ankle[i].y))
+  // 몸 크기 = 넓적다리 + 종아리 (굽혀도 안 바뀜). 예전 어깨~발목은 데드리프트처럼 숙이면 줄어 '코스 끝에서 찍음'으로 잘못 봤다 (2026-12-21)
+  const seg = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y)
+  const size = s.t.map((_, i) => seg(s.j.hip[i], s.j.knee[i]) + seg(s.j.knee[i], s.j.ankle[i]))
   if (pct(size, 0.95) > 1.6 * pct(size, 0.05)) {
     // 거리는 발이 바닥에 닿은 화면 높이로 (멀수록 화면 위). 예전 '1 / 몸 크기'는 선을 짚으려 숙이면 몸이 작아져 멀리 간 것처럼 튀었다 (2026-12-17 실제 입시 영상)
     const pos = s.t.map((_, i) => -Math.max(s.j.ankle[i].y, s.j.heel[i].y, s.j.toe[i].y))

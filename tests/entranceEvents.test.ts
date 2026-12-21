@@ -1,6 +1,6 @@
 // 체대입시 실기 · 보강훈련 (2026-12-21): 지그재그런 · 데드리프트 · 메디신볼 요강 참고값 — 지어낸 움직임으로 시험
 import { describe, expect, it } from 'vitest'
-import { shuttleNotes, zigzagAnalysis } from '../src/lib/agility'
+import { shuttleNotes, zigzagAnalysis, courseSignal, looksShuttle } from '../src/lib/agility'
 import { guessKind, mballCheck, throwAnalysis } from '../src/lib/motionAuto'
 import { findRepsIn, measureRep } from '../src/lib/reps'
 import type { Joint, Series } from '../src/lib/poseSeries'
@@ -67,6 +67,40 @@ describe('데드리프트', () => {
     expect(v.knee!).toBeGreaterThan(130)
     expect(v.trunk!).toBeGreaterThan(60)
     expect(v.thigh).toBeNull()
+  })
+  it('한 장면 인식이 튀어도 가장 깊은 각도는 그 장면이 아님 (실제 영상 0.8°)', () => {
+    const r = findRepsIn('deadlift', dl)[0]
+    const j = { ...dl.j, shoulder: dl.j.shoulder.map((p, i) => (Math.abs(i - r.b) <= 2 ? { ...dl.j.knee[i], x: dl.j.knee[i].x + 0.01 } : p)) }
+    const v = measureRep('deadlift', { ...dl, j }, r)
+    expect(v.depth!).toBeGreaterThan(30)
+    expect(v.depth!).toBeLessThan(90)
+  })
+  it('바닥까지 깊게 숙여도 코스 끝에서 찍은 달리기로 보지 않음', () => {
+    const deep = series(5, (t) => {
+      const d = ease(t < 2.5 ? t / 2.5 : (5 - t) / 2.5)
+      const hip = { x: -0.15 * d, y: 0.5 + 0.06 * d }
+      const shoulder = { x: hip.x + 0.33 * d, y: hip.y - 0.3 + 0.36 * d }
+      return {
+        shoulder, elbow: { x: shoulder.x, y: shoulder.y + 0.15 }, wrist: { x: shoulder.x, y: shoulder.y + 0.3 }, hip,
+        knee: { x: 0.01 + 0.03 * d, y: 0.75 }, ankle: { x: 0, y: 1 }, heel: { x: -0.03, y: 1 }, toe: { x: 0.08, y: 1 },
+      }
+    })
+    expect(courseSignal(deep).view).toBe('side')
+    expect(looksShuttle(deep)).toBe(false)
+  })
+  it('바닥에서 오래 멈춰 몸통이 누워 있어도 팔굽혀펴기로 보지 않음', () => {
+    // 0.5초 만에 숙이고 6초 머문 뒤 일어나기를 2번 (설명하며 멈추는 영상)
+    const hold = series(15, (t) => {
+      const c = t % 7.5
+      const d = c < 0.5 ? 0 : c < 1 ? ease((c - 0.5) / 0.5) : c < 7 ? 1 : ease((7.5 - c) / 0.5)
+      const hip = { x: -0.15 * d, y: 0.5 + 0.06 * d }
+      const shoulder = { x: hip.x + 0.33 * d, y: hip.y - 0.3 + 0.3 * d }
+      return {
+        shoulder, elbow: { x: shoulder.x, y: shoulder.y + 0.15 }, wrist: { x: shoulder.x, y: shoulder.y + 0.3 }, hip,
+        knee: { x: 0.01 + 0.03 * d, y: 0.75 }, ankle: { x: 0, y: 1 }, heel: { x: -0.03, y: 1 }, toe: { x: 0.08, y: 1 },
+      }
+    })
+    expect(guessKind(hold)).not.toMatch(/pushup|kneePushup/i)
   })
 })
 
