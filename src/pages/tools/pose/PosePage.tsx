@@ -5,7 +5,7 @@ import Icon from '../../../components/Icon'
 import PageHeader from '../../../components/PageHeader'
 import { withCamera } from '../../../lib/camMotion'
 import { analyzeVideo, loadLandmarker } from '../../../lib/poseDetect'
-import { buildSeries, pickJumper, type PoseFrame } from '../../../lib/poseSeries'
+import { buildSeries, pickJumper, shoulderSpread, type PoseFrame } from '../../../lib/poseSeries'
 import { findPhases, measure } from '../../../lib/sljump'
 import { metricIds, REP_KINDS, targetKey, type RepKind } from '../../../lib/reps'
 import { guessKind, KIND_NAME, type AutoKind } from '../../../lib/motionAuto'
@@ -359,6 +359,11 @@ export default function PosePage() {
         {mode === 'result' && a && (
           <>
             <p className="font-bold">{a.label}</p>
+            {(shoulderSpread(a.frames, a.aspect) ?? 0) > 0.5 && (
+              <p className="rounded-2xl bg-amber-50 px-3 py-2.5 text-[0.92rem] text-amber-900">
+                옆에서 찍지 않은 것 같아요(앞이나 뒤에서 찍음). 카메라 쪽으로 움직이는 부분은 화면에서 작게 보여 각도 · 속도 · 순간이 틀릴 수 있어요. 움직이는 방향의 옆에서 다시 찍어 주세요.
+              </p>
+            )}
             {a.auto && (
               <div className="rounded-2xl bg-fill px-3 py-2.5 text-[0.92rem]">
                 <p>

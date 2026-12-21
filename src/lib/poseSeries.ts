@@ -175,6 +175,20 @@ export function butterworth(x: number[], fs: number, fc = 6): number[] {
   return y.slice(pad, pad + x.length)
 }
 
+/**
+ * 어깨 너비 ÷ 몸통 길이(가운데값). 옆에서 찍으면 두 어깨가 겹쳐 작고(대개 0.3 아래), 앞 · 뒤에서 찍으면 0.6 넘게 큼.
+ * 앞뒤로 움직이는 동작은 화면에서 작게 보여 각도 · 속도가 틀리므로 알려 주려고 (실제 메디신볼 영상을 뒤에서 찍어 던진 순간을 놓침, 2026-12-21)
+ */
+export function shoulderSpread(frames: PoseFrame[], aspect: number): number | null {
+  const r = frames.flatMap((f) => {
+    if (!f.pts) return []
+    const [ls, rs, lh, rh] = [f.pts[LM.lShoulder], f.pts[LM.rShoulder], f.pts[LM.lHip], f.pts[LM.rHip]]
+    const torso = Math.hypot(((ls.x + rs.x - lh.x - rh.x) / 2) * aspect, (ls.y + rs.y - lh.y - rh.y) / 2)
+    return torso > 0 ? [Math.hypot((ls.x - rs.x) * aspect, ls.y - rs.y) / torso] : []
+  })
+  return r.length >= 10 ? median(r) : null
+}
+
 /** 장면들 → 시계열. 사람이 있는 장면이 10개 미만이면 null */
 export function buildSeries(frames: PoseFrame[], aspect: number): Series | null {
   const seen = frames.filter((f) => f.pts)

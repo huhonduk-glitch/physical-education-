@@ -8,6 +8,11 @@
 import { jointAngle, tilt } from './motion'
 import type { Series } from './poseSeries'
 
+const median = (a: number[]) => {
+  const s = [...a].sort((p, q) => p - q)
+  return s.length ? s[Math.floor(s.length / 2)] : NaN
+}
+
 export type RepKind = 'squat' | 'deadlift' | 'pushup' | 'kneePushup'
 export type RepMetricId = 'depth' | 'knee' | 'thigh' | 'trunk' | 'body' | 'down' | 'up' | 'lockout'
 /** 시작 · 가장 깊은 장면 · 끝 (Series 장면 번호) */
@@ -143,7 +148,14 @@ export function bodyBend(s: Series, i: number, end: 'ankle' | 'knee'): number | 
 
 export function measureRep(k: RepKind, s: Series, rep: Rep): RepValues {
   const span = idx(rep.s, rep.e)
-  const vals = (f: (i: number) => number | null) => span.map(f).filter((v): v is number => v !== null)
+  // 장면마다 값 대신 앞뒤 0.2초 가운데값: 인식이 잠깐(0.2초쯤) 튀면 가장 깊은 값이 그 장면이 됨 (실제 데드리프트 영상에서 엉덩이 0.8° · 17.8°, 바닥은 60° 남짓, 2026-12-21)
+  const w = Math.max(1, Math.round(0.2 * s.fps))
+  const vals = (f: (i: number) => number | null) => {
+    const raw = span.map(f)
+    return raw
+      .map((_, k) => median(raw.slice(Math.max(0, k - w), k + w + 1).filter((v): v is number => v !== null)))
+      .filter((v) => !Number.isNaN(v))
+  }
   const joint = vals((i) => jointAt(k, s, i))
   const near = Math.max(1, Math.round(0.2 * s.fps))
   const lock = idx(Math.max(0, rep.e - near), Math.min(s.t.length - 1, rep.e + near)).map((i) => jointAt(k, s, i)).filter((v): v is number => v !== null)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSeries, butterworth, fillGaps, LM, type LmPt, type PoseFrame } from '../src/lib/poseSeries'
+import { buildSeries, butterworth, fillGaps, LM, shoulderSpread, type LmPt, type PoseFrame } from '../src/lib/poseSeries'
 
 const sine = (hz: number, fs: number, sec: number) => Array.from({ length: fs * sec }, (_, i) => Math.sin(2 * Math.PI * hz * (i / fs)))
 const amp = (x: number[]) => Math.max(...x.map(Math.abs))
@@ -90,5 +90,25 @@ describe('buildSeries', () => {
     const [a, b, c] = [s.j.hip[14].x, s.j.hip[15].x, s.j.hip[16].x]
     expect(b).toBeGreaterThan(Math.min(a, c) - 0.01)
     expect(b).toBeLessThan(Math.max(a, c) + 0.01)
+  })
+})
+
+describe('shoulderSpread', () => {
+  // 어깨 · 엉덩이만 둔 장면: 옆에서면 두 어깨가 거의 겹치고, 뒤에서면 몸통 길이만큼 벌어짐
+  const frames = (half: number): PoseFrame[] =>
+    Array.from({ length: 12 }, (_, i) => {
+      const pts: LmPt[] = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, v: 1 }))
+      pts[LM.lShoulder] = { x: 0.5 - half, y: 0.3, v: 1 }
+      pts[LM.rShoulder] = { x: 0.5 + half, y: 0.3, v: 1 }
+      pts[LM.lHip] = { x: 0.5 - half * 0.7, y: 0.6, v: 1 }
+      pts[LM.rHip] = { x: 0.5 + half * 0.7, y: 0.6, v: 1 }
+      return { t: i / 30, pts }
+    })
+  it('옆에서 찍으면 작고 뒤에서 찍으면 0.5를 넘는다', () => {
+    expect(shoulderSpread(frames(0.02), 1)!).toBeLessThan(0.3)
+    expect(shoulderSpread(frames(0.12), 1)!).toBeGreaterThan(0.5)
+  })
+  it('사람이 거의 없으면 null', () => {
+    expect(shoulderSpread(frames(0.1).slice(0, 5), 1)).toBeNull()
   })
 })

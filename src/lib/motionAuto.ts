@@ -55,7 +55,9 @@ export function guessKind(s: Series): AutoKind {
   // 걷기도 한쪽 발이 잠깐 앞으로 날아가므로, 엉덩이가 다리 길이 10% 넘게 떠올라야 점프로 본다
   if (ph.takeoff !== null && ph.apex !== null && s.j.hip[ph.takeoff].y - s.j.hip[ph.apex].y > 0.1 * s.leg) return 'sljump'
   const trunk = median(s.t.map((_, i) => tilt(s.j.shoulder[i], s.j.hip[i]) ?? 90))
-  if (trunk < 40) {
+  // 팔굽혀펴기는 다리도 누움(발목 ≈ 엉덩이 높이). 데드리프트 바닥에서 오래 멈추면 몸통만 누워 팔굽혀펴기로 잘못 봄 (2026-12-21 실제 영상)
+  const legsUp = median(s.t.map((_, i) => (s.j.ankle[i].y - s.j.hip[i].y) / s.leg))
+  if (trunk < 40 && legsUp < 0.5) {
     const reps = findRepsIn('pushup', s)
     if (reps.length) {
       const knee = median(reps.map((r) => jointAngle(s.j.hip[r.s], s.j.knee[r.s], s.j.ankle[r.s]) ?? 180))
