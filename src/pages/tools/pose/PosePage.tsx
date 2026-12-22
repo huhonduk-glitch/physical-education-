@@ -14,7 +14,8 @@ import ShuttleResult from './ShuttleResult'
 import { useWakeLock } from '../../../lib/wakeLock'
 import { db } from '../../../db/db'
 import { useApp } from '../../../state/AppContext'
-import { SourceCard, useToolPeople } from '../common'
+import { SourceCard, useToolPeople, type ToolPerson } from '../common'
+import { STANDALONE } from '../../../lib/standalone'
 import PoseResult, { valueText } from './PoseResult'
 import RepResult from './RepResult'
 import { drawSkeleton } from './skeleton'
@@ -53,10 +54,43 @@ function summary(a: Attempt) {
   }
 }
 
-export default function PosePage() {
-  const { settings, updateSettings } = useApp()
+/** 누구를 찍나요(선택): 수업반 학생을 고르면 PAPS 신장으로 키를 채운다. 따로 연 페이지(/motion/)에는 학생 명렬이 없어 그리지 않는다 */
+function WhoPicker({ onPerson, onHeight }: { onPerson: (p: ToolPerson | undefined) => void; onHeight: (cm: string) => void }) {
   const t = useToolPeople()
   const [who, setWho] = useState('')
+  const person = t.source === 'group' ? t.people.find((p) => p.id === who) : undefined
+  useEffect(() => {
+    onPerson(person)
+  }, [person, onPerson])
+  useEffect(() => {
+    if (!who) return
+    void db.papsResults.where('[studentId+eventId]').equals([who, 'height']).toArray().then((rs) => {
+      const last = rs.filter((r) => typeof r.value === 'number').sort((a, b) => (a.measuredAt < b.measuredAt ? 1 : -1))[0]
+      if (last) onHeight(String(last.value))
+    })
+  }, [who, onHeight])
+  return (
+    <Collapse title="누구를 찍나요? (선택)" sub={person ? person.name : '고르지 않아도 돼요'}>
+      <div className="space-y-3">
+        <SourceCard t={t} />
+        {t.source === 'group' && (
+          <select className="field bg-white" value={who} onChange={(e) => setWho(e.target.value)} aria-label="학생">
+            <option value="">고르지 않음</option>
+            {t.people.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.no} {p.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+    </Collapse>
+  )
+}
+
+export default function PosePage() {
+  const { settings, updateSettings } = useApp()
+  const [person, setPerson] = useState<ToolPerson | undefined>()
   const [kind, setKind] = useState<Pick>('auto')
   const [name, setName] = useState('') // 종목 · 동작 이름 (선택, 이 화면에만)
   const [mode, setMode] = useState<Mode>('ready')
@@ -95,14 +129,6 @@ export default function PosePage() {
     [],
   )
 
-  const person = t.source === 'group' ? t.people.find((p) => p.id === who) : undefined
-  useEffect(() => {
-    if (!who) return
-    void db.papsResults.where('[studentId+eventId]').equals([who, 'height']).toArray().then((rs) => {
-      const last = rs.filter((r) => typeof r.value === 'number').sort((a, b) => (a.measuredAt < b.measuredAt ? 1 : -1))[0]
-      if (last) setHeight(String(last.value))
-    })
-  }, [who])
   const nextLabel = () => `${person ? `${person.no ? `${person.no} ` : ''}${person.name} · ` : ''}${name.trim() || (kind === 'auto' ? '영상' : kindLabel(kind))} ${attempts.length + 1}번째`
 
   const analyze = async (url: string) => {
@@ -206,16 +232,28 @@ export default function PosePage() {
   const best = Math.max(...attempts.map((x) => Number(x.cm) || 0))
   return (
     <>
-      <PageHeader
-        title="자세 분석"
-        sub={mode === 'result' && attempts[cur] ? attempts[cur].name || KIND_NAME[attempts[cur].kind] : kindLabel(kind)}
-        back
-        right={
-          (tKind === 'sljump' || isRep(tKind)) && <button type="button" className="btn btn-ghost" onClick={() => setTargetsOpen(true)}>
+      {(() => {
+        const sub = mode === 'result' && attempts[cur] ? attempts[cur].name || KIND_NAME[attempts[cur].kind] : kindLabel(kind)
+        const right = (tKind === 'sljump' || isRep(tKind)) && (
+          <button type="button" className="btn btn-ghost" onClick={() => setTargetsOpen(true)}>
             기준 정하기
           </button>
-        }
-      />
+        )
+        // 따로 연 페이지는 앱 메뉴(학생 자료를 읽음)가 없으니 간단한 머리만
+        return STANDALONE ? (
+          <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
+            <div className="page flex items-center gap-2 py-3">
+              <div className="min-w-0 flex-1">
+                <h1 className="text-[1.35rem] font-extrabold">자세 분석</h1>
+                <p className="truncate text-sm text-ink-2">{sub} · PE LOG</p>
+              </div>
+              {right}
+            </div>
+          </header>
+        ) : (
+          <PageHeader title="자세 분석" sub={sub} back right={right} />
+        )
+      })()}
       <div className="page space-y-4 pb-10">
         {/* 분석용 (보이지 않게만 둠 — display:none이면 일부 폰이 장면을 그리지 않음) */}
         <video ref={work} className="pointer-events-none fixed top-0 left-0 h-px w-px opacity-0" playsInline muted aria-hidden />
@@ -233,21 +271,7 @@ export default function PosePage() {
 
         {mode === 'ready' && (
           <>
-            <Collapse title="누구를 찍나요? (선택)" sub={person ? person.name : '고르지 않아도 돼요'}>
-              <div className="space-y-3">
-                <SourceCard t={t} />
-                {t.source === 'group' && (
-                  <select className="field bg-white" value={who} onChange={(e) => setWho(e.target.value)} aria-label="학생">
-                    <option value="">고르지 않음</option>
-                    {t.people.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.no} {p.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-            </Collapse>
+            {!STANDALONE && <WhoPicker onPerson={setPerson} onHeight={setHeight} />}
             <section className="card space-y-2">
               <p className="card-title">무엇을 분석할까요?</p>
               <div className="flex flex-wrap gap-2" role="group" aria-label="운동">

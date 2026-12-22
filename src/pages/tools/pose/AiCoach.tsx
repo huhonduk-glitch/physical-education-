@@ -7,6 +7,7 @@ import { copyText } from '../../../lib/download'
 import { motionAiPrompt, parseMotionAi, VERDICT_LABEL, type MotionAiAnswer } from '../../../lib/motionAi'
 import { useApp } from '../../../state/AppContext'
 import { aiSettingsOf } from '../../seteuk/AiSetupCard'
+import { STANDALONE } from '../../../lib/standalone'
 
 const TONE = { good: 'bg-[#b6f23d] text-[#111]', ok: 'bg-[#ffb020] text-[#111]', fix: 'bg-[#ff4f9a] text-white' } as const
 
@@ -25,7 +26,8 @@ export default function AiCoach({ build, disabled }: { build: (memo: string) => 
   const [copied, setCopied] = useState(false)
 
   const prompt = async () => {
-    const names = (await db.students.where('schoolYear').equals(settings.schoolYear).toArray()).map((s) => s.name)
+    // 따로 연 페이지(/motion/)는 학생 명렬이 없다 — 메모에 이름을 쓰지 말라는 안내만
+    const names = STANDALONE ? [] : (await db.students.where('schoolYear').equals(settings.schoolYear).toArray()).map((s) => s.name)
     return motionAiPrompt(build(maskNames(memo, names)))
   }
   const ask = async () => {
@@ -57,9 +59,9 @@ export default function AiCoach({ build, disabled }: { build: (memo: string) => 
           <button type="button" className="btn btn-ghost w-full" disabled={disabled} onClick={() => void prompt().then((p) => copyText(manualPromptText(p))).then((ok) => setCopied(ok))}>
             <Icon name="clipboard" /> {copied ? '복사했어요 — AI 챗봇에 붙여 넣으세요' : '평가 요청문 복사'}
           </button>
-          <p className="hint">
+          {!STANDALONE && <p className="hint">
             AI를 연결하면 앱 안에서 바로 평가가 나와요: <Link className="underline" to="/seteuk/ai-guide">AI 연결 안내</Link> (세특 · 땅콩이와 같은 연결)
-          </p>
+          </p>}
         </>
       )}
       {err && <p className="rounded-xl bg-danger-light px-3 py-2 text-sm font-bold text-danger" role="alert">{err}</p>}
