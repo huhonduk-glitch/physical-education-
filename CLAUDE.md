@@ -1231,6 +1231,12 @@ attendance      { id, schoolYear, groupId, studentId, date, period?, status: 'ab
 - 시험 `tests/entranceEvents.test.ts`(지어낸 지그재그 · 데드리프트 · 가슴 앞/머리 위 던지기). 빌드본 폰 390에서 칩 · 촬영 안내 확인
 - **실제 영상 대조는 아직**: 지그재그런(센서 기록과 함께) · 메디신볼(서서 · 앉아서) · 데드리프트 영상 — 교사 입시 학생 영상이 오면 대조. 요강 원문 PDF는 저장소에 넣지 않음
 
+### 6-47. 자세 분석 따로 여는 주소 (2026-12-22 교사 '자세분석 기능을 체대입시 앱에도 — 상담앱 · 학생앱 둘 다', 브랜치 `motion-standalone`, v1.40.0)
+- 체대입시 앱(pe-admission)은 Apps Script 웹앱이라 인식 파일(약 30 MB)을 둘 수 없어, PE LOG 자세 분석을 **따로 여는 페이지** `motion/index.html` → `src/motion.tsx`로 만들고 두 앱 자료실에서 새 탭 링크로 연다(그쪽 브랜치 `claude/pose-link`)
+- 따로 연 페이지는 이용 안내 · PIN · 메뉴가 없고 **기기 저장소(db)를 열지 않는다**: `STANDALONE`(`src/lib/standalone.ts`, 주소에 /motion/)이면 PosePage의 '누구를 찍나요'(`WhoPicker` — 명렬 · PAPS 신장) · PageHeader(메뉴가 수업반을 읽음) · AiCoach의 명렬 읽기 · AI 연결 안내 링크를 그리지 않는다. 설정은 `defaultSettings()` + 기준만 localStorage `pelog.motion.targets`. AI는 연결이 없으니 요청문 복사만
+- vite `build.rollupOptions.input`에 motion, 서비스워커 `globIgnores` · `navigateFallbackDenylist`에 motion(앱 화면으로 바꿔치지 않음). 서비스워커는 UpdateBanner만 등록하므로 따로 연 페이지는 등록하지 않음
+- 확인: 빌드본 폰 390에서 CC BY 제자리멀리뛰기 영상 끝까지 분석, IndexedDB 0개 · 서비스워커 0개 · 바깥 요청 없음
+
 ### 6-46. schoolpe.co.kr 참고: 점수판 · 체육대회 반 대항 점수 · 교시 칩 (2026-12-22 교사 '레이아웃 · UI · 기능 철저하게 분석해서 업그레이드', 브랜치 `schoolpe-ideas`, v1.39.0)
 - 분석: 대시보드는 구글 · 카카오 로그인이 있어야 열려 교사 계정으로 들어가지 않음. 공개 소개 영상(`/promo/schoolpe-promo-v2.mp4`, 2분 35초)을 장면마다 보고 구성만 참고(코드 · 문구 · 그림 안 가져옴). 그쪽 메뉴: 홈 · 수업 준비(학사 · 업무 달력 · 진도 · 스마트 출석) · 자료실 · 수업 진행(리그 · 토너먼트 · 스코어보드 · 스포츠스태킹 타이머 · 양궁 기록지) · 평가 및 과제/설문(수행평가 · 과제 · 가정통신문) · 체육 활동 및 대회(스포츠클럽 리그 · 교내 체육대회: 반별 순위 · 종목별 대진표 · 대형 점수판 · 퀴즈 이벤트) · PAPS · 학생 및 행정(과세특 · 동아리 세특). 대시보드 = 환영 제목 · 공지 카드 · 큰 월 달력 · 빠른 이동 카드 · 메모. 출석 = 오늘 내 시간표 교시 칩 → 반 자동 선택
 - PE LOG에 이미 있는 것: 대시보드(달력 · 바로가기 · 메모 · 처리할 일) · 묶음 왼쪽 메뉴 · 출결 일간/월간 · 세특 상태 · PAPS · 수행평가. **넣지 않은 것**: 학생 계정 · 과제 제출 · 자기평가 · 공지(서버 · 학생 정보, 0-4)
