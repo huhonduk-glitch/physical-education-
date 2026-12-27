@@ -35,6 +35,22 @@ describe('확정은 화면과 같은 검사 결과를 쓴다', () => {
   })
 })
 
+describe('다른 점검 도구와 견주어 더한 규칙', () => {
+  const ids = (t: string) => runLocalReview(t).map((i) => i.id)
+  it('개인정보와 교외체험학습만 확정을 막고, 나머지는 알리기만 한다', () => {
+    expect(canConfirm({ text: '비상 연락처 010-1234-5678을 적어 둠.' }).ok).toBe(false)
+    expect(canConfirm({ text: '교외체험학습으로 숲길을 걸음.' }).ok).toBe(false)
+    for (const text of ['흥사단 활동에 참여함.', '이케아의 판매 방식을 분석함.', '김민준 교수의 특강을 듣고 질문함.', '경기 참여률을 정리함.']) expect(canConfirm({ text }).ok).toBe(true)
+  })
+  it('종목의 유래로 나온 YMCA는 청소년단체로 보지 않는다', () => {
+    expect(ids('배구가 YMCA에서 처음 만들어진 까닭을 설명함.')).not.toContain('local:official-youth-group')
+    expect(ids('YMCA에서 활동함.')).toContain('local:official-youth-group')
+  })
+  it('긴 문장은 참고로만 알린다', () => {
+    expect(runLocalReview(`${'자세를 살펴 고치고 '.repeat(20)}기록함.`).find((i) => i.id === 'local:format-long-sentence')?.severity).toBe('info')
+  })
+})
+
 describe('[바꾸기]와 글자 수', () => {
   const fix = (t: string, q: string) => applyIssueFix(t, runLocalReview(t).find((i) => i.quote === q)!)
   it('바꾼 말의 받침에 맞게 뒤 조사도 고친다', () => {

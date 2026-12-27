@@ -10,7 +10,7 @@ import {
   TYPO_PAIRS,
   type ReviewCategory,
 } from '../data/seteukGuidelines'
-import { checkSeteuk, countText, maskBooks, SETEUK_MAX_BYTES, SUBSTITUTES, type CheckHit } from './seteukCheck'
+import { checkSeteuk, countText, maskBooks, sentenceAt, SETEUK_MAX_BYTES, SUBSTITUTES, type CheckHit } from './seteukCheck'
 import type { SimilarMatch } from './seteukSimilarity'
 
 export type ReviewSeverity = 'error' | 'warn' | 'info'
@@ -193,6 +193,10 @@ function checkStudentNames(text: string, studentName?: string, classNames?: read
   return out
 }
 
+/** 강사 이름: 흔한 성으로 시작하는 세 글자. '원어민 · 전문가 · 공학과'처럼 이름이 아닌 말은 뺀다 */
+const LECTURER = '(?!원어민|전문가|외국인|선배님|현직|전공|유명|지도|명예|전임|여성|신경)[김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민진나지엄채원천방공현함변염여추도소석선설마길][가-힣](?![학과부계의적])[가-힣]'
+const LECTURER_JOB = '(?:교수|강사|박사|작가|연구원|변호사|기자|감독|대표|멘토)'
+
 /** 공식 3종 문서 추가 특화 규칙 (특수교육/질병 보호 · 방과후 스포츠클럽/교육청 대회 · 외부기관/단체수상 · 타 영역 혼입) */
 const EXTRA_OFFICIAL_RULES: readonly {
   id: string
@@ -202,6 +206,8 @@ const EXTRA_OFFICIAL_RULES: readonly {
   title: string
   reason: string
   basis: string
+  /** 같은 문장에 이 말이 있으면 배운 내용으로 보고 넘어간다 */
+  skip?: RegExp
 }[] = [
   {
     id: 'official-privacy-health',
@@ -238,6 +244,129 @@ const EXTRA_OFFICIAL_RULES: readonly {
     title: '타 영역(창체 · 봉사) 내용의 교과 세특 혼입 확인',
     reason: '학생자치회·학급 임원·자율동아리·봉사시간 인정 도우미 활동은 해당 창체 영역에만 입력하며, 교과 세특에 중복·대체 입력하지 않아요.',
     basis: '2026 기재요령 참고판 창체-진로-Q01(p.28) · 교과-Q07',
+  },
+  // 다른 점검 도구와 견주어 찾은 빈틈 (2026-12-28). 쪽수는 2026 고등학교 기재요령 인쇄 쪽수, 규칙은 직접 씀. 확실한 두 가지만 error(확정을 막음)
+  {
+    id: 'official-personal-info',
+    category: 'prohibited',
+    severity: 'error',
+    re: /(?<![\d-])(?:01[016789][- .]?\d{3,4}[- .]?\d{4}|0(?:2|[3-6]\d)-\d{3,4}-\d{4}|\d{6}-[1-8]\d{6})(?![\d-])|[\w.+-]+@[\w-]+\.[A-Za-z.]{2,}/g,
+    title: '전화번호 · 주민등록번호 · 전자우편 주소',
+    reason: '개인정보는 지워 주세요.',
+    basis: '개인정보 보호 (점검 기준)',
+  },
+  {
+    id: 'official-field-trip',
+    category: 'prohibited',
+    severity: 'error',
+    re: /교외\s?체험\s?학습/g,
+    title: '교외체험학습 기재 불가',
+    reason: '교외체험학습 내용은 어느 항목에도 입력하지 않아요.',
+    basis: '기재요령 50쪽',
+  },
+  {
+    id: 'official-politics',
+    category: 'prohibited',
+    severity: 'warn',
+    re: /정당(?:에|의)?\s?(?:가입|활동)|당원(?=으로|이 )|(?:선거|정치)\s?운동(?=에\s?(?:참여|나섬|함께))|정치\s?(?:활동|집회)/g,
+    skip: /조사|탐구|분석|비교|역사|발표|학생회|자치회|학급|전교|모의/,
+    title: '정치 활동은 출결 특기사항에만',
+    reason: '학생의 정치 활동 참여는 세특에 쓸 수 없어요.',
+    basis: '기재요령 54쪽',
+  },
+  {
+    id: 'official-youth-group',
+    category: 'prohibited',
+    severity: 'warn',
+    re: /청소년\s?단체\s?활동|(?:한국)?(?:보이|걸)?스카우트(?:연맹)?(?!\s?(?:제의|제안|담당|팀))|청소년\s?적십자|한국청소년연맹|한국해양소년단|한국과학우주청소년단|한국119청소년단|흥사단|파라미타|YMCA|YWCA/g,
+    skip: /조사|탐구|분석|역사|독립운동|일제|유래|처음|만든|만들|고안|창안/,
+    title: '청소년단체 이름 · 활동 기재 불가 (고등학교)',
+    reason: '고등학교는 청소년단체 이름과 활동을 모두 입력하지 않아요.',
+    basis: '기재요령 78쪽 · 186~188쪽 청소년단체 현황',
+  },
+  {
+    id: 'official-gifted',
+    category: 'prohibited',
+    severity: 'warn',
+    re: /영재교육원|영재학급|발명교육\s?(?:센터|원)/g,
+    skip: /제도|정책|역사/,
+    title: "영재 · 발명교육은 '영재·발명교육 기록사항'에만",
+    reason: '일반 세특 문장에는 쓰지 않아요.',
+    basis: '기재요령 118쪽',
+  },
+  {
+    id: 'official-online-makeup',
+    category: 'prohibited',
+    severity: 'warn',
+    re: /온라인\s?보충\s?(?:과정|학습|수업)/g,
+    title: '온라인 보충과정 확인',
+    reason: '전입 · 귀국 등으로 인정된 경우가 아니면 쓸 수 없어요.',
+    basis: '기재요령 148쪽',
+  },
+  {
+    id: 'official-donation',
+    category: 'prohibited',
+    severity: 'warn',
+    re: /(?:성금|기부금|물품|현금|용돈|헌\s?옷|생필품)[을를]?\s?(?:모아\s?)?(?:기부|기탁|후원)(?!\s?(?:문화|제도|단체))/g,
+    title: '단순 기부는 기재 불가',
+    reason: '물품이나 돈을 단순히 기부한 것은 어느 항목에도 쓰지 않아요.',
+    basis: '기재요령 87쪽',
+  },
+  {
+    id: 'official-violence-record',
+    category: 'prohibited',
+    severity: 'warn',
+    re: /(?:학교폭력|학폭)(?:의|으로)?\s?(?:가해|피해|조치|처분|신고|심의|사안)/g,
+    skip: /조사|탐구|연구|분석|주제|발표|토론|토의|비교|사례|역사|제도|역할|소설|영화|작품|뉴스|정책|예방|방법|캠페인/,
+    title: '학교폭력에 관한 개인 기록 주의',
+    reason: '학생 개인의 사건이나 조치 내용이면 지워 주세요. 예방 교육은 괜찮아요.',
+    basis: '민감한 개인 기록 (점검 기준)',
+  },
+  {
+    id: 'official-lecturer',
+    category: 'prohibited',
+    severity: 'warn',
+    re: new RegExp(`(?<![가-힣])${LECTURER} ?${LECTURER_JOB}(?=[^.]{0,14}(?:강연|특강|강의|강좌|초청|멘토링))|(?<![가-힣])${LECTURER_JOB} ${LECTURER}(?=(?:님)?(?:의|이|가|을|를|와|과)?[^.가-힣][^.]{0,12}(?:강연|특강|강의|강좌|초청|멘토링))`, 'g'),
+    title: '강의한 사람의 이름',
+    reason: '학생이 들은 강의의 강사 이름은 쓸 수 없어요.',
+    basis: '기재요령 19쪽 3-타 · 각주 2)',
+  },
+  {
+    id: 'official-company',
+    category: 'prohibited',
+    severity: 'warn',
+    re: /(?<![가-힣A-Za-z])(?:삼성(?:그룹|생명|화재|물산|중공업|디스플레이|바이오로직스)|현대차|기아차|현대중공업|SK하이닉스|하이닉스|LG화학|포스코|셀트리온|유한양행|이마트|홈플러스|코스트코|다이소|올리브영|무신사|이케아|유니클로|맥도날드|버거킹|롯데리아|롯데월드|에버랜드|카카오(?:뱅크|페이|맵)|토스뱅크|에어비앤비|퀄컴|인텔|소니|닌텐도|플레이스테이션|로블록스|마인크래프트|넥슨|화이자|모더나|아스트라제네카|샤오미|화웨이|스페이스X|펩시|네슬레|오뚜기|데카트론|리복|프로스펙스|험멜|(?:조선|중앙|동아|한국|매일|문화|세계|국민|경향|서울)(?:일보|신문)|한겨레|오마이뉴스|연합뉴스|JTBC|YTN|뉴욕 ?타임[스즈])(?=(?:사|그룹|의|은|는|이|가|을|를|와|과|에|에서|로|으로|도|만)?(?![가-힣]))/g,
+    skip: /일제|식민|독립운동|창간/,
+    title: '회사 · 언론사 이름으로 보여요',
+    reason: "'가구 회사', '신문 기사'처럼 일반 명칭으로 바꿔 주세요.",
+    basis: '기재요령 19쪽 3-타',
+  },
+  {
+    id: 'style-mbti',
+    category: 'style',
+    severity: 'warn',
+    re: /(?<![A-Za-z])[EI][NS][TF][JP](?:-[AT])?(?![A-Za-z])/g,
+    title: '성격유형 검사 결과로 단정',
+    reason: '유형 이름 대신 수업에서 직접 본 행동으로 써 주세요.',
+    basis: '관찰한 사실 중심 서술 (점검 기준)',
+  },
+  {
+    id: 'format-double-mark',
+    category: 'format',
+    severity: 'warn',
+    re: /[!?]{2,}/g,
+    title: '문장부호가 두 번 찍혔어요',
+    reason: '하나만 남겨 주세요.',
+    basis: '나이스 입력 형식 (자주 틀리는 오류)',
+  },
+  {
+    id: 'format-long-sentence',
+    category: 'style',
+    severity: 'info',
+    re: /[^.]{201,}\./g,
+    title: '한 문장이 200자를 넘어요',
+    reason: '두 문장으로 나누면 읽기 쉬워요.',
+    basis: '문체 다듬기',
   },
 ]
 
@@ -282,6 +411,9 @@ export function fixJosa(word: string, after: string): string {
   return after
 }
 
+/** '-하다'가 붙어 한 낱말이 되는 말: '분석 하며'처럼 띄어 쓴 것을 찾는다 */
+const HADA = /(?<![가-힣])((?:참여|분석|발표|수행|설명|이해|활용|연습|기록|비교|실천|탐구|조사|정리|제안|협력|배려|노력|관찰|측정|계획|적용|개선|유지|향상|도전|경쟁|소통|공유|구성|표현|파악|평가|점검|수정|보완|응원|격려|지도|준비|시도|집중|조절|운영|기여|발휘|인식|선택|판단|수비|공격|패스|준수|존중|완주|완성)) ((?:하(?:며|고|여|는|면서|게|지|도록|기|였[가-힣]{1,2})|함))(?![가-힣])/g
+
 /** 받침 없는 말 + '을'처럼 보이지만 바른 말: 가을 · 마을 · 노을 · 이을 · 지을 … */
 const OK_EUL = /(?:가을|마을|노을|고을|이을|지을|나을|부을|그을|저을|개을|새을)$/
 
@@ -304,6 +436,19 @@ function checkTyposAndJosa(text: string): ReviewIssue[] {
     else if (w.endsWith('을') && k === 0 && !OK_EUL.test(w)) add('josa', w, `${stem}를`, '조사', '앞말에 받침이 없어요.')
     else if (w.length > 3 && w.endsWith('으로') && [0, 8].includes(bat(w.at(-3))) && !w.endsWith('스으로')) add('josa', w, `${w.slice(0, -2)}로`, '조사', "받침이 없거나 'ㄹ'이면 '로'를 써요.")
   }
+  // 율·률: 모음이나 ㄴ 받침 뒤는 '율', 그 밖은 '률' (한글 맞춤법 제11항). 두 글자는 이름일 수 있어 흔한 말만
+  for (const [, stem, tail] of text.matchAll(/(?<![가-힣])([가-힣]+)([율률])(?=(?:은|는|이|가|을|를|과|와|로|의|에|도|적|만|까지|보다|이며|임)?(?![가-힣]))/g)) {
+    const k = bat(stem.at(-1))
+    const right = k <= 0 || k === 4 ? '율' : '률'
+    if (tail !== right && (right === '율' || stem.length > 1 || /[확능법곡격]/.test(stem))) add('ratio', stem + tail, stem + right, '맞춤법', "모음이나 'ㄴ' 받침 뒤는 '율', 그 밖은 '률'로 써요.")
+  }
+  for (const [q, , end] of text.matchAll(/((?:모습|역량|능력|리더십|책임감|강점|장점|관심|태도|생각|의견|재능|열정|특징|개성|마음)[을를] ?(?:잘 )?)들어([내냄낸냈])/g)) add('typo', q, q.replace('들어' + end, '드러' + end), '맞춤법', "'보이게 하다'라는 뜻은 '드러내다'예요.")
+  for (const [q] of text.matchAll(/(?<![가-힣])격(?:는|었|으며|으면|어)[가-힣]*/g)) add('typo', q, q.replace('격', '겪'), '맞춤법', "'겪다'가 맞는 말이에요.")
+  for (const [q] of text.matchAll(/(?<![가-힣])구지(?= [가-힣])/g)) add('typo', q, '굳이', '맞춤법', "'애써'라는 뜻이면 '굳이'가 맞아요.")
+  // 의존 명사 띄어쓰기 · 띄어 쓴 '하다'
+  for (const re of [/([가-힣]*(?:할|될|볼|풀|갈|올|쓸|만들|이룰|알))(때|수(?= ?[있없]))(?!문|로)/g, /([가-힣]*(?:[한된]|하는|되는|있는|없는|않는))(것(?:을|이|은|과|에|으로|도|임)?)(?![가-힣])/g, /((?:[가-힣]+[하되]|알)게)([된됨])(?![가-힣])/g])
+    for (const [q, x, y] of text.matchAll(re)) add('space', q, x + ' ' + y, '띄어쓰기', '띄어 써야 해요.')
+  for (const [q, noun, tail] of text.matchAll(HADA)) add('space', q, noun + tail, '띄어쓰기', '한 낱말이라 붙여 써요.')
   for (const [q] of text.matchAll(/[가-힣]{2,} (?:을|를|는|에서|에게|으로|에|의)(?= )/g)) add('josa-gap', q, q.replace(' ', ''), '떨어진 조사', '조사는 앞말에 붙여 써요.')
   for (const [q] of text.matchAll(/[가-힣]?[함임됨음감옴춤줌봄]\.[가-힣]/g)) add('glued', q, q.replace('.', '. '), '마침표 뒤 띄어쓰기', '마침표 뒤를 한 칸 띄워 주세요.', 'format')
   return [...out.values()]
@@ -463,7 +608,7 @@ export function runLocalReview(text: string, opts: LocalReviewOptions = {}): Rev
   // 5-2) 학생 본인 이름 노출 및 다른 학생 이름 뒤바뀜 점검 + 공식 3종 문서 추가 특화 규칙
   issues.push(...checkStudentNames(plain, opts.studentName, opts.classNames))
   for (const rule of EXTRA_OFFICIAL_RULES) {
-    const words = [...new Set([...plain.matchAll(rule.re)].map((m) => m[0].trim()))]
+    const words = [...new Set([...plain.matchAll(rule.re)].filter((m) => !rule.skip?.test(sentenceAt(plain, m.index))).map((m) => m[0].trim()))]
     if (!words.length) continue
     issues.push({
       id: `local:${rule.id}`,

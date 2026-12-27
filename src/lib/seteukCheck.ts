@@ -83,7 +83,7 @@ const RULES: Rule[] = [
   // 다른 항목 입력 금지 내용 (방과후 등)
   { id: 'afterschool', level: 'error', title: '방과후 활동', basis: '기재요령 (다른 항목 입력 금지 내용) · 학교 연수자료', re: /방과\s*후/g },
   // 타. 특정 대학명 · 상호명 · 강사명 (기관명은 findOrgs)
-  { id: 'univ', level: 'error', title: '특정 대학명 · 사교육 · 강사명', basis: `${P} 3-타`, re: /[가-힣A-Za-z]{2,}대학교|서울대(?!공원|입구)|연세대|고려대(?!상)|제주대|카이스트|KAIST|포스텍|POSTECH|포항공대|하버드|스탠퍼드|옥스퍼드|케임브리지|(?<![A-Za-z])MIT(?![A-Za-z])|성균관대|한양대|이화여대|경희대|중앙대|서강대|부산대|경북대|체대\s*입시|학원|과외|인강|인터넷\s*강의|[가-힣]{2,3}\s*쌤|[가-힣]{2,4}\s*(강사|코치)(?=님|에게|의|께|가|와|과|\s)/g },
+  { id: 'univ', level: 'error', title: '특정 대학명 · 사교육 · 강사명', basis: `${P} 3-타`, re: /[가-힣A-Za-z]{2,}대학교|서울대(?!공원|입구)|연세대|고려대(?!상)|제주대|카이스트|KAIST|포스텍|POSTECH|포항공대|하버드|스탠퍼드|옥스퍼드|케임브리지|(?<![A-Za-z])MIT(?![A-Za-z])|성균관대|한양대|이화여대|경희대|중앙대|서강대|부산대|경북대|체대\s*입시|학원|과외|인강|인터넷\s*강의|[가-힣]{2,3}\s*쌤|(?<![가-힣])(?!(?:원어민|전문|외부|초청|특별|시간|방문|스포츠|체육|운동|담당|보조|수석)\s*(?:강사|코치))[가-힣]{2,4}\s*(강사|코치)(?=님|에게|의|께|가|와|과|\s)/g },
 ]
 
 /** 학교 이름 꼴: ○○고등학교 · ○○중학교 · ○○초등학교 · ○○여자고등학교 · ○○여고 · ○○남고 · ○○여중 · ○○고교 · ○○과학고 · ○○외고 */
@@ -172,7 +172,7 @@ function badEndings(text: string): string[] {
 export const THESIS_SUBJECTS = ['수학과제 탐구', '사회문제 탐구', '융합과학 탐구', '과학과제 연구', '사회과제 연구', '윤리문제 탐구']
 export const thesisAllowed = (subject?: string) => !!subject && THESIS_SUBJECTS.some((x) => subject.replace(/\s+/g, '').includes(x.replace(/\s+/g, '')))
 
-const sentenceAt = (t: string, i: number) => t.slice(t.lastIndexOf('.', i - 1) + 1, i) + (t.slice(i).match(/^[^.]*/)?.[0] ?? '')
+export const sentenceAt = (t: string, i: number) => t.slice(t.lastIndexOf('.', i - 1) + 1, i) + (t.slice(i).match(/^[^.]*/)?.[0] ?? '')
 
 export function checkSeteuk(text: string, opts: { schoolName?: string; maxChars?: number; subject?: string } = {}): CheckHit[] {
   const hits: CheckHit[] = []
