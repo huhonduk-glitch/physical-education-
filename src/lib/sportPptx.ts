@@ -14,12 +14,12 @@ import { SPORT_KEYS } from '../data/sportKeys'
  * pptxgenjs(MIT)를 이 버튼을 누를 때만 불러온다. 사진은 앱에 넣어 둔 파일, 경기장 · 핵심 규칙 그림은 SVG를 PNG로 바꿔 넣는다 → 인터넷 없이 만들어짐.
  */
 const BASE = import.meta.env.BASE_URL
-const FONT = 'Malgun Gothic'
-const BG = '000000'
-const WHITE = 'F5F5F7'
-const MUTED = 'C7C7CC' // 밝은 교실 프로젝터에서도 보이게 (2026-12-17, 예전 A1A1A6)
-const DIM = '86868B'
-const BLUE = '2997FF'
+export const FONT = 'Malgun Gothic'
+export const BG = '000000'
+export const WHITE = 'F5F5F7'
+export const MUTED = 'C7C7CC' // 밝은 교실 프로젝터에서도 보이게 (2026-12-17, 예전 A1A1A6)
+export const DIM = '86868B'
+export const BLUE = '2997FF'
 const CARD = '1D1D1F'
 
 /** 종목마다 바탕 · 강조색 (2026-12-14 교사: '종목다운 PPT'). 없는 종목은 검은 화면 + 파랑 */
@@ -46,7 +46,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
-async function toPng(src: string, maxW: number, bg = '#000000'): Promise<Img> {
+export async function toPng(src: string, maxW: number, bg = '#000000'): Promise<Img> {
   const im = await loadImage(src)
   const w = Math.min(maxW, im.naturalWidth || maxW)
   const h = Math.round(((im.naturalHeight || maxW * 0.6) / (im.naturalWidth || maxW)) * w)
@@ -74,12 +74,12 @@ function fadePng(hex: string): string {
   return c.toDataURL('image/png')
 }
 
-const svgPng = (svg: string, w: number) => toPng(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace('<svg ', `<svg width="${w}" `))}`, w)
+export const svgPng = (svg: string, w: number) => toPng(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace('<svg ', `<svg width="${w}" `))}`, w)
 const visualPng = (v: Visual) => svgPng(renderToStaticMarkup(createElement(RuleVisual, { v })), 1200)
 const courtPng = (court: CourtId) => svgPng(renderToStaticMarkup(createElement(CourtDiagram, { court })), 1600)
 
 /** 상자(x, y, w, h 인치) 안에 비율을 지켜 넣기 */
-const fit = (img: Img, x: number, y: number, w: number, h: number) => {
+export const fit = (img: Img, x: number, y: number, w: number, h: number) => {
   const s = Math.min(w / img.w, h / img.h)
   const iw = img.w * s
   const ih = img.h * s
@@ -194,6 +194,7 @@ export async function downloadSportPptx(g: SportGuide): Promise<void> {
       slide.addText(lines, { x: 0.6, y: 1.3, w: 12.1, h: 5.8, fontFace: FONT, fontSize: 13, color: WHITE, valign: 'top', paraSpaceAfter: 6 })
       continue
     }
+    if (s.kind !== 'section') continue // 운동생리학 장은 bodyPptx.ts
     // 절
     const fp = s.figure?.kind === 'photo' ? PHOTOS[s.figure.photo] : null
     // 삽화 · 도식은 자르지 않고 오른쪽 흰 칸에 (경기장 그림처럼)

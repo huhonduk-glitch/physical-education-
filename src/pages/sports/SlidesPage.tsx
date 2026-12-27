@@ -6,7 +6,7 @@ import { buildSlides, stepsOf, type Slide } from '../../lib/sportSlides'
 import SlideView from './SlideView'
 
 const label = (s: Slide) =>
-  s.kind === 'cover' ? '표지' : s.kind === 'poster' ? s.title : s.kind === 'key' ? `핵심 ${s.no} · ${s.key.title}` : s.kind === 'section' ? `${s.chapter} ${s.title}${s.part ? ` ${s.part}` : ''}` : s.kind === 'quiz' ? `퀴즈 ${s.no}` : '출처'
+  s.kind === 'cover' ? '표지' : s.kind === 'poster' ? s.title : s.kind === 'key' ? `핵심 ${s.no} · ${s.key.title}` : s.kind === 'section' ? `${s.chapter} ${s.title}${s.part ? ` ${s.part}` : ''}` : s.kind === 'quiz' ? `퀴즈 ${s.no}` : s.kind === 'scene' ? `${s.chapter} ${s.scene.title}` : s.kind === 'ask' ? `문제 ${s.no}` : '출처'
 
 /**
  * 종목 자료 슬라이드 (2026-10-30 다시 짬): 검은 화면 · 누를 때마다 한 줄씩 → 다 보이면 다음 장.
@@ -14,9 +14,16 @@ const label = (s: Slide) =>
  */
 export default function SlidesPage() {
   const { sport = '' } = useParams()
-  const nav = useNavigate()
   const g = sportOf(sport)
   const slides = useMemo(() => (g ? buildSlides(g) : []), [g])
+  if (!g) return <Navigate to="/sports" replace />
+  // key: 주소의 종목만 바뀌어도 처음 장부터
+  return <SlideShow key={sport} name={g.name} slides={slides} download={async () => (await import('../../lib/sportPptx')).downloadSportPptx(g)} />
+}
+
+/** 슬라이드 화면 (종목 · 운동생리학 공용) */
+export function SlideShow({ name, slides, download: makePptx }: { name: string; slides: Slide[]; download: () => Promise<void> }) {
+  const nav = useNavigate()
   const [i, setI] = useState(0)
   const [step, setStep] = useState(0)
   const [overview, setOverview] = useState(false)
@@ -24,15 +31,6 @@ export default function SlidesPage() {
   const [err, setErr] = useState('')
   const touch = useRef<number | null>(null)
   const root = useRef<HTMLDivElement>(null)
-  // 같은 화면에서 종목만 바뀌면(주소만 바뀜) 처음 장부터 — 예전 장 번호가 남아 없는 장을 찾지 않게
-  const [shownSport, setShownSport] = useState(sport)
-  if (shownSport !== sport) {
-    setShownSport(sport)
-    setI(0)
-    setStep(0)
-    setOverview(false)
-  }
-  const stale = shownSport !== sport
 
   const next = useCallback(() => {
     if (!slides.length) return
@@ -83,15 +81,11 @@ export default function SlidesPage() {
     }
   }, [])
 
-  if (!g) return <Navigate to="/sports" replace />
-  if (stale || !slides[i]) return null
-
   const download = async () => {
     setBusy(true)
     setErr('')
     try {
-      const { downloadSportPptx } = await import('../../lib/sportPptx')
-      await downloadSportPptx(g)
+      await makePptx()
     } catch {
       setErr('PPT를 만들지 못했어요. 다시 해 보세요.')
     } finally {
@@ -101,7 +95,7 @@ export default function SlidesPage() {
 
   const ctl = 'grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-30'
   return (
-    <div ref={root} className="fixed inset-0 z-[70] flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={`${g.name} 슬라이드`}>
+    <div ref={root} className="fixed inset-0 z-[70] flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={`${name} 슬라이드`}>
       <div
         className="relative min-h-0 flex-1"
         onClick={(e) => {
@@ -150,7 +144,7 @@ export default function SlidesPage() {
       {overview && (
         <div className="absolute inset-0 z-10 overflow-y-auto bg-black/95 p-4" role="dialog" aria-label="전체 보기">
           <div className="mb-3 flex items-center">
-            <p className="flex-1 text-lg font-black">{g.name} · 전체 {slides.length}장</p>
+            <p className="flex-1 text-lg font-black">{name} · 전체 {slides.length}장</p>
             <button type="button" className={ctl} onClick={() => setOverview(false)} aria-label="닫기">
               <Icon name="close" />
             </button>

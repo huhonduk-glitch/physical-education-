@@ -43,6 +43,9 @@ const PosePage = lazy(() => import('./pages/tools/pose/PosePage'))
 const SportsPage = lazy(() => import('./pages/sports/SportsPage'))
 const ChangelogPage = lazy(() => import('./pages/ChangelogPage'))
 const SportGuidePage = lazy(() => import('./pages/sports/SportGuidePage'))
+const BodyPage = lazy(() => import('./pages/body/BodyPage'))
+const BodyDeckPage = lazy(() => import('./pages/body/BodyPage').then((m) => ({ default: m.BodyDeckPage })))
+const BodySlidesPage = lazy(() => import('./pages/body/BodyPage').then((m) => ({ default: m.BodySlidesPage })))
 const SlidesPage = lazy(() => import('./pages/sports/SlidesPage'))
 const RefereePage = lazy(() => import('./pages/sports/RefereePage'))
 const RefereePick = lazy(() => import('./pages/sports/RefereePage').then((m) => ({ default: m.RefereePick })))
@@ -215,6 +218,9 @@ export default function App() {
           <Route path="/tools/video" element={<VideoPage />} />
           <Route path="/tools/pose" element={<PosePage />} />
           <Route path="/sports" element={<SportsPage />} />
+          <Route path="/body" element={<BodyPage />} />
+          <Route path="/body/:deck" element={<BodyDeckPage />} />
+          <Route path="/body/:deck/slides" element={<BodySlidesPage />} />
           <Route path="/more/changelog" element={<ChangelogPage />} />
           <Route path="/sports/:sport" element={<SportGuidePage />} />
           <Route path="/sports/:sport/slides" element={<SlidesPage />} />

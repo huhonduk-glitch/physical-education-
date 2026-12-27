@@ -1,4 +1,5 @@
 import type { Figure, GuideItem, GuideSource, Spec, SportGuide } from '../data/sports'
+import type { BodyAsk, BodyFig, BodyScene } from '../data/bodyDecks'
 import { SPORT_GROUPS } from '../data/sports'
 import { SPORT_KEYS, type KeyRule, type Quiz } from '../data/sportKeys'
 import { PHOTOS, type SportPhoto } from '../data/sportPhotos'
@@ -11,14 +12,17 @@ import { SLIDE_TEACH, slidePoints } from '../data/slidePoints'
  * 앱 안 슬라이드와 PPT 받기가 같은 목록을 쓴다. 한 장에 글이 많으면 읽히지 않으니 줄이 많은 절은 나눈다.
  */
 export type Slide =
-  | { kind: 'cover'; title: string; sub: string; group: string; cover?: SportPhoto; keys: string[] }
+  | { kind: 'cover'; title: string; sub: string; group: string; cover?: SportPhoto; fig?: BodyFig; keys: string[] }
   /** 한 장 그림: poster가 있으면 선생님이 만든 그림, 없으면 앱이 그린 핵심 규칙 포스터(RulePoster) */
   | { kind: 'poster'; title: string; sportId: string; poster?: Poster }
   | { kind: 'key'; no: number; total: number; key: KeyRule }
   /** notes: 키워드 장일 때 원래 문장(선생님 대본, PPT 발표자 노트) — items는 키워드 */
   | { kind: 'section'; chapter: number; title: string; part?: string; lead?: string; items: GuideItem[]; specs?: Spec[]; figure?: Figure; notes?: GuideItem[] }
   | { kind: 'quiz'; no: number; total: number; quiz: Quiz }
-  | { kind: 'sources'; title: string; sources: GuideSource[]; photos: SportPhoto[]; posters: Poster[] }
+  | { kind: 'sources'; title: string; sources: GuideSource[]; photos: SportPhoto[]; posters: Poster[]; note?: string }
+  /** 운동생리학(bodySlides.ts): 그림이 단계마다 바뀌는 장 · 고르기/순서 문제 */
+  | { kind: 'scene'; chapter: number; scene: BodyScene }
+  | { kind: 'ask'; no: number; total: number; ask: BodyAsk }
 
 export const PER_SLIDE = 5
 export const PER_SLIDE_WITH_FIGURE = 4
@@ -30,6 +34,9 @@ export function stepsOf(s: Slide): number {
       return s.key.img ? 0 : s.key.why ? 2 : 1
     case 'section':
       return teachImage(s) || (s.figure?.kind === 'court' && s.figure.big) ? 0 : s.items.length + (s.specs?.length ? 1 : 0)
+    case 'scene':
+      return s.scene.steps.length - 1
+    case 'ask':
     case 'quiz':
       return 1
     default:
