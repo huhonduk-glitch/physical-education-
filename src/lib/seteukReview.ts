@@ -7,9 +7,10 @@ import {
   SPELLING_RULES,
   STYLE_CAUTION_RULES,
   SUBSTITUTE_QUICK_FIXES,
+  TYPO_PAIRS,
   type ReviewCategory,
 } from '../data/seteukGuidelines'
-import { checkSeteuk, countText, SETEUK_MAX_BYTES, type CheckHit } from './seteukCheck'
+import { checkSeteuk, countText, maskBooks, SETEUK_MAX_BYTES, SUBSTITUTES, type CheckHit } from './seteukCheck'
 import type { SimilarMatch } from './seteukSimilarity'
 
 export type ReviewSeverity = 'error' | 'warn' | 'info'
@@ -50,6 +51,7 @@ const HIT_CATEGORY: Record<string, ReviewCategory> = {
   'outside-award': 'prohibited',
   cert: 'prohibited',
   mock: 'prohibited',
+  'mock-use': 'prohibited',
   thesis: 'prohibited',
   paper: 'prohibited',
   mooc: 'prohibited',
@@ -57,6 +59,7 @@ const HIT_CATEGORY: Record<string, ReviewCategory> = {
   ip: 'prohibited',
   abroad: 'prohibited',
   parents: 'prohibited',
+  'parents-job': 'prohibited',
   scholar: 'prohibited',
   afterschool: 'prohibited',
   univ: 'prohibited',
@@ -145,19 +148,26 @@ function checkStudentNames(text: string, studentName?: string, classNames?: read
   const out: ReviewIssue[] = []
   const cleanName = (n: string) => n.replace(/[0-9\s]+$/g, '').trim()
   const self = studentName ? cleanName(studentName) : ''
-  // 이름 앞뒤에 한글 글자가 붙어 합성어 일부로 우연히 매칭되는 것 방지(단, 뒤에 조사 '은/는/이/가/을/를/의/와/과/도/학생'은 허용)
-  const containsName = (hay: string, name: string) => {
-    if (name.length < 2) return false
+  // 이름 앞뒤에 한글이 붙어 다른 낱말의 일부가 된 것은 뺀다(뒤에 조사 · '학생'은 허용).
+  // 두 글자이거나 조사처럼 끝나 보통 낱말과 같을 수 있는 이름(이상 · 안정은 · 정보라)은 '학생 · 에게'가 붙을 때만 확실한 것으로 본다
+  const nameLevel = (hay: string, name: string): ReviewSeverity | null => {
+    if (name.length < 2) return null
     const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    return new RegExp(`(^|[^가-힣])${esc}(?=$|[^가-힣]|[은는이가을를의와과도께]|학생)`).test(hay)
+    if (new RegExp(`(?<![가-힣])${esc}(?: ?학생| ?[양군](?![가-힣])|이?에게|이[가는를와의](?![가-힣]))`).test(hay)) return 'error'
+    if (!new RegExp(`(?<![가-힣])${esc}(?=$|[^가-힣]|[은는이가을를의와과도께])`).test(hay)) return null
+    if (name.length === 2) return null
+    // '안정은은'처럼 조사가 하나 더 붙으면 이름이 맞다
+    if (new RegExp(`(?<![가-힣])${esc}[은는이가을를의와과도께]`).test(hay)) return 'error'
+    return /[은는이가을를의도과와로라]$/.test(name) ? 'warn' : 'error'
   }
 
-  if (self && containsName(text, self)) {
+  const selfLevel = self ? nameLevel(text, self) : null
+  if (selfLevel) {
     out.push({
       id: 'local:self-name',
       source: 'local',
       category: 'prohibited',
-      severity: 'error',
+      severity: selfLevel,
       title: `학생 본인 이름('${self}')이 글에 들어 있어요`,
       quote: self,
       reason: '세특에는 학생 이름을 적지 않고 3인칭 관찰 문체로 서술해 주세요.',
@@ -166,13 +176,13 @@ function checkStudentNames(text: string, studentName?: string, classNames?: read
   }
 
   if (classNames && classNames.length > 0) {
-    const others = [...new Set(classNames.map(cleanName).filter((n) => n.length >= 2 && n !== self && containsName(text, n)))]
+    const others = [...new Set(classNames.map(cleanName).filter((n) => n.length >= 2 && n !== self && nameLevel(text, n)))]
     if (others.length > 0) {
       out.push({
         id: 'local:other-student-name',
         source: 'local',
         category: 'prohibited',
-        severity: 'error',
+        severity: others.some((n) => nameLevel(text, n) === 'error') ? 'error' : 'warn',
         title: `다른 학생 이름(${others.map((w) => `'${w}'`).join(', ')})이 들어 있어요 — 내용 뒤바뀜 확인`,
         quote: others[0],
         reason: '복사·붙여넣기 과정에서 다른 학생 기록이 섞이지 않았는지 반드시 확인해 주세요.',
@@ -224,7 +234,7 @@ const EXTRA_OFFICIAL_RULES: readonly {
     id: 'official-cross-area',
     category: 'content',
     severity: 'warn',
-    re: /자율\s*동아리|학생\s*자치회|학생회\s*(회장|부회장|임원)|학급\s*(반장|부반장|임원)|봉사\s*활동\s*시간|봉사\s*시간을?\s*받/g,
+    re: /자율\s*동아리|학생\s*자치회|학생회\s*(회장|부회장|임원)|(?:학급|전교|학년)\s*(?:자치회\s*)?(부회장|회장|반장|부반장|임원)|봉사\s*활동\s*시간|봉사\s*시간을?\s*받/g,
     title: '타 영역(창체 · 봉사) 내용의 교과 세특 혼입 확인',
     reason: '학생자치회·학급 임원·자율동아리·봉사시간 인정 도우미 활동은 해당 창체 영역에만 입력하며, 교과 세특에 중복·대체 입력하지 않아요.',
     basis: '2026 기재요령 참고판 창체-진로-Q01(p.28) · 교과-Q07',
@@ -251,6 +261,52 @@ function checkBrackets(text: string): string[] {
   const straightDouble = (text.match(/"/g) ?? []).length
   if (straightDouble % 2 === 1) bad.push('큰따옴표 " 짝 안 맞음')
   return bad
+}
+
+const bat = (c = '') => {
+  const k = c.charCodeAt(0) - 0xac00
+  return k >= 0 && k <= 11171 ? k % 28 : -1
+}
+
+/** 바꾼 말의 받침에 맞게 뒤 조사를 고친다: 유튜브를 → 동영상 플랫폼을 (생기부 입력 전 점검 앱의 fixJosa) */
+export function fixJosa(word: string, after: string): string {
+  const b = bat(word.at(-1))
+  if (b < 0) return after
+  for (const [withB, noB] of [['이라는', '라는'], ['이라', '라'], ['이나', '나'], ['으로', '로'], ['을', '를'], ['은', '는'], ['과', '와'], ['이', '가']]) {
+    for (const j of [withB, noB]) {
+      if (!new RegExp(`^${j}(?=$|[^가-힣]|(?:부터|써|서|는|도|만|의|고)(?![가-힣]))`).test(after)) continue
+      const useB = withB === '으로' ? b > 0 && b !== 8 : b > 0
+      return (useB ? withB : noB) + after.slice(j.length)
+    }
+  }
+  return after
+}
+
+/** 받침 없는 말 + '을'처럼 보이지만 바른 말: 가을 · 마을 · 노을 · 이을 · 지을 … */
+const OK_EUL = /(?:가을|마을|노을|고을|이을|지을|나을|부을|그을|저을|개을|새을)$/
+
+/**
+ * 오탈자 표 + 낱말 표 없이도 틀림없이 가릴 수 있는 조사 오류.
+ * shortcut: '효과과 · 친구이'처럼 바른 낱말과 겉모양이 같은 것은 보지 않는다, 체육 낱말 빈도표가 생기면 넓힌다
+ */
+function checkTyposAndJosa(text: string): ReviewIssue[] {
+  const out = new Map<string, ReviewIssue>()
+  const add = (kind: string, quote: string, suggestion: string, title: string, reason: string, category: ReviewCategory = 'spelling') => {
+    if (!out.has(quote)) out.set(quote, { id: `local:${kind}:${quote}`, source: 'local', category, severity: 'warn', title: `${title} '${quote}' → '${suggestion}'`, quote, suggestion, reason, basis: '한글 맞춤법 · 생기부 자주 틀리는 표기' })
+  }
+  for (const [bad, good] of TYPO_PAIRS) if (text.includes(bad)) add('typo', bad, good, '오탈자', '자주 나오는 오탈자예요.')
+  for (const [w] of text.matchAll(/[가-힣]{3,}/g)) {
+    const stem = w.slice(0, -1)
+    const k = bat(stem.at(-1))
+    if (/(?:을를|를을|를를|은는|는은|는는|은를|와과|됨됨)$/.test(w)) add('josa', w, stem, '겹친 조사', '조사가 겹쳤어요.')
+    else if (w.endsWith('를') && k > 0) add('josa', w, `${stem}을`, '조사', '앞말에 받침이 있어요.')
+    else if (w.endsWith('와') && k > 0) add('josa', w, `${stem}과`, '조사', '앞말에 받침이 있어요.')
+    else if (w.endsWith('을') && k === 0 && !OK_EUL.test(w)) add('josa', w, `${stem}를`, '조사', '앞말에 받침이 없어요.')
+    else if (w.length > 3 && w.endsWith('으로') && [0, 8].includes(bat(w.at(-3))) && !w.endsWith('스으로')) add('josa', w, `${w.slice(0, -2)}로`, '조사', "받침이 없거나 'ㄹ'이면 '로'를 써요.")
+  }
+  for (const [q] of text.matchAll(/[가-힣]{2,} (?:을|를|는|에서|에게|으로|에|의)(?= )/g)) add('josa-gap', q, q.replace(' ', ''), '떨어진 조사', '조사는 앞말에 붙여 써요.')
+  for (const [q] of text.matchAll(/[가-힣]?[함임됨음감옴춤줌봄]\.[가-힣]/g)) add('glued', q, q.replace('.', '. '), '마침표 뒤 띄어쓰기', '마침표 뒤를 한 칸 띄워 주세요.', 'format')
+  return [...out.values()]
 }
 
 /** 한 글 안에서 같은 종결어미 또는 상투 부사 과다 반복 검사 */
@@ -308,6 +364,7 @@ export function runLocalReview(text: string, opts: LocalReviewOptions = {}): Rev
   if (!trimmed) return []
 
   const issues: ReviewIssue[] = []
+  const plain = maskBooks(text) // 책 제목 안의 말은 보지 않는다
 
   // 1) 기존 2026 기재요령 공식 규칙(checkSeteuk) — 유의어는 아래 원클릭 치환으로 더 정밀하게 대체
   const baseHits = checkSeteuk(text, { schoolName: opts.schoolName, subject: opts.subject })
@@ -318,29 +375,35 @@ export function runLocalReview(text: string, opts: LocalReviewOptions = {}): Rev
 
   // 2) 기재 유의어 원클릭 치환 카드
   const seenSub = new Set<string>()
-  for (const rule of SUBSTITUTE_QUICK_FIXES) {
-    for (const m of text.matchAll(rule.re)) {
+  const spans: [number, number][] = []
+  for (const rule of [...SUBSTITUTE_QUICK_FIXES, ...SUBSTITUTES]) {
+    const to = rule.to.split(',')[0]
+    const ref = 'ref' in rule && rule.ref
+    for (const m of plain.matchAll(rule.re)) {
       const matched = m[0].trim()
       const key = matched.toLowerCase()
-      if (!matched || seenSub.has(key)) continue
+      // 긴 이름(구글 클래스룸)으로 잡은 자리는 짧은 이름(구글)으로 다시 잡지 않는다
+      if (!matched || spans.some(([x, y]) => m.index < y && m.index + m[0].length > x)) continue
+      spans.push([m.index, m.index + m[0].length])
+      if (seenSub.has(key)) continue
       seenSub.add(key)
       issues.push({
         id: `local:sub:${key}`,
         source: 'local',
         category: 'substitute',
-        severity: 'warn',
-        title: `기재 유의어 '${matched}' → '${rule.to}'`,
+        severity: ref ? 'info' : 'warn',
+        title: `기재 유의어 '${matched}' → '${to}'`,
         quote: matched,
-        suggestion: rule.to,
-        reason: `${rule.note}으로 바꾸는 것을 권장해요.`,
-        basis: '2026 기재 유의어 대체 표현 예시 (참고용)',
+        suggestion: to,
+        reason: ref ? '그대로 써도 되는 말이에요. 바꾸고 싶을 때만 바꾸세요.' : `${'note' in rule ? rule.note : '일반 명칭'}으로 바꾸는 것을 권장해요.`,
+        basis: ref ? '생기부 점검에서 정한 허용 기준 (참고)' : '2026 기재 유의어 대체 표현 예시 (참고용)',
       })
     }
   }
 
   // 3) 생기부 단골 맞춤법 · 띄어쓰기 (원클릭 수정 제안)
   for (const rule of SPELLING_RULES) {
-    const matches = [...new Set([...text.matchAll(rule.re)].map((m) => m[0]))]
+    const matches = [...new Set([...plain.matchAll(rule.re)].map((m) => m[0]))]
     for (const matched of matches) {
       let suggestion = rule.fix
       // '를통해'처럼 조사가 '를'이면 '를 통해'로 맞춤
@@ -361,9 +424,12 @@ export function runLocalReview(text: string, opts: LocalReviewOptions = {}): Rev
     }
   }
 
+  // 3-2) 오탈자 표 · 조사 · 마침표 뒤 띄어쓰기
+  issues.push(...checkTyposAndJosa(plain))
+
   // 4) 문체 · 과장 · 단정 · 1인칭 · 부정적 낙인 주의
   for (const rule of STYLE_CAUTION_RULES) {
-    const words = [...new Set([...text.matchAll(rule.re)].map((m) => m[0].trim()))]
+    const words = [...new Set([...plain.matchAll(rule.re)].map((m) => m[0].trim()))]
     if (!words.length) continue
     issues.push({
       id: `local:${rule.id}`,
@@ -378,7 +444,7 @@ export function runLocalReview(text: string, opts: LocalReviewOptions = {}): Rev
   }
 
   // 5) 괄호 · 따옴표 짝 불일치 + 한자/외국문자 + AI 마크다운 흔적
-  issues.push(...checkForeignChars(text))
+  issues.push(...checkForeignChars(plain))
   const mdIssue = checkAiMarkdown(text)
   if (mdIssue) issues.push(mdIssue)
   const brackets = checkBrackets(text)
@@ -395,9 +461,9 @@ export function runLocalReview(text: string, opts: LocalReviewOptions = {}): Rev
   }
 
   // 5-2) 학생 본인 이름 노출 및 다른 학생 이름 뒤바뀜 점검 + 공식 3종 문서 추가 특화 규칙
-  issues.push(...checkStudentNames(text, opts.studentName, opts.classNames))
+  issues.push(...checkStudentNames(plain, opts.studentName, opts.classNames))
   for (const rule of EXTRA_OFFICIAL_RULES) {
-    const words = [...new Set([...text.matchAll(rule.re)].map((m) => m[0].trim()))]
+    const words = [...new Set([...plain.matchAll(rule.re)].map((m) => m[0].trim()))]
     if (!words.length) continue
     issues.push({
       id: `local:${rule.id}`,
@@ -462,12 +528,14 @@ export function runLocalReview(text: string, opts: LocalReviewOptions = {}): Rev
   return issues.sort((a, b) => sevRank[a.severity] - sevRank[b.severity] || REVIEW_CATEGORY_ORDER.indexOf(a.category) - REVIEW_CATEGORY_ORDER.indexOf(b.category))
 }
 
-/** 원문에서 첫 번째 quote를 suggestion으로 교체 (없으면 null 반환) */
-export function applyIssueFix(text: string, issue: Pick<ReviewIssue, 'quote' | 'suggestion'>): string | null {
+/** 원문에서 첫 번째 quote를 suggestion으로 교체 (없으면 null 반환). 책 제목 안은 건너뛰고, 유의어는 뒤 조사도 맞춘다 */
+export function applyIssueFix(text: string, issue: Pick<ReviewIssue, 'quote' | 'suggestion'> & { category?: ReviewCategory }): string | null {
   if (!issue.quote || issue.suggestion === undefined) return null
-  const idx = text.indexOf(issue.quote)
+  const outside = maskBooks(text).indexOf(issue.quote)
+  const idx = outside >= 0 ? outside : text.indexOf(issue.quote)
   if (idx === -1) return null
-  return text.slice(0, idx) + issue.suggestion + text.slice(idx + issue.quote.length)
+  const after = text.slice(idx + issue.quote.length)
+  return text.slice(0, idx) + issue.suggestion + (issue.category === 'substitute' ? fixJosa(issue.suggestion, after) : after)
 }
 
 const VALID_CATS = new Set<string>(REVIEW_CATEGORY_ORDER)

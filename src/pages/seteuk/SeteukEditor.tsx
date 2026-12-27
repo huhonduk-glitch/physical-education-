@@ -191,12 +191,13 @@ export default function SeteukEditor({
     setAi(null)
     setRequest('')
   }
+  const checkOpts = { schoolName: settings.schoolName, subject: group.subject || undefined, studentName: student.name, classNames: names }
   const doConfirm = async () => {
     await save()
-    const c = await confirmDraft(db, key, { schoolName: settings.schoolName })
+    const c = await confirmDraft(db, key, checkOpts)
     setReasons(c.reasons)
   }
-  const preview = canConfirm({ text, aiUsed: draft?.aiUsed, aiText: draft?.aiText, aiConfirm: draft?.aiConfirm }, { schoolName: settings.schoolName })
+  const preview = canConfirm({ text, aiUsed: draft?.aiUsed, aiText: draft?.aiText, aiConfirm: draft?.aiConfirm }, checkOpts)
   const navBar = (onPrev || onNext) && (
     <div className="flex items-center gap-1">
       <button type="button" className="btn btn-soft min-h-[40px] px-2.5" aria-label="이전 학생 (Alt+↑)" disabled={!onPrev} onClick={() => { void save(); onPrev?.() }}>

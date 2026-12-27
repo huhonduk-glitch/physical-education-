@@ -45,9 +45,9 @@ describe('세특 수준 나누기', () => {
 
 import { checkSeteuk } from '../src/lib/seteukCheck'
 describe('형식 오류 검사', () => {
-  it('낱자 · 문장부호 앞 띄어쓰기 · 겹친 마침표 · 줄바꿈', () => {
+  it('낱자 · 문장부호 앞 띄어쓰기 · 겹친 마침표 (줄바꿈은 문단 단위로 가능, 기재요령 30쪽)', () => {
     const h = checkSeteuk('수업에 적극 참여함 .ㅋㅋ 잘함..\n성실함.').find((x) => x.id === 'typo')
-    expect(h?.words).toEqual(["낱자 'ㅋㅋ'", '문장부호 앞 띄어쓰기', "'..' 겹친 문장부호", '줄바꿈 (나이스 2바이트 · 한 문단 권장)'])
+    expect(h?.words).toEqual(["낱자 'ㅋㅋ'", '문장부호 앞 띄어쓰기', "'..' 겹친 문장부호"])
     expect(checkSeteuk('수업에 적극 참여함.').find((x) => x.id === 'typo')).toBeUndefined()
   })
 })
