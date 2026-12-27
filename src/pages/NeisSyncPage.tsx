@@ -38,11 +38,11 @@ export default function NeisSyncPage() {
     <>
       <PageHeader title="나이스에서 불러오기" sub="학급 · 시간표 · 학사일정" back />
       <div className="page space-y-4 pb-10">
-        <Link to="/timetable/pe" className="card flex items-center gap-3 border-2 border-brand/30 active:scale-[0.99]">
+        <Link to="/more/settings/timetable" className="card flex items-center gap-3 border-2 border-brand/30 active:scale-[0.99]">
           <Icon name="calendar" className="text-brand" />
           <span className="min-w-0 flex-1">
-            <b className="block">내 이름으로 내 수업 · 교시 시각 한 번에</b>
-            <span className="text-sm text-ink-3">나이스 공개 자료에는 선생님 이름과 교시 시각이 없어요. 컴시간에서 학교와 내 이름을 넣으면 내 수업을 시간표 · 수업반에 바로 넣고 교시 시작 시각도 맞춰요.</span>
+            <b className="block">교시 시작 시각은 내 시간표에서</b>
+            <span className="text-sm text-ink-3">나이스 공개 자료에는 교시 시각이 없어요. 학교 일과표를 보고 한 번만 맞춰 두면 [지금 수업]이 제때 떠요.</span>
           </span>
           <Icon name="chevronRight" className="text-ink-3" />
         </Link>
