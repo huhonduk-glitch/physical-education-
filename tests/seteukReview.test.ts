@@ -20,7 +20,7 @@ describe('세특 8개 영역 정밀 점검 엔진 (오프라인 1단계)', () =>
 
     // 원클릭 치환 적용
     const fixed = applyIssueFix(text, sub!)
-    expect(fixed).toContain('동영상 플랫폼로')
+    expect(fixed).toContain('동영상 플랫폼으로')
     expect(fixed).not.toContain('유튜브')
   })
 

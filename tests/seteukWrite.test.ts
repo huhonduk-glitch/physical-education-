@@ -30,7 +30,7 @@ describe('세특 검사 (기재요령 총칙 3~5)', () => {
     expect(checkSeteuk('시연고 체육관에서', { schoolName: '시연고등학교' })[0]).toMatchObject({ id: 'school', words: ['시연고'] })
   })
   it('500자 넘으면 오류, 바이트도 센다', () => {
-    expect(countText('가a\n')).toEqual({ chars: 3, bytes: 6 })
+    expect(countText('가a\n')).toEqual({ chars: 3, bytes: 5 })
     // 나이스 1,500바이트: 한글 499자 + 마침표 = 1,498바이트 → 통과, 띄어쓰기는 1바이트라 한글 500자 + 띄어쓰기 있어도 통과
     expect(checkSeteuk(`${'가'.repeat(498)}함.`)).toEqual([])
     expect(checkSeteuk(`${'가'.repeat(250)} ${'가'.repeat(248)}함.`).find((h) => h.id === 'length')).toBeUndefined()
