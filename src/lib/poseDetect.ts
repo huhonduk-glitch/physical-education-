@@ -9,13 +9,13 @@ import type { PoseFrame } from './poseSeries'
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
 
 /** lite = 찍는 중 미리보기, heavy = 분석(가장 정밀, 30 MB). numPoses: 화면에 다른 사람이 있어도 뛴 사람을 고를 수 있게 여러 명 */
-export async function loadLandmarker(model: 'lite' | 'full' | 'heavy', numPoses = 1): Promise<PoseLandmarker> {
+export async function loadLandmarker(model: 'lite' | 'full' | 'heavy', numPoses = 1, runningMode: 'VIDEO' | 'IMAGE' = 'VIDEO'): Promise<PoseLandmarker> {
   const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision')
   const files = await FilesetResolver.forVisionTasks(`${BASE}/pose/wasm`)
   const make = (delegate: 'GPU' | 'CPU') =>
     PoseLandmarker.createFromOptions(files, {
       baseOptions: { modelAssetPath: `${BASE}/pose/models/pose_landmarker_${model}.task`, delegate },
-      runningMode: 'VIDEO',
+      runningMode,
       numPoses,
     })
   try {
@@ -60,6 +60,17 @@ const COMMON_FPS = [24, 25, 30, 50, 60, 120, 240]
 /** 건너뛴 장면 수로 어림한 fps는 들쭉날쭉해(실제 30fps → 27~31) 가장 가까운 흔한 값으로 */
 export const snapFps = (x: number) => COMMON_FPS.reduce((a, b) => (Math.abs(Math.log(b / x)) < Math.abs(Math.log(a / x)) ? b : a))
 
+export const once = (el: EventTarget, ev: string) => new Promise<void>((ok) => el.addEventListener(ev, () => ok(), { once: true }))
+
+/** MediaRecorder webm은 길이 정보가 없어(Infinity) 끝으로 한 번 보내 알아낸다 */
+export async function fixDuration(v: HTMLVideoElement) {
+  if (Number.isFinite(v.duration)) return
+  const changed = once(v, 'durationchange')
+  v.currentTime = 1e9
+  await Promise.race([changed, new Promise((ok) => setTimeout(ok, 2000))])
+  v.currentTime = 0
+}
+
 const seekTo = (video: HTMLVideoElement, t: number) =>
   new Promise<void>((ok) => {
     video.addEventListener('seeked', () => ok(), { once: true })
@@ -68,9 +79,10 @@ const seekTo = (video: HTMLVideoElement, t: number) =>
 
 /**
  * 영상 전체를 장면마다 읽는다. 재생하며 장면마다 멈추고 읽은 뒤 다시 재생한다.
+ * read = 장면 하나 읽는 방법 (기본은 화면 전체, 기록 측정은 달리는 사람 둘레만).
  * 화면이 느려(절전 · 창이 가려짐) 장면을 건너뛰면 그 영상의 fps로 장면마다 넘겨 처음부터 다시 읽는다.
  */
-export function analyzeVideo(video: HTMLVideoElement, lm: PoseLandmarker, onProgress: (p: number) => void, signal: AbortSignal): Promise<PoseFrame[]> {
+export function analyzeVideo(video: HTMLVideoElement, lm: PoseLandmarker, onProgress: (p: number) => void, signal: AbortSignal, read: (v: HTMLVideoElement, t: number, base: number) => PoseFrame = (v, t, base) => detectAt(lm, v, t, base)): Promise<PoseFrame[]> {
   // shortcut: 길이를 모르는 영상(MediaRecorder webm)은 30초로 보고 진행 막대만 어림, 끝은 'ended'로 안다
   const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 30
   video.muted = true
@@ -86,7 +98,7 @@ export function analyzeVideo(video: HTMLVideoElement, lm: PoseLandmarker, onProg
       try {
         for (let k = 0; k / fps < dur && !signal.aborted; k++) {
           await seekTo(video, (k + 0.5) / fps) // 장면 한가운데로 보내 앞뒤 장면과 헷갈리지 않게
-          out.push(detectAt(lm, video, k / fps, base))
+          out.push(read(video, k / fps, base))
           onProgress(Math.min(1, k / fps / dur))
         }
         if (!signal.aborted) done(out)
@@ -120,7 +132,7 @@ export function analyzeVideo(video: HTMLVideoElement, lm: PoseLandmarker, onProg
       try {
         if (meta.mediaTime > last) {
           last = meta.mediaTime
-          frames.push(detectAt(lm, video, meta.mediaTime, base))
+          frames.push(read(video, meta.mediaTime, base))
           onProgress(Math.min(1, meta.mediaTime / dur))
         }
       } catch (e) {

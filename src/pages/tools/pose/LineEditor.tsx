@@ -1,0 +1,100 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Pt } from '../../../lib/motion'
+import type { CourseLines } from '../../../lib/runTimer'
+
+const POINTS = [
+  { line: 'start', end: 'near', label: '출발선 가까운 점' },
+  { line: 'start', end: 'far', label: '출발선 먼 점' },
+  { line: 'turn', end: 'near', label: '반환선 가까운 점' },
+  { line: 'turn', end: 'far', label: '반환선 먼 점' },
+] as const
+export const LINE_COLOR = { start: '#2fd3f0', turn: '#ff4f9a' } as const
+const STEP = 0.001
+const clamp = (v: number) => Math.max(0, Math.min(1, v))
+
+/**
+ * 출발선 · 반환선 맞추기. 손가락이 점을 가리지 않게 그림 아무 데나 끌면 고른 점이 같은 만큼 움직이고,
+ * 확대 창과 화살표로 조금씩 맞춘다 (폰에서 몇 픽셀 = 바닥 십몇 cm라 기록이 달라진다).
+ */
+export default function LineEditor({ url, aspect, lines, onChange }: { url: string; aspect: number; lines: CourseLines; onChange: (l: CourseLines) => void }) {
+  const [sel, setSel] = useState(0)
+  const video = useRef<HTMLVideoElement>(null)
+  const loupe = useRef<HTMLCanvasElement>(null)
+  const drag = useRef<{ x: number; y: number; p: Pt } | null>(null)
+  const { line, end } = POINTS[sel]
+  const pt = lines[line][end]
+  const move = (p: Pt) => onChange({ ...lines, [line]: { ...lines[line], [end]: { x: clamp(p.x), y: clamp(p.y) } } })
+
+  const paint = () => {
+    const v = video.current
+    const c = loupe.current
+    const ctx = c?.getContext('2d')
+    if (!v?.videoWidth || !c || !ctx) return
+    const w = v.videoWidth / 10
+    ctx.fillStyle = '#000'
+    ctx.fillRect(0, 0, c.width, c.height)
+    ctx.drawImage(v, pt.x * v.videoWidth - w / 2, pt.y * v.videoHeight - w / 2, w, w, 0, 0, c.width, c.height)
+    ctx.strokeStyle = LINE_COLOR[line]
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.moveTo(c.width / 2, 0)
+    ctx.lineTo(c.width / 2, c.height)
+    ctx.moveTo(0, c.height / 2)
+    ctx.lineTo(c.width, c.height / 2)
+    ctx.stroke()
+  }
+  useEffect(paint)
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="맞출 점">
+        {POINTS.map((p, k) => (
+          <button key={p.label} type="button" className="chip" aria-pressed={sel === k} onClick={() => setSel(k)}>
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <div
+        className="relative touch-none overflow-hidden rounded-2xl bg-black"
+        style={{ aspectRatio: String(aspect) }}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId)
+          const b = e.currentTarget.getBoundingClientRect()
+          // 점 가까이를 누르면 그 점을 고른다
+          const d = POINTS.map((q) => Math.hypot(lines[q.line][q.end].x * b.width - (e.clientX - b.left), lines[q.line][q.end].y * b.height - (e.clientY - b.top)))
+          const k = d.indexOf(Math.min(...d))
+          const on = d[k] < 24 ? k : sel
+          setSel(on)
+          drag.current = { x: e.clientX, y: e.clientY, p: lines[POINTS[on].line][POINTS[on].end] }
+        }}
+        onPointerMove={(e) => {
+          if (!drag.current) return
+          const b = e.currentTarget.getBoundingClientRect()
+          move({ x: drag.current.p.x + (e.clientX - drag.current.x) / b.width, y: drag.current.p.y + (e.clientY - drag.current.y) / b.height })
+        }}
+        onPointerUp={() => (drag.current = null)}
+        onPointerCancel={() => (drag.current = null)}
+      >
+        <video ref={video} src={url} className="absolute inset-0 h-full w-full" playsInline muted preload="auto" onLoadedData={(e) => (e.currentTarget.currentTime = 0.05)} onSeeked={paint} />
+        <svg viewBox={`0 0 ${1000 * aspect} 1000`} className="absolute inset-0 h-full w-full" aria-hidden>
+          {(['start', 'turn'] as const).map((l) => (
+            <line key={l} x1={lines[l].near.x * 1000 * aspect} y1={lines[l].near.y * 1000} x2={lines[l].far.x * 1000 * aspect} y2={lines[l].far.y * 1000} stroke={LINE_COLOR[l]} strokeWidth={6} />
+          ))}
+          {POINTS.map((p, k) => (
+            <circle key={p.label} cx={lines[p.line][p.end].x * 1000 * aspect} cy={lines[p.line][p.end].y * 1000} r={sel === k ? 30 : 20} fill="none" stroke={sel === k ? '#fff' : LINE_COLOR[p.line]} strokeWidth={6} />
+          ))}
+        </svg>
+      </div>
+      <div className="flex items-center gap-3">
+        <canvas ref={loupe} width={240} height={240} className="h-[120px] w-[120px] shrink-0 rounded-xl" aria-label="고른 점 확대" />
+        <div className="grid flex-1 grid-cols-2 gap-2">
+          {([['←', '왼쪽', -STEP, 0], ['→', '오른쪽', STEP, 0], ['↑', '위', 0, -STEP], ['↓', '아래', 0, STEP]] as const).map(([icon, label, dx, dy]) => (
+            <button key={label} type="button" className="btn btn-ghost" aria-label={`${label}으로 조금`} onClick={() => move({ x: pt.x + dx, y: pt.y + dy })}>
+              {icon} {label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}

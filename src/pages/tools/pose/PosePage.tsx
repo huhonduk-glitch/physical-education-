@@ -1,14 +1,15 @@
 import type { PoseLandmarker } from '@mediapipe/tasks-vision'
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import Collapse from '../../../components/Collapse'
 import Icon from '../../../components/Icon'
-import PageHeader from '../../../components/PageHeader'
 import { withCamera } from '../../../lib/camMotion'
-import { analyzeVideo, loadLandmarker } from '../../../lib/poseDetect'
+import { analyzeVideo, fixDuration, loadLandmarker, once } from '../../../lib/poseDetect'
 import { buildSeries, pickJumper, shoulderSpread, type PoseFrame } from '../../../lib/poseSeries'
 import { findPhases, measure } from '../../../lib/sljump'
 import { metricIds, REP_KINDS, targetKey, type RepKind } from '../../../lib/reps'
 import { guessKind, KIND_NAME, type AutoKind } from '../../../lib/motionAuto'
+import PoseHeader from './PoseHeader'
 import GeneralResult from './GeneralResult'
 import ShuttleResult from './ShuttleResult'
 import { useWakeLock } from '../../../lib/wakeLock'
@@ -31,17 +32,6 @@ const isRep = (k: Pick): k is RepKind => k === 'squat' || k === 'deadlift' || k 
 interface Attempt { id: number; kind: Kind; auto: boolean; guessed: Kind; name: string; label: string; url: string; frames: PoseFrame[]; aspect: number; cm: string }
 type Mode = 'ready' | 'camera' | 'analyzing' | 'result'
 const MAX_REC = 10 // 초
-
-const once = (el: EventTarget, ev: string) => new Promise<void>((ok) => el.addEventListener(ev, () => ok(), { once: true }))
-
-/** MediaRecorder webm은 길이 정보가 없어(Infinity) 끝으로 한 번 보내 알아낸다 */
-async function fixDuration(v: HTMLVideoElement) {
-  if (Number.isFinite(v.duration)) return
-  const changed = once(v, 'durationchange')
-  v.currentTime = 1e9
-  await Promise.race([changed, new Promise((ok) => setTimeout(ok, 2000))])
-  v.currentTime = 0
-}
 
 /** 자동으로 찾은 순간 기준 요약 (같은 날 시도 비교 표) */
 function summary(a: Attempt) {
@@ -239,20 +229,7 @@ export default function PosePage() {
             기준 정하기
           </button>
         )
-        // 따로 연 페이지는 앱 메뉴(학생 자료를 읽음)가 없으니 간단한 머리만
-        return STANDALONE ? (
-          <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
-            <div className="page flex items-center gap-2 py-3">
-              <div className="min-w-0 flex-1">
-                <h1 className="text-[1.35rem] font-extrabold">자세 분석</h1>
-                <p className="truncate text-sm text-ink-2">{sub} · PE LOG</p>
-              </div>
-              {right}
-            </div>
-          </header>
-        ) : (
-          <PageHeader title="자세 분석" sub={sub} back right={right} />
-        )
+        return <PoseHeader title="자세 분석" sub={sub} right={right} />
       })()}
       <div className="page space-y-4 pb-10">
         {/* 분석용 (보이지 않게만 둠 — display:none이면 일부 폰이 장면을 그리지 않음) */}
@@ -271,6 +248,14 @@ export default function PosePage() {
 
         {mode === 'ready' && (
           <>
+            <Link to="/tools/record" className="card flex items-center gap-3 font-bold">
+              <Icon name="timer" />
+              <span className="min-w-0 flex-1">
+                폰으로 기록 측정 <span className="text-sm text-ink-3">(시험 중)</span>
+                <span className="hint block font-normal">10m · 20m 왕복달리기 시간을 재요</span>
+              </span>
+              <Icon name="chevronRight" />
+            </Link>
             {!STANDALONE && <WhoPicker onPerson={setPerson} onHeight={setHeight} />}
             <section className="card space-y-2">
               <p className="card-title">무엇을 분석할까요?</p>
