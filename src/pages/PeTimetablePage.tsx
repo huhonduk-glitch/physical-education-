@@ -13,13 +13,13 @@ const DAYS = ['월', '화', '수', '목', '금']
 
 /**
  * 전체 체육 시간표: 같은 시각 체육 수업이 겹치는지 본다.
- * - 컴시간(기본): 학교 + 내 이름 → 선생님 이름까지 (교사 계정 중계를 거침, 공개 시간표만)
- * - 나이스(대신): 학교 공개 자료. 선생님 이름이 없어 수업 수로만 본다
+ * - 나이스(기본): 학교 공개 자료. 선생님 이름이 없어 수업 수로만 본다
+ * - 컴시간: 2026-12-27부터 새로 받을 수 없음(컴시간이 화면 코드를 가려 바깥에서 못 읽게 함 — 풀어서 읽지 않는다). 받아 둔 주만 보인다
  * 교사가 누를 때만 받고, 받은 표는 이 기기에 둔다.
  */
 export default function PeTimetablePage() {
   const { settings } = useApp()
-  const [src, setSrc] = useState<'comci' | 'neis'>(!settings.comciWeek && settings.neisPeWeek ? 'neis' : 'comci')
+  const [src, setSrc] = useState<'comci' | 'neis'>(settings.comciWeek && !settings.neisPeWeek ? 'comci' : 'neis')
   return (
     <>
       <PageHeader title="전체 체육 시간표" sub={src === 'comci' ? (settings.comciSchool?.name ?? '컴시간') : (settings.neisSchool?.name ?? '나이스')} back />

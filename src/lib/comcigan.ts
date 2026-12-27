@@ -25,7 +25,7 @@ export interface ComciConfig {
 export function parseStPage(html: string): ComciConfig {
   const ra = /school_ra\(sc\)\s*\{\s*\$\.ajax\(\{\s*url:\s*'\.\/(\d+)\?([^']*)'\s*\+\s*sc/.exec(html)
   const sd = /sc_data\('([^']*)',\s*sc\s*,\s*(\d+)\s*,\s*'(\d+)'\)/.exec(html)
-  if (!ra || !sd) throw new Error('컴시간 화면 구조가 바뀌어 읽지 못했어요.')
+  if (!ra || !sd) throw new ComciError('지금은 컴시간에서 받을 수 없어요. 컴시간이 화면을 바꿔 바깥 앱에서 읽을 수 없게 됐어요. [나이스] 탭을 써 주세요.')
   return { route: ra[1], searchPrefix: ra[2], scPrefix: sd[1], r: sd[2] }
 }
 

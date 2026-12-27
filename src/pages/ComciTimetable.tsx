@@ -109,6 +109,9 @@ export default function ComciTimetable() {
 
   return (
     <>
+      <section className="rounded-2xl bg-danger-light p-4 text-sm font-semibold text-danger" role="note">
+        지금은 컴시간에서 새로 받을 수 없어요. 컴시간이 화면을 바꿔 바깥 앱에서 읽을 수 없게 됐어요(2026-12-27 확인). 받아 둔 시간표는 그대로 볼 수 있고, 새 시간표는 위 [나이스] 탭이나 [홈 → 나이스에서 불러오기]로 받아 주세요.
+      </section>
       {!relay ? (
         <section className="card space-y-2">
           <p className="font-bold">컴시간 중계 주소가 아직 없어요.</p>

@@ -240,17 +240,7 @@ function ComciImport({ onApply }: { onApply: (next: TimetableChange[], n: number
   const key = (c: ChangeCandidate) => `${c.date}|${c.period}`
   const nameOf = (id: string | null) => (id ? (groups?.find((g) => g.id === id)?.name ?? '?') : null)
 
-  if (!w || !w.myNo)
-    return (
-      <Link to="/timetable/pe" className="flex min-h-[56px] items-center gap-3 rounded-2xl bg-white px-4 shadow-[var(--shadow-card)]">
-        <Icon name="download" className="text-brand" />
-        <span className="min-w-0 flex-1">
-          <b className="block">컴시간에서 변경 가져오기</b>
-          <span className="hint">먼저 [전체 체육 시간표 → 컴시간]에서 내 이름으로 이번 주를 받아 주세요</span>
-        </span>
-        <Icon name="chevronRight" className="text-ink-3" />
-      </Link>
-    )
+  if (!w || !w.myNo) return null // 컴시간은 새로 받을 수 없어(2026-12-27) 받아 둔 주가 있을 때만
 
   const find = () => {
     const c = comciChanges({ data: w.data, myNo: w.myNo!, label: w.label, timetable: settings.timetable, groups: groups ?? [] })

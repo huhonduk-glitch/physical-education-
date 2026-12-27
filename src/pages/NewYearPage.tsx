@@ -130,7 +130,7 @@ export default function NewYearPage() {
         <section className="card space-y-2">
           <p className="card-title">3. 새 학년도에 바뀌는 것</p>
           <Line icon="calendar" title="새로 받아요">
-            내 시간표 · 나이스 학사일정 · 한 주 체육 시간표를 비워요. 시작한 뒤 나이스 · 컴시간에서 다시 받아 주세요.
+            내 시간표 · 나이스 학사일정 · 한 주 체육 시간표를 비워요. 시작한 뒤 나이스에서 다시 받아 주세요.
           </Line>
           <Line icon="note" title="체육 예산">
             {latest}학년도 예산은 보관하고 {next}학년도는 빈 예산표로 시작해요. 지난 학년도를 열면 그해 예산이 보여요.
@@ -168,7 +168,7 @@ function Done({ year, moved, plans, assessments, events, hadSpace }: { year: num
     ...(moved ? [{ to: '/more/settings', label: '학교 정보 바꾸기', sub: '학교 이름 · 성별 유형 · 학교급' }] : []),
     { to: '/students/import', label: '새 명렬 올리기', sub: '나이스 학생명렬 엑셀' },
     { to: '/more/settings/neis', label: '나이스에서 학사일정 · 시간표 받기', sub: moved ? '새 학교를 찾아서' : '학교는 그대로, 새 학년도 것으로' },
-    { to: '/timetable/pe', label: '컴시간으로 내 수업 · 교시 시각 받기', sub: '선생님 이름으로 내 수업을 바로 시간표에' },
+    { to: '/more/settings/timetable', label: '교시 시각 · 내 시간표 확인', sub: '일과표를 보고 교시 시작 시각을 맞춰요' },
     ...(plans ? [{ to: '/plans', label: '진도표에 수업반 연결', sub: '수업반을 만든 뒤 진도표 설정에서' }] : []),
     ...(assessments ? [{ to: '/more/assessments', label: '수행평가에 수업반 연결', sub: '수업반을 만든 뒤 평가 고치기에서' }] : []),
     ...(moved && hadSpace ? [{ to: '/work/space', label: '학교 공유 공간 다시 연결', sub: '새 학교 선생님께 공유 코드를 받아서' }] : []),
