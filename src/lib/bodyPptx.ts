@@ -26,7 +26,7 @@ export async function downloadBodyPptx(d: BodyDeck): Promise<void> {
     if (s.kind === 'cover') {
       if (s.fig) await figure(s.fig)
       text(s.group, 9.2, 2.3, 3.9, 0.5, 20, MUTED)
-      text(s.title, 9.2, 2.8, 3.9, 1.1, 54)
+      text(s.title.replace(/ (?=\S+$)/, '\n'), 9.2, 2.8, 3.9, 1.3, s.title.length > 5 ? 36 : 54) // 긴 제목은 두 줄이라 작게
       text(s.sub, 9.2, 4.1, 3.9, 1.5, 20, MUTED)
     } else if (s.kind === 'scene') {
       const at = s.at ?? 0

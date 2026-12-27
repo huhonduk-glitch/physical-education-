@@ -6,10 +6,10 @@ const NOTE = '그림은 교재 내용을 확인해 PE LOG가 직접 그렸어요
 /** 부위 자료 → 앱 슬라이드. 단계는 한 장 안에서 넘긴다 */
 export function buildBodySlides(d: BodyDeck): Slide[] {
   return [
-    { kind: 'cover', title: d.name, sub: d.summary, group: '운동생리학', fig: d.cover, keys: [] },
+    { kind: 'cover', title: d.name, sub: [d.summary, d.caution].filter(Boolean).join(' — '), group: '운동생리학', fig: d.cover, keys: [] },
     ...d.scenes.map((scene, i): Slide => ({ kind: 'scene', chapter: i + 1, scene })),
     ...d.asks.map((ask, i): Slide => ({ kind: 'ask', no: i + 1, total: d.asks.length, ask })),
-    { kind: 'sources', title: '출처', sources: d.sources, photos: [], posters: [], note: NOTE },
+    { kind: 'sources', title: '출처', sources: d.sources, photos: [], posters: [], note: [d.caution, NOTE].filter(Boolean).join(' ') },
   ]
 }
 

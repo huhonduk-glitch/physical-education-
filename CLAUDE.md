@@ -1242,7 +1242,8 @@ attendance      { id, schoolYear, groupId, studentId, date, period?, status: 'ab
 - 슬라이드 화면은 종목과 같은 `SlideShow`(`SlidesPage.tsx`) · `SlideView`(장 종류 `scene` · `ask`), PPT는 `src/lib/bodyPptx.ts`(단계마다 한 장). 화면 `/body` · `/body/:deck` · `/body/:deck/slides`
 - 사실은 OpenStax A&P 2e 19.1 · 19.3 · 20.1 · 20.5 원문과 대조. 그 책은 **비상업 조건(CC BY-NC-SA)이라 그림 · 문장을 가져오지 않는다**
 - 심장 그림의 오른쪽 · 왼쪽은 그 사람 기준이고 화면에 적는다. 밝히지 않은 곳은 투명도가 아니라 어두운 색(겹친 혈관 색이 섞이지 않게). 문제 그림에 답이 보이지 않게(산소 글자 · 색도)
-- 다음: 심폐소생술의 원리(2025년 한국 심폐소생술 가이드라인 전문에서 쪽수 확인한 숫자만) → 근육 → 인체 지레. 교사가 순환계를 본 뒤
+- **심폐소생술의 원리** (2026-12-28, 묶음 `cpr`): 근거 = 「2025년 한국 심폐소생술 가이드라인」 전문(kacpr.org, 531쪽 PDF, **인쇄 쪽수 = PDF 쪽 − 18**). 숫자는 `tests/cprDeck.test.ts`의 `CHECKED` 표(값 · 쪽)에 있는 것만 쓸 수 있고, 새 숫자는 원문 확인 → 표에 넣기 → 자료 순서로. 일반인 대상 용어는 '자동심장충격기'(57쪽). `caution`(원리 자료 · 실습은 마네킹과 강사)은 표지 · 자료 화면 · 출처에 늘 보임
+- 다음: 근육 → 인체 지레(「운동역학」 메뉴) → 종목별 과학 원리
 
 ### 6-49. 폰으로 기록 측정 1단계 (2026-12-27 지시서, 브랜치 `run-timer`, v1.42.0, 배포는 교사 허락 뒤)
 - 화면 `/tools/record`(`src/pages/tools/pose/RecordPage.tsx` · `LineEditor.tsx`), `/motion/#/tools/record`에서도 같은 화면(기기 저장소 안 엶). 계산 `src/lib/runTimer.ts`(시험 `tests/runTimer.test.ts`), 멀리 있는 사람 찾기 `src/lib/runDetect.ts`(시험 `tests/runDetect.test.ts`). 순서: 영상 → 선 맞추기 → 분석 → 결과(장면마다 고치기 · 앱/사람/스톱워치 비교표)

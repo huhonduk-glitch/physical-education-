@@ -44,6 +44,7 @@ export function BodyDeckPage() {
         <Link to={`/body/${d.id}/slides`} className="btn btn-primary w-full text-lg">
           <Icon name="play" /> 슬라이드 열기 · PPT 받기
         </Link>
+        {d.caution && <p className="rounded-xl bg-caution-light p-3 font-bold text-caution">{d.caution}</p>}
         <p className="hint">누를 때마다 그림이 한 단계씩 바뀌어요. PPT에서는 단계마다 한 장이고, 아래 대본은 발표자 노트에 들어가요.</p>
         {d.scenes.map((s, i) => (
           <section key={s.title} className="card space-y-3">
