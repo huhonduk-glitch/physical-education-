@@ -1,9 +1,10 @@
 import { StrictMode, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { HashRouter } from 'react-router-dom'
+import { HashRouter, Route, Routes } from 'react-router-dom'
 import { defaultSettings, type AppSettings } from './db/settings'
 import type { PapsStandards } from './lib/paps'
 import PosePage from './pages/tools/pose/PosePage'
+import RecordPage from './pages/tools/pose/RecordPage'
 import { AppContext, type AppContextValue } from './state/AppContext'
 import 'pretendard/dist/web/variable/pretendardvariable.css'
 import './index.css'
@@ -42,7 +43,10 @@ function Standalone() {
   )
   return (
     <AppContext.Provider value={ctx}>
-      <PosePage />
+      <Routes>
+        <Route path="/tools/record" element={<RecordPage />} />
+        <Route path="*" element={<PosePage />} />
+      </Routes>
     </AppContext.Provider>
   )
 }

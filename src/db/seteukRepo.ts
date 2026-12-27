@@ -1,7 +1,8 @@
 import type { PeDatabase } from './db'
 import { newId } from './db'
 import type { SeteukDraft } from './types'
-import { AI_CONFIRM_ITEMS, checkSeteuk, editRatio } from '../lib/seteukCheck'
+import { AI_CONFIRM_ITEMS, editRatio } from '../lib/seteukCheck'
+import { runLocalReview, type LocalReviewOptions } from '../lib/seteukReview'
 
 /** 세특 쓰기 저장 (6-5 ③). 수업반 · 학생마다 한 줄 */
 
@@ -62,14 +63,17 @@ export interface ConfirmCheck {
   reasons: string[]
 }
 
+/** 화면 점검과 같은 값을 넘긴다 — 화면에 '필수 수정'이 있으면 확정도 막힌다 */
+export type ConfirmOptions = Pick<LocalReviewOptions, 'schoolName' | 'subject' | 'studentName' | 'classNames'>
+
 /**
  * 확정할 수 있는지 (기재요령 총칙 5-다):
  * 글이 있고 · 검사 오류가 없고 · AI 도움을 받았다면 교사가 고쳐 썼고(그대로 입력 금지) 확인 항목을 모두 체크했을 때
  */
-export function canConfirm(d: Pick<SeteukDraft, 'text' | 'aiUsed' | 'aiText' | 'aiConfirm'>, opts: { schoolName?: string } = {}): ConfirmCheck {
+export function canConfirm(d: Pick<SeteukDraft, 'text' | 'aiUsed' | 'aiText' | 'aiConfirm'>, opts: ConfirmOptions = {}): ConfirmCheck {
   const reasons: string[] = []
   if (!d.text.trim()) reasons.push('글이 비어 있어요')
-  const errors = checkSeteuk(d.text, opts).filter((h) => h.level === 'error')
+  const errors = runLocalReview(d.text, opts).filter((i) => i.severity === 'error')
   if (errors.length) reasons.push(`기재요령 검사 오류 ${errors.length}개를 고쳐 주세요`)
   if (d.aiUsed) {
     if (d.aiText !== undefined && editRatio(d.aiText.trim(), d.text.trim()) === 0) reasons.push('AI가 다듬은 글을 그대로 입력할 수 없어요(기재요령 총칙 5-다). 선생님 문장으로 고쳐 주세요')
@@ -78,7 +82,7 @@ export function canConfirm(d: Pick<SeteukDraft, 'text' | 'aiUsed' | 'aiText' | '
   return { ok: reasons.length === 0, reasons }
 }
 
-export async function confirmDraft(db: PeDatabase, key: { schoolYear: number; groupId: string; studentId: string }, opts: { schoolName?: string } = {}): Promise<ConfirmCheck> {
+export async function confirmDraft(db: PeDatabase, key: { schoolYear: number; groupId: string; studentId: string }, opts: ConfirmOptions = {}): Promise<ConfirmCheck> {
   const cur = await getDraft(db, key.groupId, key.studentId)
   if (!cur) return { ok: false, reasons: ['글이 비어 있어요'] }
   const c = canConfirm(cur, opts)

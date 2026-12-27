@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import Icon from '../../components/Icon'
 import { REVIEW_CATEGORY_META, REVIEW_CATEGORY_ORDER, type ReviewCategory } from '../../data/seteukGuidelines'
-import { applyIssueFix, type ReviewIssue } from '../../lib/seteukReview'
+import { applyIssueFix, fixJosa, type ReviewIssue } from '../../lib/seteukReview'
 
 interface Props {
   text: string
@@ -166,7 +166,7 @@ export default function ReviewPanel({
                         if (next !== null) onApplyText(next)
                       }}
                     >
-                      &lsquo;{issue.suggestion}&rsquo;로 바꾸기
+                      &lsquo;{issue.suggestion}&rsquo;{fixJosa(issue.suggestion ?? '', '로')} 바꾸기
                     </button>
                   )}
                   {issue.severity !== 'error' && (
