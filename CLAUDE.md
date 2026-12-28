@@ -1260,3 +1260,4 @@ attendance      { id, schoolYear, groupId, studentId, date, period?, status: 'ab
 - 두 글자이거나 조사처럼 끝나는 이름(이상 · 안정은 · 정보라)은 뒤에 학생 · 에게 등이 붙을 때만 막는다
 - 책 제목 안은 `maskBooks`로 가려 보지 않음(기재요령 157쪽). 교육부와 소속기관 6곳 · 교육청은 쓸 수 있음(19쪽). 엔터 1바이트(208쪽), 문단 줄바꿈 가능(30쪽). 쪽수는 인쇄 쪽수
 - 조사 규칙은 낱말 빈도표 없이 확실한 것만(`checkTyposAndJosa`). 엑셀 · VR · AR은 참고(info)
+- **v1.44.1 (2026-12-28 교사 「둘다 합치고 배포해」, 브랜치 `seteuk-check-schoolboard`)**: 다른 점검 도구와 견주어 빠진 종류를 더함(코드 · 낱말표는 옮기지 않고 기재요령에서 근거를 찾아 직접 씀). 확정을 막는 새 규칙은 개인정보 · 교외체험학습뿐, 나머지는 확인(warn) · 참고(info). `tests/fixtures/seteuk-cases.json`은 점검 앱 `test/seteuk-cases.json`과 똑같은 파일이라 고치면 양쪽에 복사
