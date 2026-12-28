@@ -4,7 +4,7 @@ import CourtDiagram from '../../components/CourtDiagram'
 import RulePoster from '../../components/RulePoster'
 import RuleVisual, { NETBALL_AREAS, NETBALL_ORDER, type NetballPos } from '../../components/RuleVisual'
 import { sportOf, type Figure } from '../../data/sports'
-import type { BodyFig } from '../../data/bodyDecks'
+import { solved, type BodyFig } from '../../data/bodyDecks'
 import { PHOTOS, photoCredit } from '../../data/sportPhotos'
 import { SPORT_KEYS, type KeyRule } from '../../data/sportKeys'
 import { teachImage, type Slide } from '../../lib/sportSlides'
@@ -289,7 +289,7 @@ export default function SlideView({ slide, step = 99 }: { slide: Slide; step?: n
       </>
     )
     // 답을 열면 그림의 '?'도 이름으로
-    return ask.fig ? <FigureSlide fig={open && ask.fig.kind === 'heart' ? { ...ask.fig, ask: undefined } : ask.fig}>{body}</FigureSlide> : <div className="flex h-full flex-col justify-center overflow-y-auto bg-black p-[6%]">{body}</div>
+    return ask.fig ? <FigureSlide fig={open ? solved(ask.fig) : ask.fig}>{body}</FigureSlide> : <div className="flex h-full flex-col justify-center overflow-y-auto bg-black p-[6%]">{body}</div>
   }
 
   if (slide.kind === 'sources')

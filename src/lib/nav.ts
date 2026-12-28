@@ -93,7 +93,7 @@ export const NAV: NavSection[] = [
     label: '수업',
     icon: 'class',
     to: '/class',
-    match: ['/class', '/groups', '/attend', '/plans', '/sports', '/body', '/leagues', '/referee', '/timer', '/tools', '/more/absences', '/more/captains', '/students'],
+    match: ['/class', '/groups', '/attend', '/plans', '/sports', '/body', '/mechanics', '/leagues', '/referee', '/timer', '/tools', '/more/absences', '/more/captains', '/students'],
     groups: [
       {
         id: 'classes',
@@ -111,6 +111,7 @@ export const NAV: NavSection[] = [
         items: [
           { to: '/sports', label: '종목 수업자료', icon: 'book', desc: '규칙 · 슬라이드 · PPT', feature: 'sports' },
           { to: '/body', label: '운동생리학', icon: 'heart', desc: '순환계 · 심폐소생술 원리 · 근육 · PPT', feature: 'sports' },
+          { to: '/mechanics', label: '운동역학', icon: 'shuffle', desc: '몸의 축과 지레 · 돌림힘 · PPT', feature: 'sports' },
           { to: '/plans', label: '교과 진도표', icon: 'calendar', desc: '차시 계획 · 반별 진도', feature: 'plans' },
         ],
       },

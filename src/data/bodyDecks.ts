@@ -1,3 +1,4 @@
+import { LEVER_DECK } from './leverDeck'
 import { MUSCLE } from './muscleDeck'
 import type { GuideSource } from './sports'
 
@@ -21,6 +22,7 @@ export type BodyFig =
   | { kind: 'names'; on: ('pa' | 'pv' | 'ao' | 'vc')[] }
   | { kind: 'exchange'; on: ('lungs' | 'body')[] }
   | MuscleFig
+  | MechFig
 
 /** 근육 묶음 그림 (MuscleFigure) */
 export type MuscleFig =
@@ -31,6 +33,16 @@ export type MuscleFig =
   | { kind: 'atp'; on: 1 | 2 | 3 }
   | { kind: 'arm'; on: 'up' | 'hold' | 'down'; lit?: 'muscle' | 'tendon' | 'joint'; text?: string }
   | { kind: 'knee'; pose: 'bent' | 'mid' | 'straight'; on: 'quad' | 'tendon' | 'ham'; text: string }
+
+/** 운동역학 그림 (LeverFigure). F = 받침점, E = 힘점, L = 작용점 */
+export type MechFig =
+  | { kind: 'lever'; of: 'seesaw' | 'barrow' | 'tweezers' | 'head' | 'heel' | 'arm' | 'knee'; on?: ('F' | 'E' | 'L')[]; ask?: 'F' | 'E' | 'L' }
+  | { kind: 'classes'; on: (1 | 2 | 3)[] }
+  | { kind: 'plane'; on: 'sagittal' | 'frontal' | 'transverse' }
+  | { kind: 'torque'; on: 'arms' | 'calc' | 'bent' }
+  | { kind: 'gain'; on: 'force' | 'speed' }
+  | { kind: 'reach'; on: 'near' | 'far' }
+  | { kind: 'bat'; on: 'long' | 'short' }
 
 export interface BodyStep {
   /** 화면에 크게 나오는 핵심어 */
@@ -59,6 +71,8 @@ export interface BodyAsk {
 }
 export interface BodyDeck {
   id: string
+  /** 없으면 운동생리학 */
+  field?: '운동역학'
   name: string
   summary: string
   /** 표지 · 자료 화면 · 출처에 늘 보이는 주의 */
@@ -458,5 +472,9 @@ const CPR: BodyDeck = {
   ],
 }
 
-export const BODY_DECKS: BodyDeck[] = [CIRCULATION, CPR, MUSCLE]
+export const BODY_DECKS: BodyDeck[] = [CIRCULATION, CPR, MUSCLE, LEVER_DECK]
+/** 운동생리학은 /body, 운동역학은 /mechanics */
+export const deckPath = (d: BodyDeck) => `/${d.field ? 'mechanics' : 'body'}/${d.id}`
+/** 답을 보일 때: 물음표를 이름으로 */
+export const solved = (f: BodyFig): BodyFig => ('ask' in f ? { ...f, ask: undefined } : f)
 export const bodyDeckOf = (id: string) => BODY_DECKS.find((d) => d.id === id)

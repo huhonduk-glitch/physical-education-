@@ -1,5 +1,6 @@
 import type { BodyFig, Part } from '../data/bodyDecks'
 import { Arrow, Frame, T, WHITE } from './bodyFigKit'
+import LeverFigure from './LeverFigure'
 import MuscleFigure from './MuscleFigure'
 
 /**
@@ -488,6 +489,14 @@ export default function BodyFigure({ fig }: { fig: BodyFig }) {
       return <Names fig={fig} />
     case 'exchange':
       return <Exchange fig={fig} />
+    case 'lever':
+    case 'classes':
+    case 'plane':
+    case 'torque':
+    case 'gain':
+    case 'reach':
+    case 'bat':
+      return <LeverFigure fig={fig} />
     default:
       return <MuscleFigure fig={fig} />
   }
