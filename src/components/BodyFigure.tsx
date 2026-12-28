@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
 import type { BodyFig, Part } from '../data/bodyDecks'
+import { Arrow, Frame, T, WHITE } from './bodyFigKit'
+import MuscleFigure from './MuscleFigure'
 
 /**
  * 운동생리학 그림 (직접 그린 SVG, 1000 × 700). 앱 슬라이드와 PPT(SVG → PNG)가 같이 쓴다.
@@ -8,32 +9,10 @@ import type { BodyFig, Part } from '../data/bodyDecks'
  */
 const RICH = '#e0444f'
 const POOR = '#3b78e7'
-const WHITE = '#ffffff'
-const FONT = 'Pretendard, "Malgun Gothic", sans-serif'
-
 export const OXYGEN: Partial<Record<Part, 'low' | 'high'>> = { ra: 'low', rv: 'low', pa: 'low', vc: 'low', tv: 'low', puv: 'low', pv: 'high', la: 'high', lv: 'high', ao: 'high', mv: 'high', aov: 'high' }
 // 밝히지 않은 곳은 투명 대신 어두운 색: 겹친 혈관이 비쳐 색이 섞이지 않게
 const color = (p: Part, on = true) => (OXYGEN[p] === 'low' ? (on ? POOR : '#23395f') : on ? RICH : '#5b2a33')
 const FAINT = '#98a2b3'
-
-function T({ x, y, s = 34, a = 'middle', c = WHITE, children }: { x: number; y: number; s?: number; a?: 'start' | 'middle' | 'end'; c?: string; children: ReactNode }) {
-  return (
-    <text x={x} y={y} fontSize={s} fontWeight={800} textAnchor={a} dominantBaseline="central" fill={c}>
-      {children}
-    </text>
-  )
-}
-const Frame = ({ title, box = '0 0 1000 700', children }: { title: string; box?: string; children: ReactNode }) => {
-  const [x, y, w, h] = box.split(' ').map(Number)
-  return (
-    <svg viewBox={box} className="h-auto w-full" role="img" aria-label={title} xmlns="http://www.w3.org/2000/svg" style={{ fontFamily: FONT }}>
-      <rect x={x} y={y} width={w} height={h} fill="#12161d" />
-      {children}
-    </svg>
-  )
-}
-/** 화살표 (x, y = 가운데, r = 방향 각도, 0 = 오른쪽) */
-const Arrow = ({ x, y, r, c = WHITE, k = 1 }: { x: number; y: number; r: number; c?: string; k?: number }) => <path d="M-10 -13 L12 0 L-10 13 Z" fill={c} transform={`translate(${x} ${y}) rotate(${r}) scale(${k})`} />
 
 /** 혈관이 지나는 길과 화살표 자리 */
 const PIPES: { p: Part; d: string; zoom?: string; arrows: [number, number, number][]; name: string; x: number; y: number; a: 'start' | 'end' }[] = [
@@ -509,5 +488,7 @@ export default function BodyFigure({ fig }: { fig: BodyFig }) {
       return <Names fig={fig} />
     case 'exchange':
       return <Exchange fig={fig} />
+    default:
+      return <MuscleFigure fig={fig} />
   }
 }
