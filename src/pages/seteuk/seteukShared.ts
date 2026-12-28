@@ -1,4 +1,5 @@
 import type { StudentBasis } from '../../db/seteukLevelRepo'
+import type { SeteukDraft } from '../../db/types'
 import { maskNames } from '../../lib/aiPolish'
 import { basisKeyOf } from '../../lib/seteukDraft'
 
@@ -17,6 +18,20 @@ export function aiEvidence(b: StudentBasis, o: { important: readonly string[]; e
     ...b.evidence.map((e) => ({ id: e.id, text: e.text })),
   ]
   return lines.filter((l) => !o.excluded.includes(l.id)).map((l) => `${o.important.includes(l.id) ? '(중요) ' : ''}${maskNames(l.text, o.names)}`)
+}
+
+/** 명단 한 줄의 배지 하나: 가장 급한 것부터 */
+export function rosterBadge(d: SeteukDraft | undefined, f: { errors: number; warns: number; stale: boolean; sim?: number; thin: boolean }): { label: string; tone: string } {
+  const red = 'bg-danger-light text-danger'
+  const amber = 'bg-caution-light text-caution'
+  if (!d?.text.trim()) return f.thin ? { label: '근거 부족', tone: amber } : { label: '빈칸', tone: 'bg-fill text-ink-3' }
+  if (d.status === 'confirmed') return f.errors ? { label: `확정 · 오류 ${f.errors}`, tone: red } : { label: '확정', tone: 'bg-ok-light text-ok' }
+  if (f.errors) return { label: `오류 ${f.errors}`, tone: red }
+  if (f.stale) return { label: '근거 바뀜', tone: amber }
+  if (d.aiUsed) return { label: 'AI · 고쳐 쓰기', tone: amber }
+  if (f.sim) return { label: `유사 ${Math.round(f.sim * 100)}%`, tone: amber }
+  if (f.warns) return { label: `확인 ${f.warns}`, tone: amber }
+  return { label: '초안', tone: 'bg-brand-light text-brand' }
 }
 
 /** 수준 글자색: 위쪽 파랑, 가운데 회색, 아래쪽은 차분하게(빨강 쓰지 않음 — 낮은 수준도 문제 학생이 아님) */

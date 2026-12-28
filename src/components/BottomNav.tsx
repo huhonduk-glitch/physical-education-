@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { BrandLine } from './Brand'
 import { Link, useLocation } from 'react-router-dom'
-import { NAV, activeItem, sectionOf, visibleGroups, visibleSections, type NavGroup } from '../lib/nav'
+import { NAV, activeItem, linkTarget, sectionOf, visibleGroups, visibleSections, type NavGroup } from '../lib/nav'
 import { useGroups } from '../state/useGroups'
 import { useFolded, useSideOpen } from '../state/sidebar'
 import { useApp } from '../state/AppContext'
@@ -172,6 +172,7 @@ export default function BottomNav() {
                         <Link
                           key={i.to}
                           to={i.to}
+                          {...linkTarget(i.to)}
                           aria-current={on ? 'page' : undefined}
                           className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[0.9rem] transition-colors ${on ? 'bg-brand-light font-bold text-brand' : 'font-medium text-ink-2 hover:bg-fill hover:text-ink'}`}
                         >

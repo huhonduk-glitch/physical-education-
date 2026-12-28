@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Icon from '../../components/Icon'
 import { REVIEW_CATEGORY_META, REVIEW_CATEGORY_ORDER, type ReviewCategory } from '../../data/seteukGuidelines'
 import { applyIssueFix, fixJosa, type ReviewIssue } from '../../lib/seteukReview'
@@ -43,6 +43,11 @@ export default function ReviewPanel({
   onOpenGuide,
   onClearAi,
 }: Props) {
+  // 평소에는 한 줄(고칠 것 · 확인 수)만. AI 점검 답이 오면 펼친다
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (aiChecked) setOpen(true)
+  }, [aiChecked, aiIssues])
   const [cat, setCat] = useState<ReviewCategory | 'all'>('all')
   const [dismissed, setDismissed] = useState<Set<string>>(() => new Set())
   const [showDismissed, setShowDismissed] = useState(false)
@@ -78,28 +83,25 @@ export default function ReviewPanel({
   }
 
   return (
-    <section className="space-y-2.5 rounded-2xl border border-line bg-white p-3.5" aria-label="2026 기재요령 정밀 점검">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-extrabold text-ink">생기부 정밀 점검</span>
-        {text.trim() ? (
-          active.length === 0 ? (
-            <span className="badge bg-ok-light text-ok">
-              {aiChecked ? '1·2단계 점검 통과' : '로컬 점검 통과'}
-            </span>
-          ) : (
-            <div className="flex flex-wrap items-center gap-1">
-              {counts.err > 0 && <span className="badge bg-danger-light text-danger">필수 수정 {counts.err}</span>}
-              {counts.warn > 0 && <span className="badge bg-caution-light text-caution">확인 {counts.warn}</span>}
-              {counts.info > 0 && <span className="badge bg-fill text-ink-2">참고 {counts.info}</span>}
-            </div>
-          )
+    <section className="space-y-2.5 rounded-xl border border-line bg-white px-3 py-1" aria-label="2026 기재요령 정밀 점검">
+      <button type="button" aria-expanded={open} className="flex min-h-[44px] w-full items-center gap-2 text-left text-sm font-extrabold lg:min-h-[36px]" onClick={() => setOpen((v) => !v)}>
+        {active.length === 0 ? (
+          <span className="flex-1 text-ok">{aiChecked ? '점검 통과 (AI 점검까지)' : '점검 통과'}</span>
         ) : (
-          <span className="text-xs font-semibold text-ink-3">글을 쓰면 8개 영역을 자동 점검해요</span>
+          <span className="flex-1">
+            <span className={counts.err ? 'text-danger' : 'text-ink-3'}>고칠 것 {counts.err}</span>
+            <span className="text-ink-3"> · </span>
+            <span className={counts.warn ? 'text-caution' : 'text-ink-3'}>확인 {counts.warn}</span>
+            {counts.info > 0 && <span className="text-ink-3"> · 참고 {counts.info}</span>}
+          </span>
         )}
-        <button type="button" className="ml-auto inline-flex items-center gap-1 rounded-lg bg-fill px-2.5 py-1 text-xs font-bold text-ink-2 hover:bg-fill-2 hover:text-ink" onClick={onOpenGuide}>
-          <Icon name="book" size={14} /> 기재요령 O/X 사전
-        </button>
-      </div>
+        <Icon name="chevronRight" size={16} className={`shrink-0 text-ink-3 transition-transform ${open ? 'rotate-90' : ''}`} />
+      </button>
+      {open && (
+      <div className="space-y-2.5 pb-2">
+      <button type="button" className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-fill px-2.5 text-xs font-bold text-ink-2 hover:bg-fill-2 lg:min-h-[30px]" onClick={onOpenGuide}>
+        <Icon name="book" size={14} /> 기재요령 O/X 사전
+      </button>
 
       {presentCats.length > 1 && (
         <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="점검 영역 필터">
@@ -107,7 +109,7 @@ export default function ReviewPanel({
             type="button"
             role="radio"
             aria-checked={cat === 'all'}
-            className={`rounded-full px-2.5 py-1 text-xs font-bold ${cat === 'all' ? 'bg-ink text-white' : 'bg-fill text-ink-2 hover:bg-fill-2'}`}
+            className={`min-h-[44px] rounded-full px-3 text-xs font-bold lg:min-h-[28px] ${cat === 'all' ? 'bg-ink text-white' : 'bg-fill text-ink-2 hover:bg-fill-2'}`}
             onClick={() => setCat('all')}
           >
             전체 {active.length}
@@ -118,7 +120,7 @@ export default function ReviewPanel({
               type="button"
               role="radio"
               aria-checked={cat === c}
-              className={`rounded-full px-2.5 py-1 text-xs font-bold ${cat === c ? 'bg-ink text-white' : 'bg-fill text-ink-2 hover:bg-fill-2'}`}
+              className={`min-h-[44px] rounded-full px-3 text-xs font-bold lg:min-h-[28px] ${cat === c ? 'bg-ink text-white' : 'bg-fill text-ink-2 hover:bg-fill-2'}`}
               onClick={() => setCat(c)}
             >
               {REVIEW_CATEGORY_META[c].short} {counts.byCat.get(c)}
@@ -160,7 +162,7 @@ export default function ReviewPanel({
                   {canFix && (
                     <button
                       type="button"
-                      className="rounded-lg bg-brand px-2.5 py-1 text-xs font-extrabold text-white hover:bg-brand-dark"
+                      className="min-h-[44px] rounded-lg bg-brand px-2.5 text-xs font-extrabold text-white hover:bg-brand-dark lg:min-h-[28px]"
                       onClick={() => {
                         const next = applyIssueFix(text, issue)
                         if (next !== null) onApplyText(next)
@@ -172,7 +174,7 @@ export default function ReviewPanel({
                   {issue.severity !== 'error' && (
                     <button
                       type="button"
-                      className="rounded-lg bg-white/80 px-2 py-1 text-xs font-bold text-ink-2 hover:bg-white"
+                      className="min-h-[44px] min-w-[44px] rounded-lg bg-white/80 px-2 text-xs font-bold text-ink-2 hover:bg-white lg:min-h-[28px]"
                       onClick={() => toggleDismiss(issue.id)}
                     >
                       확인함
@@ -229,6 +231,8 @@ export default function ReviewPanel({
             </ul>
           )}
         </div>
+      )}
+      </div>
       )}
     </section>
   )

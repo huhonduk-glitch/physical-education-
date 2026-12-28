@@ -30,7 +30,8 @@ export default function MenuSearch({ onClose }: { onClose: () => void }) {
   const hits = searchMenu(entries, q)
   const go = (to: string) => {
     onClose()
-    nav(to)
+    if (to.startsWith('http')) window.open(to, '_blank', 'noopener')
+    else nav(to)
   }
 
   useEffect(() => {
