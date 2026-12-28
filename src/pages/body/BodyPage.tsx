@@ -7,6 +7,7 @@ import standards from '../../data/achievement-standards.json'
 import { BODY_DECKS, bodyDeckOf, deckPath } from '../../data/bodyDecks'
 import { buildBodySlides } from '../../lib/bodySlides'
 import { SlideShow } from '../sports/SlidesPage'
+import ProjectileLab from './ProjectileLab'
 
 /** 운동생리학 · 운동역학 수업자료 고르기 */
 export default function BodyPage({ field }: { field?: '운동역학' }) {
@@ -14,8 +15,13 @@ export default function BodyPage({ field }: { field?: '운동역학' }) {
     <>
       <PageHeader title={field ?? '운동생리학'} sub="그림 슬라이드 · PPT" />
       <div className="page space-y-3 pb-10">
+        {[false, true].map((sport) => {
+          const decks = BODY_DECKS.filter((d) => d.field === field && !!d.sport === sport)
+          return decks.length > 0 && (
+        <section key={String(sport)} className="space-y-2">
+        {sport && <h2 className="card-title pt-2">종목별 과학 원리</h2>}
         <div className="grid gap-3 md:grid-cols-2">
-          {BODY_DECKS.filter((d) => d.field === field).map((d) => (
+          {decks.map((d) => (
             <Link key={d.id} to={deckPath(d)} className="card space-y-2 p-3 transition-transform active:scale-[0.98]">
               <div className="overflow-hidden rounded-xl">
                 <BodyFigure fig={d.cover} />
@@ -25,6 +31,9 @@ export default function BodyPage({ field }: { field?: '운동역학' }) {
             </Link>
           ))}
         </div>
+        </section>
+          )
+        })}
       </div>
     </>
   )
@@ -51,6 +60,7 @@ export function BodyDeckPage() {
         ))}
         {d.caution && <p className="rounded-xl bg-caution-light p-3 font-bold text-caution">{d.caution}</p>}
         <p className="hint">누를 때마다 그림이 한 단계씩 바뀌어요. PPT에서는 단계마다 한 장이고, 아래 대본은 발표자 노트에 들어가요.</p>
+        {d.lab && <ProjectileLab />}
         {d.scenes.map((s, i) => (
           <section key={s.title} className="card space-y-3">
             <h2 className="card-title">

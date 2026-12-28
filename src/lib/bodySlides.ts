@@ -17,6 +17,8 @@ export function buildBodySlides(d: BodyDeck): Slide[] {
 export function bodyPptSlides(d: BodyDeck): (Slide & { at?: number })[] {
   return buildBodySlides(d).flatMap((s): (Slide & { at?: number })[] => {
     if (s.kind === 'ask') return [0, 1].map((at) => ({ ...s, at }))
+    // 출처가 많으면 한 장에 8개까지
+    if (s.kind === 'sources') return Array.from({ length: Math.ceil(s.sources.length / 8) }, (_, i) => ({ ...s, sources: s.sources.slice(i * 8, i * 8 + 8) }))
     if (s.kind !== 'scene') return [s]
     return s.scene.steps.map((_, at) => ({ ...s, at }))
   })

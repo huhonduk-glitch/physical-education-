@@ -1,5 +1,6 @@
 import { LEVER_DECK } from './leverDeck'
 import { MUSCLE } from './muscleDeck'
+import { STANDING_LONG_JUMP } from './sljDeck'
 import type { GuideSource } from './sports'
 
 /**
@@ -23,6 +24,7 @@ export type BodyFig =
   | { kind: 'exchange'; on: ('lungs' | 'body')[] }
   | MuscleFig
   | MechFig
+  | SciFig
 
 /** 근육 묶음 그림 (MuscleFigure) */
 export type MuscleFig =
@@ -43,6 +45,19 @@ export type MechFig =
   | { kind: 'gain'; on: 'force' | 'speed' }
   | { kind: 'reach'; on: 'near' | 'far' }
   | { kind: 'bat'; on: 'long' | 'short' }
+
+/** 종목 속 과학 원리 그림 (ScienceFigure). 원리 카드가 값을 정하고 종목이 다시 쓴다 */
+export type SciFig =
+  | { kind: 'leg'; pose: 'stand' | 'squat' | 'drive' | 'off'; on?: ('hip' | 'knee' | 'ankle')[]; force?: 'me' | 'pair' | 'split'; text: string }
+  | { kind: 'ssc'; on: 'stretch' | 'turn' | 'shorten' }
+  /** 세 줄 카드: [큰 글, 설명] */
+  | { kind: 'rows'; rows: readonly (readonly [string, string])[]; on: number }
+  /** study = 연구 이름. 없으면 '예시 숫자'라고 적힌다 */
+  | { kind: 'calc'; rows: readonly (readonly [string, string])[]; ans: string; study?: string }
+  | { kind: 'bars'; title: string; unit: string; bars: readonly (readonly [string, number])[]; note: string }
+  | { kind: 'area'; x: string; areas: readonly { name: string; pts: readonly (readonly [number, number])[]; at: readonly [number, number, ('start' | 'end')?]; tone?: number }[]; text: string }
+  | { kind: 'paths'; paths: readonly { name: string; v: number; deg: number; h: number; tone?: number; faint?: boolean }[]; split?: 'x' | 'y'; max?: readonly [number, number]; text: string }
+  | { kind: 'jump'; on: 'all' | 'takeoff' | 'flight' | 'landing' | 'air-back' | 'air-front' | 'reach' | 'sit'; text: string }
 
 export interface BodyStep {
   /** 화면에 크게 나오는 핵심어 */
@@ -73,6 +88,10 @@ export interface BodyDeck {
   id: string
   /** 없으면 운동생리학 */
   field?: '운동역학'
+  /** 종목별 과학 원리: 이 종목 안내 화면에서도 연다 */
+  sport?: string
+  /** 투사체를 직접 밀어 보는 칸 */
+  lab?: boolean
   name: string
   summary: string
   /** 표지 · 자료 화면 · 출처에 늘 보이는 주의 */
@@ -472,7 +491,7 @@ const CPR: BodyDeck = {
   ],
 }
 
-export const BODY_DECKS: BodyDeck[] = [CIRCULATION, CPR, MUSCLE, LEVER_DECK]
+export const BODY_DECKS: BodyDeck[] = [CIRCULATION, CPR, MUSCLE, LEVER_DECK, STANDING_LONG_JUMP]
 /** 운동생리학은 /body, 운동역학은 /mechanics */
 export const deckPath = (d: BodyDeck) => `/${d.field ? 'mechanics' : 'body'}/${d.id}`
 /** 답을 보일 때: 물음표를 이름으로 */

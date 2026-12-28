@@ -2,6 +2,7 @@ import type { BodyFig, Part } from '../data/bodyDecks'
 import { Arrow, Frame, T, WHITE } from './bodyFigKit'
 import LeverFigure from './LeverFigure'
 import MuscleFigure from './MuscleFigure'
+import ScienceFigure from './ScienceFigure'
 
 /**
  * 운동생리학 그림 (직접 그린 SVG, 1000 × 700). 앱 슬라이드와 PPT(SVG → PNG)가 같이 쓴다.
@@ -497,6 +498,15 @@ export default function BodyFigure({ fig }: { fig: BodyFig }) {
     case 'reach':
     case 'bat':
       return <LeverFigure fig={fig} />
+    case 'leg':
+    case 'ssc':
+    case 'rows':
+    case 'calc':
+    case 'bars':
+    case 'area':
+    case 'paths':
+    case 'jump':
+      return <ScienceFigure fig={fig} />
     default:
       return <MuscleFigure fig={fig} />
   }
