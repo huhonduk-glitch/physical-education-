@@ -15,8 +15,8 @@ export const LEVER_DECK: BodyDeck = {
   cover: lever('arm'),
   standards: ['[12스과02-01]', '[12스과02-02]'],
   links: [
-    { label: '3D로 보기: 팔꿈치 굽히기', url: 'https://huhonduk-glitch.github.io/body3d/?move=curl' },
-    { label: '3D로 보기: 무릎 펴기', url: 'https://huhonduk-glitch.github.io/body3d/?move=kick' },
+    { label: '3D로 보기: 팔꿈치 굴곡', url: 'https://huhonduk-glitch.github.io/body3d/?move=curl' },
+    { label: '3D로 보기: 무릎 신전', url: 'https://huhonduk-glitch.github.io/body3d/?move=kick' },
   ],
   scenes: [
     {
@@ -24,9 +24,10 @@ export const LEVER_DECK: BodyDeck = {
       steps: [step('시상면', '좌우 축을 중심으로', { kind: 'plane', on: 'sagittal' }), step('이마면', '앞뒤 축을 중심으로', { kind: 'plane', on: 'frontal' }), step('수평면', '위아래 축을 중심으로', { kind: 'plane', on: 'transverse' })],
       notes: [
         '몸의 움직임은 "어느 면에서, 어느 축을 중심으로 도는가"로 말할 수 있어요. 축은 언제나 면과 직각이에요.',
-        '시상면은 몸을 왼쪽과 오른쪽으로 나누는 면이에요. 좌우로 뻗은 축을 중심으로 돌아요. 앞구르기, 무릎 굽히기가 여기에 들어가요.',
-        '이마면(관상면)은 몸을 앞과 뒤로 나누는 면이에요. 앞뒤로 뻗은 축을 중심으로 돌아요. 옆돌기, 팔을 옆으로 들기가 여기에 들어가요.',
-        '수평면(가로면)은 몸을 위와 아래로 나누는 면이에요. 위아래로 선 축을 중심으로 돌아요. 제자리 돌기, 고개 젓기가 여기에 들어가요.',
+        '시상면은 몸을 왼쪽과 오른쪽으로 나누는 면이에요. 좌우로 뻗은 축을 중심으로 돌아요. 앞구르기, 무릎 굴곡(굽히기)과 신전(펴기)이 여기에 들어가요.',
+        '이마면은 몸을 앞과 뒤로 나누는 면이에요. 앞뒤로 뻗은 축을 중심으로 돌아요. 옆돌기, 팔을 옆으로 들기가 여기에 들어가요.',
+        '수평면은 몸을 위와 아래로 나누는 면이에요. 위아래로 선 축을 중심으로 돌아요. 제자리 돌기, 고개 젓기가 여기에 들어가요.',
+        '책마다 이름이 달라요. 시상면 = 전후면, 이마면 = 관상면 · 좌우면, 수평면 = 횡단면이에요.',
         '학생 활동: 연필을 배꼽 앞에서 좌우 · 앞뒤 · 위아래로 들고, 그 연필을 축으로 도는 동작을 하나씩 말해 보세요.',
         '실제 동작은 여러 면이 섞일 때가 많아요. 그림의 사람은 방향만 보이게 단순하게 그렸어요.',
       ],
@@ -73,13 +74,14 @@ export const LEVER_DECK: BodyDeck = {
     },
     {
       title: '몸속의 지레',
-      steps: [step('고개 들기', '1종 · 목뒤 근육', lever('head')), step('발뒤꿈치 들기', '2종 · 종아리 근육', lever('heel')), step('아령 들기', '3종 · 위팔두갈래근', lever('arm')), step('무릎 펴기', '3종 · 넙다리네갈래근', lever('knee'))],
+      steps: [step('목 신전', '고개 들기 · 목뒤 근육', lever('head')), step('발목 저측굴곡', '까치발 · 종아리 근육', lever('heel')), step('팔꿈치 굴곡', '아령 들기 · 위팔두갈래근', lever('arm')), step('무릎 신전', '무릎을 편다 · 허벅지 앞', lever('knee'))],
       notes: [
-        '고개 들기(1종): 머리뼈와 목뼈가 만나는 관절이 받침점이에요. 머리의 무게는 앞쪽에 걸리고, 목뒤 근육이 뒤에서 당겨 균형을 잡아요. 고개를 숙이고 휴대폰을 오래 보면 목뒤 근육이 계속 일해야 해요.',
-        '발뒤꿈치 들기(2종): 앞꿈치를 받침점으로 보면 몸무게는 발목에 걸리고, 종아리 근육이 뒤꿈치를 끌어올려요. 교과서는 보통 이렇게 앞꿈치를 받침점으로 본 2종으로 설명해요. 참고한 교재는 의자에 앉아 뒤꿈치를 드는 예를, 다른 자료는 서서 드는 예를 들어요.',
+        '굴곡은 관절을 굽히는 것, 신전은 관절을 펴는 것이에요. 저측굴곡은 발바닥 쪽으로 발목을 굽히는 것, 곧 까치발이에요.',
+        '목 신전(고개 들기, 1종): 머리뼈와 목뼈가 만나는 관절이 받침점이에요. 머리의 무게는 앞쪽에 걸리고, 목뒤 근육이 뒤에서 당겨 균형을 잡아요. 고개를 숙이고 휴대폰을 오래 보면 목뒤 근육이 계속 일해야 해요.',
+        '발목 저측굴곡(발뒤꿈치 들기, 2종): 앞꿈치를 받침점으로 보면 몸무게는 발목에 걸리고, 종아리 근육이 뒤꿈치를 끌어올려요. 교과서는 보통 이렇게 앞꿈치를 받침점으로 본 2종으로 설명해요. 참고한 교재는 의자에 앉아 뒤꿈치를 드는 예를, 다른 자료는 서서 드는 예를 들어요.',
         '심화: 같은 동작도 발목을 받침점으로 보면 1종으로 해석할 수 있어요. 그래서 "무엇을 받침점으로 보았는가"를 먼저 말해야 해요.',
-        '아령 들기(3종): 힘점이 팔꿈치와 손 사이에 있어요.',
-        '앉아서 무릎 펴기(3종): 무릎이 받침점, 무릎뼈를 지난 힘줄이 정강뼈 위쪽을 당겨요. 작용점은 정강이와 발의 무게예요.',
+        '팔꿈치 굴곡(아령 들기, 3종): 힘점이 팔꿈치와 손 사이에 있어요.',
+        '무릎 신전(앉아서 무릎을 펴는 동작, 3종): 무릎이 받침점, 무릎뼈를 지난 힘줄이 정강뼈 위쪽을 당겨요. 작용점은 정강이와 발의 무게예요.',
         '우리 몸에는 3종 지레가 가장 많아요.',
       ],
       ref: `${OSU} · OpenStax A&P 11.6 · CrossFit 지레 해부학 3편(발목을 받침점으로 보는 견해)`,
@@ -137,7 +139,7 @@ export const LEVER_DECK: BodyDeck = {
     { q: '물음표 자리는?', fig: { kind: 'lever', of: 'arm', ask: 'E' }, options: ['받침점', '힘점', '작용점'], answer: 1, why: '근육이 붙어 당기는 곳', ref: OSU },
     { q: '물음표 자리는?', fig: { kind: 'lever', of: 'heel', ask: 'F' }, options: ['받침점', '힘점', '작용점'], answer: 0, why: '앞꿈치를 중심으로 발이 돈다', ref: OSU },
     { q: '가운데에 작용점이 있는 지레는?', options: ['1종', '2종', '3종'], answer: 1, why: '1 · 2 · 3종 = 받 · 작 · 힘', ref: OSU },
-    { q: '우리 몸에 가장 많은 지레는?', options: ['1종: 힘이 이득', '2종: 힘이 이득', '3종: 속도가 이득'], answer: 2, why: '힘은 손해지만 손발이 멀리 · 빠르게 움직인다', ref: OSU },
+    { q: '우리 몸에 가장 많은 지레는?', options: ['1종', '2종', '3종'], answer: 2, why: '힘은 손해지만 손발이 멀리 · 빠르게 움직인다', ref: OSU },
     { q: '팔을 뻗어 든 아령이 더 무겁게 느껴지는 까닭은?', options: ['아령이 무거워져서', '어깨에서 거리가 멀어져서', '근육이 짧아져서'], answer: 1, why: '돌림힘 = 힘 × 수직 거리', ref: `${PHY} 9.2` },
   ],
   sources: [
@@ -148,6 +150,6 @@ export const LEVER_DECK: BodyDeck = {
     { label: 'OpenStax, College Physics 2e — 10.3 Rotational Inertia', edition: '2판', url: 'https://openstax.org/books/college-physics-2e/pages/10-3-dynamics-of-rotational-motion-rotational-inertia' },
     { label: 'OpenStax, Anatomy and Physiology 2e — 1.6 Anatomical Terminology', edition: '2판', url: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/1-6-anatomical-terminology' },
     { label: 'Human Kinetics, Anatomical planes and axes of movement', edition: '발췌', url: 'https://us.humankinetics.com/blogs/excerpt/anatomical-planes-and-axes-of-movement' },
-    { label: 'CrossFit, Anatomy of Levers Part 3 (발뒤꿈치 들기의 다른 해석)', edition: '온라인', url: 'https://www.crossfit.com/essentials/anatomy-of-levers-part-3' },
+    { label: 'CrossFit, Anatomy of Levers Part 3 (발목 저측굴곡의 다른 해석)', edition: '온라인', url: 'https://www.crossfit.com/essentials/anatomy-of-levers-part-3' },
   ],
 }

@@ -35,6 +35,13 @@ describe('운동역학 자료: 인체의 지레', () => {
     expect(q).toContain('>?<')
     expect(q).not.toContain('>힘점<')
   })
+  it('동작 이름은 운동학 용어로, 뜻풀이는 처음 한 번', () => {
+    const all = JSON.stringify([deck(), bodyDeckOf('muscle')]) + Object.keys(LEVERS).map((of) => svg({ kind: 'lever', of: of as keyof typeof LEVERS })).join('')
+    expect(all).not.toMatch(/무릎 펴기|팔꿈치 굽히기|무릎 굽히기/)
+    const body = deck().scenes.find((s) => s.title === '몸속의 지레')!
+    expect(body.steps.map((s) => s.k)).toEqual(['목 신전', '발목 저측굴곡', '팔꿈치 굴곡', '무릎 신전'])
+    for (const m of ['고개 들기', '발뒤꿈치 들기', '아령 들기', '무릎을 펴는']) expect(body.notes.join(), m).toContain(m)
+  })
   it('운동역학은 따로 연다', () => {
     expect(deck().field).toBe('운동역학')
     expect(deckPath(deck())).toBe('/mechanics/levers')

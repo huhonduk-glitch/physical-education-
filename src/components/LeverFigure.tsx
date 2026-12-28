@@ -33,10 +33,10 @@ export const LEVERS = {
   seesaw: { cls: 1, F: [500, 380], E: [820, 330], L: [180, 330], eDir: DOWN, lDir: DOWN, at: { F: [500, 520], E: [820, 130], L: [180, 130] }, load: '들리는 쪽의 무게', title: '시소' },
   barrow: { cls: 2, F: [170, 500], E: [860, 360], L: [430, 330], eDir: UP, lDir: DOWN, at: { F: [170, 630], E: [860, 170], L: [430, 520] }, load: '짐의 무게', title: '외바퀴 손수레' },
   tweezers: { cls: 3, F: [120, 350], E: [430, 262], L: [850, 322], eDir: DOWN, lDir: UP, at: { F: [150, 470], E: [430, 170], L: [820, 90] }, load: '물건이 버티는 힘', title: '핀셋' },
-  head: { cls: 1, F: [470, 420], E: [320, 380], L: [610, 300], eDir: DOWN, lDir: DOWN, at: { F: [640, 470], E: [170, 380], L: [820, 300] }, load: '머리의 무게', title: '고개 들기' },
-  heel: { cls: 2, F: [770, 565], E: [250, 470], L: [420, 400], eDir: UP, lDir: DOWN, at: { F: [850, 470], E: [110, 470], L: [600, 360] }, load: '몸무게', title: '발뒤꿈치 들기' },
-  arm: { cls: 3, F: [300, 420], E: [390, 420], L: [790, 420], eDir: UP, lDir: DOWN, at: { F: [150, 420], E: [510, 330], L: [790, 270] }, load: '아령의 무게', title: '아령 들기' },
-  knee: { cls: 3, F: [440, 250], E: [525, 289], L: [650, 418], eDir: [-0.53, -0.85], lDir: DOWN, at: { F: [390, 370], E: [660, 250], L: [830, 300] }, load: '정강이와 발의 무게', title: '앉아서 무릎 펴기' },
+  head: { cls: 1, F: [470, 420], E: [320, 380], L: [610, 300], eDir: DOWN, lDir: DOWN, at: { F: [640, 470], E: [170, 380], L: [820, 300] }, load: '머리의 무게', title: '목 신전' },
+  heel: { cls: 2, F: [770, 565], E: [250, 470], L: [420, 400], eDir: UP, lDir: DOWN, at: { F: [850, 470], E: [110, 470], L: [600, 360] }, load: '몸무게', title: '발목 저측굴곡' },
+  arm: { cls: 3, F: [300, 420], E: [390, 420], L: [790, 420], eDir: UP, lDir: DOWN, at: { F: [150, 420], E: [510, 330], L: [790, 270] }, load: '아령의 무게', title: '팔꿈치 굴곡' },
+  knee: { cls: 3, F: [440, 250], E: [525, 289], L: [650, 418], eDir: [-0.53, -0.85], lDir: DOWN, at: { F: [390, 370], E: [660, 250], L: [830, 300] }, load: '정강이와 발의 무게', title: '무릎 신전' },
 } satisfies Record<string, Lever>
 
 const Belly = ({ a, b, w }: { a: XY; b: XY; w: number }) => {
@@ -151,7 +151,7 @@ function LeverFig({ fig }: { fig: Extract<MechFig, { kind: 'lever' }> }) {
           {p === 'L' && <T x={l.at.L[0]} y={l.at.L[1] + 42} s={30}>{l.load}</T>}
         </g>
       ))}
-      <T x={fig.of === 'head' ? 30 : 500} y={fig.of === 'head' ? 60 : 660} a={fig.of === 'head' ? 'start' : 'middle'} s={42} c={WHITE}>{fig.ask || fig.on ? l.title : `${l.title} = ${l.cls}종`}</T>
+      <T x={fig.of === 'head' ? 30 : 500} y={fig.of === 'head' ? 60 : 660} a={fig.of === 'head' ? 'start' : 'middle'} s={42} c={WHITE}>{fig.ask ? l.title : fig.on ? `${l.title}${fig.of === 'arm' ? ' (아령 들기)' : ''}` : `${l.title} = ${l.cls}종`}</T>
     </Frame>
   )
 }
@@ -186,7 +186,7 @@ function Classes({ fig }: { fig: Extract<MechFig, { kind: 'classes' }> }) {
 }
 
 const PLANES = {
-  sagittal: { name: '시상면', axis: '좌우 축', move: '앞구르기 · 무릎 굽히기' },
+  sagittal: { name: '시상면', axis: '좌우 축', move: '앞구르기 · 무릎 굴곡' },
   frontal: { name: '이마면', axis: '앞뒤 축', move: '옆돌기 · 팔 옆으로 들기' },
   transverse: { name: '수평면', axis: '위아래 축', move: '제자리 돌기 · 고개 젓기' },
 }
