@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import FirstTip from '../components/FirstTip'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import BottomSheet from '../components/BottomSheet'
 import GroupPicker from '../components/GroupPicker'
@@ -20,6 +20,7 @@ import { runLocalReview, summarizeClassReview, type ReviewIssue } from '../lib/s
 import { analyzeClassSimilarity } from '../lib/seteukSimilarity'
 import { REVIEW_CATEGORY_META, REVIEW_CATEGORY_ORDER } from '../data/seteukGuidelines'
 import { useApp } from '../state/AppContext'
+import { useFillHeight, useIsDesktop } from '../state/useFillHeight'
 import { useGroups } from '../state/useGroups'
 import AiSetupCard, { aiSettingsOf } from './seteuk/AiSetupCard'
 import GuidelineGuideSheet from './seteuk/GuidelineGuideSheet'
@@ -37,36 +38,6 @@ import { aiEvidence, basisKeyFor, LEVEL_TONE, rosterBadge } from './seteuk/seteu
  */
 const RULES_SEEN = 'pelog.seteukRulesSeen'
 type StatusFilter = 'all' | 'empty' | 'thin' | 'ai' | 'warn' | 'confirmed'
-
-/** PC: 위 메뉴 · 띠 아래 남은 높이를 다 쓴다 (띠는 시연 · 동기화에 따라 있을 때도 없을 때도 있어 잰다) */
-function useFillHeight(on: boolean) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [top, setTop] = useState(56)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!on || !el) return
-    const measure = () => setTop(Math.round(el.getBoundingClientRect().top + window.scrollY))
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(measure)
-    ro.observe(el.parentElement!)
-    return () => ro.disconnect()
-  }, [on])
-  return { ref, style: on ? { height: `calc(100dvh - ${top}px)` } : undefined }
-}
-
-function useIsDesktop(): boolean {
-  const [desktop, setDesktop] = useState(() => (typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 1024px)').matches : false))
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia('(min-width: 1024px)')
-    const onChange = () => setDesktop(mq.matches)
-    onChange()
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
-  return desktop
-}
 
 export default function SeteukWritePage() {
   const { settings, standards, readOnly } = useApp()
@@ -355,15 +326,15 @@ export default function SeteukWritePage() {
           return (
             <li key={s.id} className={`flex items-center border-b border-line/60 ${on ? 'bg-brand-light' : ''}`}>
               {aiReady && !readOnly && (
-                <label className="grid h-12 w-11 shrink-0 place-items-center lg:h-9 lg:w-8">
+                <label className="relative grid h-12 w-11 shrink-0 place-items-center lg:h-9 lg:w-8">
                   <input
                     type="checkbox"
                     className="h-5 w-5 lg:h-4 lg:w-4"
-                    aria-label={`${s.name} 여러 명 AI 초안에 넣기`}
                     disabled={d?.status === 'confirmed' || !!batch}
                     checked={pick.has(s.id)}
                     onChange={() => setPick((p) => (p.has(s.id) ? new Set([...p].filter((x) => x !== s.id)) : new Set([...p, s.id])))}
                   />
+                  <span className="sr-only">{s.name} 여러 명 AI 초안에 넣기</span>
                 </label>
               )}
               <button
