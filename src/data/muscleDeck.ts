@@ -13,8 +13,8 @@ export const MUSCLE: BodyDeck = {
   cover: { kind: 'arm', on: 'up', text: '근육이 뼈를 당긴다' },
   standards: ['[12스의01-01]', '[12스의02-01]', '[12스과02-02]'],
   links: [
-    { label: '3D로 보기: 팔꿈치 굽히기 (위팔두갈래근)', url: 'https://huhonduk-glitch.github.io/body3d/?move=curl' },
-    { label: '3D로 보기: 무릎 펴기 (넙다리네갈래근)', url: 'https://huhonduk-glitch.github.io/body3d/?move=kick' },
+    { label: '3D로 보기: 팔꿈치 굴곡 (위팔두갈래근)', url: 'https://huhonduk-glitch.github.io/body3d/?move=curl' },
+    { label: '3D로 보기: 무릎 신전 (넙다리네갈래근)', url: 'https://huhonduk-glitch.github.io/body3d/?move=kick' },
   ],
   scenes: [
     {
@@ -156,18 +156,18 @@ export const MUSCLE: BodyDeck = {
       ref: 'OpenStax 10.4',
     },
     {
-      title: '공을 찰 때 무릎 펴기',
+      title: '공을 찰 때 무릎 신전',
       flow: true,
       steps: [
-        step('앞쪽 근육', '넙다리네갈래근이 힘을 낸다', { kind: 'knee', pose: 'bent', on: 'quad', text: '근육이 짧아지기 시작' }),
+        step('앞쪽 근육', '넙다리네갈래근', { kind: 'knee', pose: 'bent', on: 'quad', text: '근육이 짧아지기 시작' }),
         step('정강뼈를 당긴다', '무릎뼈를 지나서', { kind: 'knee', pose: 'mid', on: 'tendon', text: '힘줄 → 무릎뼈 → 정강뼈' }),
         step('무릎이 펴진다', '발이 앞으로 나간다', { kind: 'knee', pose: 'straight', on: 'quad', text: '무릎을 축으로 돈다' }),
       ],
       notes: [
         '허벅지 앞쪽의 넙다리네갈래근은 이름처럼 네 갈래예요. 네 근육의 힘줄이 하나로 모여 무릎뼈에 붙고, 무릎뼈 아래에서 정강뼈로 이어져요.',
         '근육이 짧아지면 무릎뼈를 거쳐 정강뼈 앞쪽을 끌어당기고, 무릎이 펴져요.',
-        '그림은 앉아서 무릎만 펴는 모습이에요. 실제로 공을 찰 때는 엉덩이 관절과 몸통도 함께 움직여요.',
-        '아래 3D 화면에서 무릎 펴기를 돌려 볼 수 있어요.',
+        '무릎 신전은 무릎 관절을 펴는 움직임이에요. 그림은 앉아서 무릎만 펴는 모습이에요. 실제로 공을 찰 때는 엉덩이 관절과 몸통도 함께 움직여요.',
+        '아래 3D 화면에서 무릎 신전을 돌려 볼 수 있어요.',
       ],
       ref: 'OpenStax 11.1 · 11.6',
     },
@@ -191,7 +191,7 @@ export const MUSCLE: BodyDeck = {
     { q: '근육이 수축하는 순서는?', options: ['머리가 액틴에 붙는다', '신경 신호가 온다', '액틴을 끌어당긴다', '칼슘이 나온다'], answer: [1, 3, 0, 2], why: '신호 → 칼슘 → 붙기 → 당기기', ref: 'OpenStax 10.3' },
     { q: '마이오신 머리가 액틴에서 떨어지려면 필요한 것은?', options: ['ATP', '칼슘', '산소가 많은 피'], answer: 0, why: 'ATP가 머리에 붙어야 떨어진다', ref: 'OpenStax 10.3' },
     { q: '아령을 천천히 내릴 때 위팔두갈래근은?', options: ['힘을 빼고 쉰다', '늘어나면서 힘을 낸다', '짧아지면서 힘을 낸다'], answer: 1, why: '신장성 수축. 늘어나며 버틴다', ref: 'OpenStax 10.4' },
-    { q: '앉아서 무릎을 펼 때 주로 일하는 근육은?', options: ['넙다리뒤근육', '넙다리네갈래근', '위팔세갈래근'], answer: 1, why: '허벅지 앞쪽이 정강뼈를 당긴다', ref: 'OpenStax 11.1' },
+    { q: '무릎 신전 때 주로 일하는 근육은?', options: ['넙다리뒤근육', '넙다리네갈래근', '위팔세갈래근'], answer: 1, why: '허벅지 앞쪽이 정강뼈를 당긴다', ref: 'OpenStax 11.1' },
   ],
   sources: [
     ['10.2 Skeletal Muscle', '10-2-skeletal-muscle'],
