@@ -389,7 +389,17 @@ textarea {
     animation: fade-in 0.18s ease-out;
   }
 }
+/* 운동생리학 그림: 혈관을 따라 흐르는 점 */
+.blood-flow {
+  animation: blood-flow 0.9s linear infinite;
+}
+@keyframes blood-flow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .blood-flow,
   .anim-sheet,
   .anim-fade,
   .anim-pop {

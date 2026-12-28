@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import BodyFigure from '../../components/BodyFigure'
 import CourtDiagram from '../../components/CourtDiagram'
 import RulePoster from '../../components/RulePoster'
 import RuleVisual, { NETBALL_AREAS, NETBALL_ORDER, type NetballPos } from '../../components/RuleVisual'
 import { sportOf, type Figure } from '../../data/sports'
+import type { BodyFig } from '../../data/bodyDecks'
 import { PHOTOS, photoCredit } from '../../data/sportPhotos'
 import { SPORT_KEYS, type KeyRule } from '../../data/sportKeys'
 import { teachImage, type Slide } from '../../lib/sportSlides'
@@ -111,6 +113,18 @@ function PhotoBleed({ photo, caption }: { photo: string; caption?: string }) {
   )
 }
 
+/** 그림이 주인공인 장: 가로 = 왼쪽 그림 · 오른쪽 핵심어, 세로 = 위 그림 · 아래 핵심어 */
+function FigureSlide({ fig, children }: { fig: BodyFig; children: ReactNode }) {
+  return (
+    <div className="grid h-full grid-cols-[1.9fr_1fr] items-center gap-[2%] overflow-y-auto bg-black p-[2%] tall:grid-cols-1 tall:content-start tall:gap-[3cqh] tall:p-[4%] tall:pt-[6cqh]">
+      <div className="min-w-0 overflow-hidden rounded-2xl">
+        <BodyFigure fig={fig} />
+      </div>
+      <div className="min-w-0 pr-[3%] tall:px-[2%]">{children}</div>
+    </div>
+  )
+}
+
 /** 슬라이드 한 장 (16:9, 검은 화면). step = 지금까지 연 단계 수 */
 export default function SlideView({ slide, step = 99 }: { slide: Slide; step?: number }) {
   if (slide.kind === 'cover')
@@ -125,7 +139,12 @@ export default function SlideView({ slide, step = 99 }: { slide: Slide; step?: n
             </p>
           </div>
         )}
-        <div className={`relative flex h-full flex-col justify-center p-[5%] ${slide.cover ? 'ml-[48%] tall:ml-0 tall:justify-start tall:pt-[44cqh]' : ''}`}>
+        {slide.fig && (
+          <div className="absolute inset-y-0 left-0 flex w-[56%] items-center p-[2%] tall:inset-x-0 tall:bottom-auto tall:h-[42%] tall:w-full tall:justify-center">
+            <BodyFigure fig={slide.fig} />
+          </div>
+        )}
+        <div className={`relative flex h-full flex-col justify-center p-[5%] ${slide.fig ? 'ml-[54%] tall:ml-0 tall:justify-start tall:pt-[44cqh]' : slide.cover ? 'ml-[48%] tall:ml-0 tall:justify-start tall:pt-[44cqh]' : ''}`}>
           <Eyebrow label={slide.group} />
           {/* 띄어쓰기에서만 줄을 바꾼다. 여섯 글자 넘는 낱말(플라잉디스크)은 사진 옆 칸에 한 줄로 들어가게 조금 작게 (2026-11-15) */}
           <h1
@@ -228,6 +247,51 @@ export default function SlideView({ slide, step = 99 }: { slide: Slide; step?: n
     )
   }
 
+  if (slide.kind === 'scene') {
+    const { steps, title } = slide.scene
+    const at = Math.min(step, steps.length - 1)
+    return (
+      <FigureSlide fig={steps[at].fig}>
+        <Eyebrow n={slide.chapter} label={title} />
+        <div aria-live="polite">
+          <H>{steps[at].k}</H>
+          <p className="mt-[5%] text-[clamp(1.1rem,2.4vw,2rem)] leading-snug font-bold text-white [word-break:keep-all]">{steps[at].line}</p>
+        </div>
+        <p className="mt-[8%] flex flex-wrap gap-1.5" aria-label={`${steps.length}단계 중 ${at + 1}단계`}>
+          {steps.map((_, k) => (
+            <span key={k} className={`h-2.5 rounded-full ${k === at ? 'w-7 bg-[#2997ff]' : k < at ? 'w-2.5 bg-white/60' : 'w-2.5 bg-white/20'}`} />
+          ))}
+        </p>
+      </FigureSlide>
+    )
+  }
+
+  if (slide.kind === 'ask') {
+    const { ask } = slide
+    const open = step >= 1
+    const order = Array.isArray(ask.answer) ? ask.answer : null
+    const body = (
+      <>
+        <Eyebrow n={`Q${slide.no}`} label={`${order ? '순서 맞히기' : '확인 문제'} · ${slide.total}문제`} />
+        <h2 className="mt-2 text-[clamp(1.5rem,3.2vw,2.7rem)] leading-tight font-black text-white [word-break:keep-all]">{ask.q}</h2>
+        <ol className={`mt-[4%] grid gap-2 ${ask.fig ? '' : 'md:grid-cols-2 tall:grid-cols-1!'}`}>
+          {(order && open ? order : ask.options.map((_, k) => k)).map((o, k) => {
+            const right = open && (order !== null || o === ask.answer)
+            return (
+              <li key={o} className={`rounded-xl px-4 py-2.5 text-[clamp(1rem,2.1vw,1.7rem)] font-bold ${right ? 'bg-[#30d158] text-black' : open ? 'bg-white/5 text-white/40' : 'bg-white/10 text-white'}`}>
+                {order && !open ? '· ' : `${k + 1}. `}
+                {ask.options[o]}
+              </li>
+            )
+          })}
+        </ol>
+        <p className={`mt-[4%] text-[clamp(1rem,2vw,1.6rem)] leading-snug font-bold text-white [word-break:keep-all] ${show(open)}`}>{ask.why}</p>
+      </>
+    )
+    // 답을 열면 그림의 '?'도 이름으로
+    return ask.fig ? <FigureSlide fig={open && ask.fig.kind === 'heart' ? { ...ask.fig, ask: undefined } : ask.fig}>{body}</FigureSlide> : <div className="flex h-full flex-col justify-center overflow-y-auto bg-black p-[6%]">{body}</div>
+  }
+
   if (slide.kind === 'sources')
     return (
       <div className="h-full overflow-y-auto bg-black p-[4%] text-white">
@@ -265,7 +329,7 @@ export default function SlideView({ slide, step = 99 }: { slide: Slide; step?: n
             </ul>
           </>
         )}
-        <p className="mt-4 text-sm text-[#86868b]">경기장 · 핵심 규칙 그림은 규칙서 내용으로 PE LOG가 직접 그렸어요. 규칙 요약은 규칙서를 읽고 쉬운 말로 줄인 것이에요(원문 아님).</p>
+        <p className="mt-4 text-sm text-[#86868b]">{slide.note ?? '경기장 · 핵심 규칙 그림은 규칙서 내용으로 PE LOG가 직접 그렸어요. 규칙 요약은 규칙서를 읽고 쉬운 말로 줄인 것이에요(원문 아님).'}</p>
       </div>
     )
 
