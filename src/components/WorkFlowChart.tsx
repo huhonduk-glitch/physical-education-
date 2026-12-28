@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AUTHOR_DOCS, AUTHOR_KIND_LABEL } from '../data/authorDocs'
+import { formsUrl } from '../data/formLinks'
 import { FLOW_KIND, type FlowStep, type WorkFlow } from '../data/peFlows'
 import { WORK_DOCS, srcLabel, type WorkDoc, type WorkSrc } from '../data/peWork'
 import { listDocs, type StoredDocMeta } from '../db/docStore'
@@ -41,6 +42,7 @@ export default function WorkFlowChart({ flow }: { flow: WorkFlow }) {
         </div>
       </div>
 
+      <FormsLink id={flow.id} />
       {flow.phases.map((ph, pi) => (
         <div key={ph.title} className="break-inside-avoid-page">
           <p className="mb-2 px-1 text-sm font-extrabold text-ink-3">
@@ -103,6 +105,17 @@ function SrcChip({ src, has, onOpen }: { src: WorkSrc; has: (d: WorkDoc) => bool
 }
 
 /** 현장 양식: 제작자(현직 체육교사)가 실제로 쓴 문서 — 개인정보 지운 사본, public/docs/ */
+/** 행정 서식 모음 (주소 src/data/formLinks.ts). 주소가 없으면 안 보인다 */
+export function FormsLink({ id }: { id?: FlowId }) {
+  const url = formsUrl(id)
+  if (!url) return null
+  return (
+    <a href={url} target="_blank" rel="noopener" className="btn btn-outline w-full print:hidden">
+      <Icon name="download" size={18} /> {id ? '이 업무 서식 받기' : '행정 서식 모두 받기'} (새 탭)
+    </a>
+  )
+}
+
 export function AuthorDocsCard({ id, title }: { id: FlowId; title: string }) {
   const list = AUTHOR_DOCS[id]
   return (

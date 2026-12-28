@@ -1,8 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import FirstTip from '../components/FirstTip'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import Collapse from '../components/Collapse'
+import BottomSheet from '../components/BottomSheet'
 import GroupPicker from '../components/GroupPicker'
 import Icon from '../components/Icon'
 import PageHeader from '../components/PageHeader'
@@ -13,6 +13,7 @@ import type { SeteukDraft } from '../db/types'
 import { AiError, draftPrompt, runAi } from '../lib/aiPolish'
 import { copyText, saveXlsx } from '../lib/download'
 import { memberNo, readLastGroup } from '../lib/groups'
+import { FINAL_CHECK_URL } from '../lib/nav'
 import { countText } from '../lib/seteukCheck'
 import { assignLevels, frameFor, frameInstruction, levelScores } from '../lib/seteukLevel'
 import { runLocalReview, summarizeClassReview, type ReviewIssue } from '../lib/seteukReview'
@@ -25,15 +26,34 @@ import GuidelineGuideSheet from './seteuk/GuidelineGuideSheet'
 import LevelSheet from './seteuk/LevelSheet'
 import SeteukEditor from './seteuk/SeteukEditor'
 import ObservePasteSheet from './seteuk/ObservePasteSheet'
-import { aiEvidence, basisKeyFor, LEVEL_TONE } from './seteuk/seteukShared'
+import { aiEvidence, basisKeyFor, LEVEL_TONE, rosterBadge } from './seteuk/seteukShared'
 
 /**
  * 세특 쓰기 (6-5 ③ + 6-7 수준별): ① 수준 나누기(수행평가 · 칭찬·관찰 · PAPS · 지도) → ② 학생마다 수준 틀로 초안
  * → 선생님이 고침 → (선택) AI 초안 · 다듬기(이름 가림) → 다시 고치고 확인 → 확정 → 복사 · 엑셀.
+ * 화면(2026-12-28 다시 짬): 도구 줄 한 줄 + [학생별 쓰기](명단 | 활동 자료 | 초안 · 최종안) / [공통설정](규정 · AI 연결 · 문체 · 수준 · 공통 요청).
+ * PC는 화면 높이에 맞추고 칸마다 따로 스크롤한다. 폰은 명단 → 학생 화면.
  * 기재요령(2026 고등학교) 총칙 5-다: AI 생성 글을 그대로 입력 금지, 윤문 보조는 최종 입력 전 확인.
  */
 const RULES_SEEN = 'pelog.seteukRulesSeen'
 type StatusFilter = 'all' | 'empty' | 'thin' | 'ai' | 'warn' | 'confirmed'
+
+/** PC: 위 메뉴 · 띠 아래 남은 높이를 다 쓴다 (띠는 시연 · 동기화에 따라 있을 때도 없을 때도 있어 잰다) */
+function useFillHeight(on: boolean) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [top, setTop] = useState(56)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!on || !el) return
+    const measure = () => setTop(Math.round(el.getBoundingClientRect().top + window.scrollY))
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el.parentElement!)
+    return () => ro.disconnect()
+  }, [on])
+  return { ref, style: on ? { height: `calc(100dvh - ${top}px)` } : undefined }
+}
 
 function useIsDesktop(): boolean {
   const [desktop, setDesktop] = useState(() => (typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 1024px)').matches : false))
@@ -50,21 +70,24 @@ function useIsDesktop(): boolean {
 
 export default function SeteukWritePage() {
   const { settings, standards, readOnly } = useApp()
-  // 기재요령 AI 규정: 처음 한 번만 펼쳐 보여 주고, 다음부터는 접어 둔다(눌러서 다시 볼 수 있음)
-  const [rulesFirst] = useState(() => {
+  // 기재요령 AI 규정: 처음 한 번만 띄우고, 다음부터는 [공통설정]에서 본다
+  const [rulesOpen, setRulesOpen] = useState(() => {
     try {
-      return !localStorage.getItem(RULES_SEEN)
+      return !localStorage.getItem(RULES_SEEN) && !settings.claudeApiKey && !settings.openrouterApiKey
     } catch {
       return true
     }
   })
-  useEffect(() => {
+  const closeRules = () => {
+    setRulesOpen(false)
     try {
       localStorage.setItem(RULES_SEEN, '1')
     } catch {
       /* 무시 */
     }
-  }, [])
+  }
+  const [tab, setTab] = useState<'write' | 'common'>('write')
+  const [sheet, setSheet] = useState<'out' | 'check' | null>(null)
   const [sp, setSp] = useSearchParams()
   const { groups, membersOf } = useGroups()
   const want = sp.get('g') ?? readLastGroup()
@@ -91,6 +114,7 @@ export default function SeteukWritePage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [msg, setMsg] = useState('')
   const isDesktop = useIsDesktop()
+  const fill = useFillHeight(isDesktop)
 
   const similarity = useMemo(
     () =>
@@ -245,92 +269,316 @@ export default function SeteukWritePage() {
   }
 
   const activeBasis = basis?.find((b) => b.student.id === activeId)
-  const statusChips: { id: StatusFilter; label: string }[] = [
-    { id: 'all', label: '전체' },
+  const statusOptions: { id: StatusFilter; label: string }[] = [
+    { id: 'all', label: '상태 전체' },
     { id: 'empty', label: '빈칸' },
     { id: 'thin', label: '근거 부족' },
     { id: 'ai', label: 'AI 고쳐쓰기' },
     { id: 'warn', label: '경고·유사' },
     { id: 'confirmed', label: '확정' },
   ]
+  const jump = (id: string) => {
+    setSheet(null)
+    setTab('write')
+    setFilter(0)
+    setStatusFilter('all')
+    setOpenId(id)
+  }
+  const toFix = classReview.errorStudents + classReview.warnStudents
+  const needCheck = toFix > 0 || similarity.pairs.length > 0 || similarity.repeated.length > 0
 
-  return (
-    <>
-      <PageHeader
-        wide="xl"
-        title="세특 쓰기"
-        sub={group?.name}
-        back
-        right={
-          <div className="flex items-center gap-1.5">
-            {!readOnly && group && (
-              <button type="button" className="btn btn-soft" onClick={() => setPasteObs(true)} aria-label="관찰 메모 한꺼번에 넣기" title="관찰 메모 한꺼번에 넣기 (엑셀 · 시트 붙여넣기)">
-                <Icon name="note" />
-              </button>
-            )}
-            <button type="button" className="btn btn-soft text-sm" onClick={() => setGuideOpen(true)} aria-label="기재요령 사전">
-              <Icon name="book" size={18} /> <span className="hidden sm:inline">기재요령 사전</span>
-            </button>
-            <button type="button" className="btn btn-soft" onClick={exportXlsx} disabled={!confirmed.length} aria-label="확정한 글 엑셀로 받기">
-              <Icon name="download" />
-            </button>
-          </div>
-        }
-      />
-      <div className="page lg:max-w-[72rem] space-y-4 pb-8">
-        <FirstTip id="seteuk" manual="seteuk">
-          학생을 고르고 → [기록으로 초안 넣기] → 선생님 문장으로 고쳐 [확정]하면 끝이에요.
-        </FirstTip>
-        {groups && groups.length > 1 && <GroupPicker groups={groups} value={group?.id ?? null} onChange={(g) => setSp({ g }, { replace: true })} />}
-
-        <Collapse title="AI 규정 · 연결" sub="AI 글은 그대로 넣으면 안 돼요 (기재요령 5-다)" defaultOpen={rulesFirst && !settings.claudeApiKey && !settings.openrouterApiKey}>
-          <div className="space-y-2 text-sm text-ink-2">
+  const rules = (
+    <div className="space-y-2 text-sm text-ink-2">
             <p>
               <b>2026학년도 학교생활기록부 기재요령(고등학교) 총칙 5-다</b>: &ldquo;AI를 활용하여 생성한 자료를 학교생활기록부의 서술형 항목에 그대로 입력하는 행위&rdquo;는 금지돼요. 윤문 등 보조로 쓸 때는 최종 입력 전에 허위·과장 여부와 기재요령 유의사항을 꼭 확인해야 해요.
             </p>
             <p>그래서 이 화면은 ① 수준 나누기 → ② 선생님 기록으로 수준 틀 초안 → ③ 선생님이 고쳐 씀 → ④ (선택) AI 초안 · 다듬기 → ⑤ 다시 선생님이 고치고 확인 4개 체크 → 확정 순서로만 확정돼요. AI 글을 한 글자도 안 고치면 확정할 수 없어요.</p>
             <p>[AI 초안] · [AI로 다듬기]를 누르면 그 학생의 <b>과목 · 근거 기록 또는 초안</b>이 고른 AI 회사로 보내져요. 학생 이름은 &lsquo;학생&rsquo;으로 가리고, 수준 · 점수는 보내지 않아요. 학교·교육청 개인정보 지침을 먼저 확인해 주세요.</p>
             <p className="font-bold text-danger">AI 도움을 받아 쓴 생기부의 책임은 작성한 선생님 본인에게 있어요.</p>
-            <Link to="/seteuk/ai-guide" className="btn btn-soft w-full">
-              <Icon name="info" /> AI 연결 방법 · 주의사항 자세히 보기
-            </Link>
-            <AiSetupCard readOnly={readOnly} />
+    </div>
+  )
+
+  const tabs = (
+    <div className="segment max-lg:[&_button]:min-h-[44px] lg:w-60" role="tablist" aria-label="세특 화면">
+      {(
+        [
+          ['write', '학생별 쓰기'],
+          ['common', '공통설정'],
+        ] as const
+      ).map(([k, l]) => (
+        <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
+          {l}
+        </button>
+      ))}
+    </div>
+  )
+
+  const small = 'field min-w-0 flex-1 py-0 text-sm lg:min-h-[34px]'
+  const roster = group && (
+    <section className="card flex flex-col overflow-hidden p-0 lg:h-full lg:rounded-none lg:border-0 lg:border-r lg:shadow-none" aria-label="학생 명단">
+      <div className="space-y-2 border-b border-line px-3 py-2">
+        <p className="text-sm font-extrabold">
+          {members.length}명 <span className="font-bold text-ink-3">· 확정 {confirmed.length}</span>
+        </p>
+        <div className="flex gap-1.5">
+          <select className={small} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as StatusFilter)} aria-label="상태로 걸러 보기">
+            {statusOptions.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label} {statusCounts[c.id]}
+              </option>
+            ))}
+          </select>
+          <select className={small} value={filter} onChange={(e) => setFilter(Number(e.target.value))} aria-label="수준으로 걸러 보기">
+            <option value={0}>수준 전체</option>
+            {dist.map(({ k, n }) => (
+              <option key={k} value={k}>
+                {k} {frameFor(k, count, settings.seteukFrames).name} {n}
+              </option>
+            ))}
+          </select>
+        </div>
+        {msg && <p className="text-sm font-bold text-ok">{msg}</p>}
+      </div>
+      <ul className="min-h-0 flex-1 lg:overflow-y-auto">
+        {shown.length === 0 && <li className="px-4 py-8 text-center text-sm text-ink-3">이 조건에 맞는 학생이 없어요.</li>}
+        {shown.map((s) => {
+          const d = byStudent.get(s.id)
+          const issues = issuesByStudent.get(s.id) ?? []
+          const badge = rosterBadge(d, {
+            errors: issues.filter((i) => i.severity === 'error').length,
+            warns: issues.filter((i) => i.severity === 'warn').length,
+            stale: !!(d?.basisKey && openBasisKey(basis, s.id, d) !== d.basisKey),
+            sim: similarity.byStudent.get(s.id)?.[0]?.score,
+            thin: !!scores.get(s.id)?.thin,
+          })
+          const on = isDesktop && activeId === s.id
+          return (
+            <li key={s.id} className={`flex items-center border-b border-line/60 ${on ? 'bg-brand-light' : ''}`}>
+              {aiReady && !readOnly && (
+                <label className="grid h-12 w-11 shrink-0 place-items-center lg:h-9 lg:w-8">
+                  <input
+                    type="checkbox"
+                    className="h-5 w-5 lg:h-4 lg:w-4"
+                    aria-label={`${s.name} 여러 명 AI 초안에 넣기`}
+                    disabled={d?.status === 'confirmed' || !!batch}
+                    checked={pick.has(s.id)}
+                    onChange={() => setPick((p) => (p.has(s.id) ? new Set([...p].filter((x) => x !== s.id)) : new Set([...p, s.id])))}
+                  />
+                </label>
+              )}
+              <button
+                type="button"
+                data-student={s.id}
+                aria-current={on ? 'true' : undefined}
+                className={`flex min-h-[48px] min-w-0 flex-1 items-center gap-2 px-3 text-left lg:min-h-[36px] ${on ? '' : 'hover:bg-fill'}`}
+                onClick={() => setOpenId(s.id)}
+              >
+                <span className="min-w-6 shrink-0 text-sm font-bold text-ink-3 tabular-nums">{memberNo(group, s)}</span>
+                <b className="min-w-0 flex-1 truncate">{s.name}</b>
+                <span className={`badge shrink-0 ${badge.tone}`}>{badge.label}</span>
+                <span className="w-9 shrink-0 text-right text-xs text-ink-3 tabular-nums" title="바이트">
+                  {d?.text ? countText(d.text).bytes : ''}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      {aiReady && !readOnly && (
+        <div className="space-y-1.5 border-t border-line p-3" aria-label="여러 명 한 번에 AI 초안" role="group">
+          {batch ? (
+              <div className="space-y-1" role="status">
+                <div className="h-2 overflow-hidden rounded-full bg-fill-2">
+                  <div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${(batch.done / Math.max(1, batch.total)) * 100}%` }} />
+                </div>
+                <div className="flex items-center gap-2">
+                  <p className="hint flex-1 tabular-nums">
+                    {batch.done}/{batch.total}명 쓰는 중…
+                  </p>
+                  <button type="button" className="btn btn-soft text-sm" onClick={() => (stop.current = true)}>
+                    멈추기
+                  </button>
+                </div>
+              </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className="btn btn-soft px-2 text-sm" onClick={() => setPick(new Set(shown.filter((s) => !byStudent.get(s.id)?.text.trim()).map((s) => s.id)))}>
+                빈칸 모두 고르기
+              </button>
+              <button type="button" className="btn btn-primary px-2 text-sm" disabled={!pick.size} onClick={runBatch}>
+                {pick.size}명 AI 초안
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  )
+
+  const editor = activeBasis && group && (
+    <SeteukEditor
+      key={activeBasis.student.id}
+      inline={isDesktop}
+      group={group}
+      basis={activeBasis}
+      draft={byStudent.get(activeBasis.student.id)}
+      level={levelOf(activeBasis.student.id)}
+      autoLevel={auto.get(activeBasis.student.id) ?? 1}
+      levelCount={count}
+      frame={frameFor(levelOf(activeBasis.student.id), count, settings.seteukFrames)}
+      names={names}
+      onPrev={goPrev}
+      onNext={goNext}
+      positionLabel={posLabel}
+      similarMatches={similarity.byStudent.get(activeBasis.student.id)}
+      onSelectStudent={jump}
+      onClose={() => setOpenId(null)}
+    />
+  )
+
+  const common = (
+    <div className="page space-y-4 py-4 pb-24">
+      <FirstTip id="seteuk" manual="seteuk">
+        학생을 고르고 → 초안을 [최종안으로 옮기기] → 선생님 문장으로 고쳐 [확정]하면 끝이에요.
+      </FirstTip>
+      {group && (
+        <section className="card space-y-3">
+          <p className="card-title">수준</p>
+          <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm font-bold text-ink-2">
+            {dist.map(({ k, n }) => (
+              <span key={k}>
+                <b className={LEVEL_TONE(k, count)}>{k}</b> {frameFor(k, count, settings.seteukFrames).name} {n}명
+              </span>
+            ))}
+          </p>
+          {thin > 0 && <p className="hint text-caution">근거가 적은 학생 {thin}명 — 수업 중 관찰 메모를 더 남겨 주세요.</p>}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn btn-soft" onClick={() => setLevelSheet(true)} disabled={!basis}>
+              수준 정하기
+            </button>
+            {!readOnly && (
+              <button type="button" className="btn btn-soft" onClick={() => setPasteObs(true)}>
+                <Icon name="note" size={18} /> 관찰 메모 한꺼번에 넣기
+              </button>
+            )}
+            <button type="button" className="btn btn-soft" onClick={() => setGuideOpen(true)}>
+              <Icon name="book" size={18} /> 기재요령 사전
+            </button>
           </div>
-        </Collapse>
+        </section>
+      )}
+      <section className="card space-y-3">
+        <p className="card-title">AI 규정 (기재요령 5-다)</p>
+        {rules}
+        <Link to="/seteuk/ai-guide" className="btn btn-soft w-full">
+          <Icon name="info" /> AI 연결 방법 · 주의사항 자세히 보기
+        </Link>
+      </section>
+      <section className="card space-y-3">
+        <AiSetupCard readOnly={readOnly} />
+        <label className="block px-2">
+          <span className="label">여러 명 AI 초안에 모두 줄 요청 (선택)</span>
+          <input className="field text-sm" value={batchReq} onChange={(e) => setBatchReq(e.target.value)} placeholder="예: 협력한 장면을 앞에" disabled={!aiReady || readOnly} />
+          <span className="hint">{aiReady ? '명단에서 학생을 체크하고 [n명 AI 초안]을 누르면 함께 보내요. 이름은 가려요.' : 'OpenRouter나 Claude를 연결하면 쓸 수 있어요.'}</span>
+        </label>
+      </section>
+    </div>
+  )
 
-        {group && members.length > 0 && (
-          <section className="card space-y-2 py-3">
-            <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="수준으로 보기">
-              <span className="mr-1 text-sm font-bold text-ink-3">수준</span>
-              <button type="button" role="radio" aria-checked={filter === 0} className="chip" onClick={() => setFilter(0)}>
-                전체 {members.length}
-              </button>
-              {dist.map(({ k, n }) => (
-                <button key={k} type="button" role="radio" aria-checked={filter === k} className="chip" onClick={() => setFilter(k)}>
-                  <b className={LEVEL_TONE(k, count)}>{k}</b> {frameFor(k, count, settings.seteukFrames).name} {n}
+  return (
+    <>
+      <div ref={fill.ref} style={fill.style} className="lg:flex lg:flex-col lg:overflow-hidden">
+        <PageHeader
+          wide="full"
+          title="세특 쓰기"
+          sub={isDesktop ? undefined : group?.name}
+          back
+          right={
+            <>
+              {isDesktop && groups && groups.length > 1 && (
+                <select className="field w-44 py-0 font-bold" value={group?.id ?? ''} onChange={(e) => setSp({ g: e.target.value }, { replace: true })} aria-label="수업반 고르기">
+                  {groups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {isDesktop && tabs}
+              {isDesktop && needCheck && (
+                <button type="button" className="btn btn-soft text-sm text-caution" onClick={() => setSheet('check')}>
+                  고칠 학생 {toFix}
                 </button>
-              ))}
-              <button type="button" className="btn btn-soft ml-auto min-h-[40px] text-sm" onClick={() => setLevelSheet(true)} disabled={!basis}>
-                수준 정하기
+              )}
+              <button type="button" className="btn btn-soft text-sm" onClick={() => setSheet('out')}>
+                <Icon name="download" size={18} /> 내보내기 · 점검
               </button>
-            </div>
-            {thin > 0 && <p className="hint text-caution">근거가 적은 학생 {thin}명 — 수업 중 관찰 메모를 더 남겨 주세요.</p>}
-          </section>
+            </>
+          }
+        />
+        {isDesktop ? (
+          <div className="min-h-0 flex-1 overflow-y-auto bg-white">
+            {tab === 'common' ? (
+              common
+            ) : group ? (
+              <div className="grid h-full grid-cols-[250px_1fr] grid-rows-[minmax(0,1fr)] xl:grid-cols-[280px_1fr]">
+                {roster}
+                {editor ?? <p className="self-center px-4 text-center font-bold text-ink-3">왼쪽 명단에서 학생을 고르면 여기에서 바로 쓸 수 있어요.</p>}
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <div className="page space-y-3 pb-8 [&_.chip]:min-h-[44px]">
+            {groups && groups.length > 1 && <GroupPicker groups={groups} value={group?.id ?? null} onChange={(g) => setSp({ g }, { replace: true })} />}
+            {tabs}
+            {tab === 'write' && needCheck && (
+              <button type="button" className="btn btn-soft w-full text-caution" onClick={() => setSheet('check')}>
+                고칠 학생 {toFix}명 보기
+              </button>
+            )}
+            {tab === 'write' ? roster : <div className="-mx-4">{common}</div>}
+          </div>
         )}
+      </div>
 
-        {group && (classReview.errorStudents + classReview.warnStudents > 0 || similarity.pairs.length > 0 || similarity.repeated.length > 0) && (
-          <Collapse
-            className="card py-1"
-            title={<span className="text-caution">고칠 곳이 있는 학생 {classReview.errorStudents + classReview.warnStudents}명{similarity.pairs.length ? ` · 비슷한 글 ${similarity.pairs.length}쌍` : ''}</span>}
-            sub="기재요령 · 맞춤법 · 반 안 비슷한 글 점검 (기기 안에서만)"
-          >
-          <section className="space-y-2.5 pb-3" aria-label="반 전체 정밀 점검 요약">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="card-title flex-1">반 전체 점검 ({classReview.checkedStudents}명)</p>
-              <button type="button" className="btn btn-soft min-h-[34px] px-2.5 text-xs" onClick={() => setStatusFilter('warn')}>
-                점검 필요 학생만 보기
+      {!isDesktop && openId && tab === 'write' && editor}
+      {pasteObs && group && <ObservePasteSheet group={group} members={members} onClose={() => setPasteObs(false)} />}
+      {levelSheet && group && basis && <LevelSheet group={group} basis={basis} scores={scores} auto={auto} drafts={byStudent} onClose={() => setLevelSheet(false)} />}
+      {guideOpen && <GuidelineGuideSheet onClose={() => setGuideOpen(false)} />}
+      {rulesOpen && (
+        <BottomSheet title="쓰기 전에 한 번만" sub="AI 글은 그대로 넣으면 안 돼요 (기재요령 5-다)" onClose={closeRules}>
+          <div className="space-y-4">
+            {rules}
+            <button type="button" className="btn btn-primary w-full" onClick={closeRules}>
+              알겠어요
+            </button>
+            <p className="hint">[공통설정]에서 언제든 다시 볼 수 있어요.</p>
+          </div>
+        </BottomSheet>
+      )}
+      {sheet === 'out' && (
+        <BottomSheet title="내보내기 · 점검" sub={group?.name} onClose={() => setSheet(null)}>
+          <div className="space-y-3">
+            <p className="font-bold">확정한 글 {confirmed.length}명</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className="btn btn-soft" onClick={() => { void copyAll(); setSheet(null) }} disabled={!confirmed.length}>
+                <Icon name="copy" size={18} /> 모두 복사
+              </button>
+              <button type="button" className="btn btn-soft" onClick={exportXlsx} disabled={!confirmed.length}>
+                <Icon name="download" size={18} /> 엑셀로 받기
               </button>
             </div>
+            <a href={FINAL_CHECK_URL} target="_blank" rel="noopener" className="btn btn-primary w-full">
+              <Icon name="search" size={18} /> 생기부 최종 점검 (새 탭)
+            </a>
+            <p className="hint">확정한 글을 복사해 붙여 넣거나, 엑셀로 받은 파일을 점검 앱에서 열어 주세요. 글은 자동으로 넘어가지 않아요.</p>
+            <p className="hint">이 화면은 쓰는 중인 세특을, 점검 앱은 나이스에 넣기 전 생기부 전체(창체 · 행특 · 봉사까지)를 봐요.</p>
+          </div>
+        </BottomSheet>
+      )}
+      {sheet === 'check' && (
+        <BottomSheet title="반 전체 점검" sub={`쓴 글 ${classReview.checkedStudents}명 · 기기 안에서만 점검해요`} onClose={() => setSheet(null)}>
+          <div className="space-y-3 text-sm" role="group" aria-label="반 전체 정밀 점검 요약">
             <div className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-xl border border-line bg-bg text-center">
               <div className="py-2">
                 <p className={`text-lg font-black tabular-nums ${classReview.errorStudents > 0 ? 'text-danger' : 'text-ink-3'}`}>{classReview.errorStudents}명</p>
@@ -355,8 +603,9 @@ export default function SeteukWritePage() {
                 <span className="text-xs font-bold text-ok">작성된 글에서 금지어 · 유의어 · 맞춤법 · 유사도 이상이 발견되지 않았어요.</span>
               )}
             </div>
-          </section>
-            <div className="space-y-3 pb-3 text-sm">
+            <button type="button" className="btn btn-soft w-full" onClick={() => { setStatusFilter('warn'); setTab('write'); setSheet(null) }}>
+              점검 필요 학생만 보기
+            </button>
               {similarity.pairs.length > 0 && (
                 <div className="space-y-1.5">
                   <p className="font-extrabold text-caution">비슷한 글 (45% 이상 겹침)</p>
@@ -364,11 +613,11 @@ export default function SeteukWritePage() {
                     {similarity.pairs.slice(0, 12).map((p) => (
                       <li key={`${p.aId}-${p.bId}`} className="rounded-xl bg-caution-light px-3 py-2 text-caution">
                         <div className="flex flex-wrap items-center gap-1.5 font-bold">
-                          <button type="button" className="underline" onClick={() => setOpenId(p.aId)}>
+                          <button type="button" className="min-h-[44px] underline lg:min-h-0" onClick={() => jump(p.aId)}>
                             {p.aLabel}
                           </button>
                           <span>↔</span>
-                          <button type="button" className="underline" onClick={() => setOpenId(p.bId)}>
+                          <button type="button" className="min-h-[44px] underline lg:min-h-0" onClick={() => jump(p.bId)}>
                             {p.bLabel}
                           </button>
                           <span className="ml-auto tabular-nums">{Math.round(p.score * 100)}%</span>
@@ -392,185 +641,8 @@ export default function SeteukWritePage() {
                   </ul>
                 </div>
               )}
-            </div>
-          </Collapse>
-        )}
-
-        {group && (
-          <div className="space-y-4 lg:grid lg:grid-cols-[minmax(330px,410px)_1fr] lg:items-start lg:gap-4 lg:space-y-0">
-            <section className="card overflow-hidden p-0 lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100vh-6rem)] lg:flex-col">
-              <div className="flex items-center gap-2 px-5 pt-4 pb-2">
-                <p className="card-title flex-1">
-                  학생 {members.length}명 · 확정 {confirmed.length}
-                </p>
-                <button type="button" className="btn btn-soft text-sm" onClick={copyAll} disabled={!confirmed.length}>
-                  <Icon name="copy" size={18} /> 복사
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-1.5 px-5 pb-3" role="radiogroup" aria-label="상태로 걸러 보기">
-                {statusChips.filter((c) => c.id === 'all' || statusCounts[c.id] > 0 || statusFilter === c.id).map((c) => {
-                  const n = statusCounts[c.id]
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={statusFilter === c.id}
-                      className={`chip min-h-[36px] px-2.5 text-xs ${n === 0 && c.id !== 'all' ? 'opacity-50' : ''}`}
-                      onClick={() => setStatusFilter(c.id)}
-                    >
-                      {c.label} <span className="tabular-nums">{n}</span>
-                    </button>
-                  )
-                })}
-              </div>
-              {msg && <p className="px-5 pb-2 font-bold text-ok">{msg}</p>}
-              <ul className="lg:overflow-y-auto">
-                {shown.length === 0 && <li className="px-5 py-8 text-center text-sm text-ink-3">이 조건에 맞는 학생이 없어요.</li>}
-                {shown.map((s) => {
-                  const d = byStudent.get(s.id)
-                  const t = d?.text ?? ''
-                  const lv = levelOf(s.id)
-                  const canPick = aiReady && !readOnly && d?.status !== 'confirmed'
-                  const selectedRow = isDesktop && activeId === s.id
-                  const rowIssues = issuesByStudent.get(s.id) ?? []
-                  const errCnt = rowIssues.filter((i) => i.severity === 'error').length
-                  const warnCnt = rowIssues.filter((i) => i.severity === 'warn').length
-                  const topSim = similarity.byStudent.get(s.id)?.[0]
-                  return (
-                    <li key={s.id} className={`flex items-center ${selectedRow ? 'bg-brand-light/70' : ''}`}>
-                      {aiReady && !readOnly && (
-                        <label className="grid h-12 w-11 shrink-0 place-items-center pl-3">
-                          <input
-                            type="checkbox"
-                            className="h-5 w-5"
-                            aria-label={`${s.name} 여러 명 AI 초안에 넣기`}
-                            disabled={!canPick || !!batch}
-                            checked={pick.has(s.id)}
-                            onChange={() => setPick((p) => (p.has(s.id) ? new Set([...p].filter((x) => x !== s.id)) : new Set([...p, s.id])))}
-                          />
-                        </label>
-                      )}
-                      <button
-                        type="button"
-                        aria-current={selectedRow ? 'true' : undefined}
-                        className={`list-row min-w-0 flex-1 text-left ${selectedRow ? 'bg-brand-light/60' : 'hover:bg-fill'}`}
-                        onClick={() => setOpenId(s.id)}
-                      >
-                        <span className="w-9 shrink-0 font-extrabold tabular-nums">{memberNo(group, s)}</span>
-                        <span className="mr-1.5 shrink-0 rounded-lg bg-fill px-1.5 py-0.5 text-center leading-tight" title="수준 (제안 또는 선생님이 정한 수준)">
-                          <b className={`text-base font-black ${LEVEL_TONE(lv, count)}`}>{lv}</b>
-                          <span className="ml-0.5 text-xs font-bold text-ink-2">{frameFor(lv, count, settings.seteukFrames).name}</span>
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <b className="flex flex-wrap items-center gap-1">
-                            <span>{s.name}</span>
-                            {scores.get(s.id)?.thin && <span className="badge bg-caution-light text-caution">근거 부족</span>}
-                            {errCnt > 0 && <span className="badge bg-danger-light text-danger">오류 {errCnt}</span>}
-                            {errCnt === 0 && warnCnt > 0 && <span className="badge bg-caution-light text-caution">확인 {warnCnt}</span>}
-                            {topSim && <span className="badge bg-caution-light text-caution">유사 {Math.round(topSim.score * 100)}%</span>}
-                          </b>
-                          {t && <span className="hint block truncate">{t}</span>}
-                        </span>
-                        <StatusBadge d={d} stale={!!(d?.basisKey && openBasisKey(basis, s.id, d) !== d.basisKey)} />
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            </section>
-
-            {/* PC 2단 분할 오른쪽 상시 편집기 */}
-            {isDesktop && (
-              <div className="min-w-0">
-                {activeBasis ? (
-                  <SeteukEditor
-                    key={activeBasis.student.id}
-                    inline
-                    group={group}
-                    basis={activeBasis}
-                    draft={byStudent.get(activeBasis.student.id)}
-                    level={levelOf(activeBasis.student.id)}
-                    autoLevel={auto.get(activeBasis.student.id) ?? 1}
-                    levelCount={count}
-                    frame={frameFor(levelOf(activeBasis.student.id), count, settings.seteukFrames)}
-                    names={names}
-                    onPrev={goPrev}
-                    onNext={goNext}
-                    positionLabel={posLabel}
-                    similarMatches={similarity.byStudent.get(activeBasis.student.id)}
-                    onSelectStudent={(sid) => setOpenId(sid)}
-                    onClose={() => setOpenId(null)}
-                  />
-                ) : (
-                  <section className="card py-12 text-center text-ink-3">
-                    <p className="font-bold">왼쪽 목록에서 학생을 고르면 여기에서 바로 세특을 쓸 수 있어요.</p>
-                  </section>
-                )}
-              </div>
-            )}
           </div>
-        )}
-
-        {aiReady && !readOnly && group && (
-          <Collapse className="card py-1" title="여러 명 한 번에 AI 초안" sub="목록에서 학생을 체크한 뒤">
-          <section className="space-y-2 pb-3">
-            <p className="hint">위 목록에서 학생을 체크하면 학생마다 그 수준의 분량 · 짜임으로 AI 초안을 넣어요(이름 가림). 넣은 뒤 학생마다 열어 선생님 문장으로 고쳐야 확정할 수 있어요.</p>
-            <input className="field text-sm" value={batchReq} onChange={(e) => setBatchReq(e.target.value)} placeholder="(선택) 모두에게 줄 요청 — 예: 협력한 장면을 앞에" aria-label="공통 요청" />
-            {batch ? (
-              <div className="space-y-1" role="status">
-                <div className="h-2 overflow-hidden rounded-full bg-fill-2">
-                  <div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${(batch.done / Math.max(1, batch.total)) * 100}%` }} />
-                </div>
-                <div className="flex items-center gap-2">
-                  <p className="hint flex-1 tabular-nums">
-                    {batch.done}/{batch.total}명 쓰는 중…
-                  </p>
-                  <button type="button" className="btn btn-soft text-sm" onClick={() => (stop.current = true)}>
-                    멈추기
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  className="btn btn-soft"
-                  onClick={() => setPick(new Set(shown.filter((s) => !byStudent.get(s.id)?.text.trim()).map((s) => s.id)))}
-                >
-                  빈칸 학생 모두
-                </button>
-                <button type="button" className="btn btn-primary" disabled={!pick.size} onClick={runBatch}>
-                  {pick.size}명 AI 초안
-                </button>
-              </div>
-            )}
-          </section>
-          </Collapse>
-        )}
-      </div>
-
-      {pasteObs && group && <ObservePasteSheet group={group} members={members} onClose={() => setPasteObs(false)} />}
-      {levelSheet && group && basis && <LevelSheet group={group} basis={basis} scores={scores} auto={auto} drafts={byStudent} onClose={() => setLevelSheet(false)} />}
-      {guideOpen && <GuidelineGuideSheet onClose={() => setGuideOpen(false)} />}
-      {!isDesktop && openId && activeBasis && group && (
-        <SeteukEditor
-          key={activeBasis.student.id}
-          group={group}
-          basis={activeBasis}
-          draft={byStudent.get(activeBasis.student.id)}
-          level={levelOf(activeBasis.student.id)}
-          autoLevel={auto.get(activeBasis.student.id) ?? 1}
-          levelCount={count}
-          frame={frameFor(levelOf(activeBasis.student.id), count, settings.seteukFrames)}
-          names={names}
-          onPrev={goPrev}
-          onNext={goNext}
-          positionLabel={posLabel}
-          similarMatches={similarity.byStudent.get(activeBasis.student.id)}
-          onSelectStudent={(sid) => setOpenId(sid)}
-          onClose={() => setOpenId(null)}
-        />
+        </BottomSheet>
       )}
     </>
   )
@@ -579,12 +651,4 @@ export default function SeteukWritePage() {
 function openBasisKey(basis: Awaited<ReturnType<typeof loadGroupBasis>> | undefined, id: string, d: SeteukDraft): string | undefined {
   const b = basis?.find((x) => x.student.id === id)
   return b ? basisKeyFor(b, d.excluded ?? []) : d.basisKey
-}
-
-function StatusBadge({ d, stale }: { d?: SeteukDraft; stale: boolean }) {
-  if (!d || !d.text.trim()) return <span className="badge bg-fill text-ink-3">빈칸</span>
-  if (d.status === 'confirmed') return <span className="badge bg-ok-light text-ok">확정</span>
-  if (stale) return <span className="badge bg-caution-light text-caution">근거 바뀜</span>
-  if (d.aiUsed) return <span className="badge bg-caution-light text-caution">AI · 고쳐 쓰기</span>
-  return <span className="badge bg-brand-light text-brand">초안</span>
 }

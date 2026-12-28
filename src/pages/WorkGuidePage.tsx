@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import PageHeader from '../components/PageHeader'
 import PdfPageViewer, { countPdfPages, forgetPdf } from '../components/PdfPageViewer'
-import WorkFlowChart, { AuthorDocsCard } from '../components/WorkFlowChart'
+import WorkFlowChart, { AuthorDocsCard, FormsLink } from '../components/WorkFlowChart'
 import WorkTopicSwitch from '../components/WorkTopicSwitch'
 import { AUTHOR_DOCS } from '../data/authorDocs'
 import { workFlow } from '../data/peFlows'
@@ -182,6 +182,7 @@ export default function WorkGuidePage() {
 
         {tab === 'forms' && (
           <section className="space-y-2">
+            <FormsLink id={topic.id} />
             <div className="card overflow-hidden p-0">
               {topic.forms.map((f, i) => (
                 <div key={i} className="flex items-start gap-3 border-b border-line px-4 py-3 last:border-b-0">

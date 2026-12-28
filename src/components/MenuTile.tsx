@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { linkTarget } from '../lib/nav'
 import Icon, { type IconName } from './Icon'
 
 /**
@@ -53,6 +54,7 @@ export function PanelItem({ to, icon, title, desc, fresh }: { to: string; icon: 
   return (
     <Link
       to={to}
+      {...linkTarget(to)}
       className="group flex min-h-[64px] items-center gap-3 rounded-xl border border-line bg-white px-4 py-3 shadow-[var(--shadow-card)] transition-colors hover:border-brand/40 hover:bg-brand-light/25 active:bg-fill"
     >
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-fill text-ink-2 transition-colors group-hover:bg-brand-light group-hover:text-brand">
