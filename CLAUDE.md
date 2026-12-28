@@ -1237,7 +1237,7 @@ attendance      { id, schoolYear, groupId, studentId, date, period?, status: 'ab
 - vite `build.rollupOptions.input`에 motion, 서비스워커 `globIgnores` · `navigateFallbackDenylist`에 motion(앱 화면으로 바꿔치지 않음). 서비스워커는 UpdateBanner만 등록하므로 따로 연 페이지는 등록하지 않음
 - 확인: 빌드본 폰 390에서 CC BY 제자리멀리뛰기 영상 끝까지 분석, IndexedDB 0개 · 서비스워커 0개 · 바깥 요청 없음
 
-### 6-50. 운동생리학 수업자료 1: 순환계 (2026-12-27 지시서, 브랜치 `physiology`, v1.45.0 예정, 배포는 교사 허락 뒤)
+### 6-50. 운동생리학 수업자료 1: 순환계 (2026-12-27 지시서, 브랜치 `physiology`, v1.45.0, 교사 「둘 다 배포」 2026-12-28)
 - 묶음 하나 = `BodyDeck`(`src/data/bodyDecks.ts`): `scenes`(제목 · 단계(핵심어 · 한 줄 · 그림) · 대본 · 근거) + `asks`(고르기 · 순서 맞히기). 새 부위는 여기에 묶음을 더하고 그림은 `src/components/BodyFigure.tsx`(직접 그린 SVG 1000 × 700, 글자 30 이상 = PPT 18pt 이상)에 `kind`를 더한다. 시험 `tests/bodyDecks.test.ts`
 - 슬라이드 화면은 종목과 같은 `SlideShow`(`SlidesPage.tsx`) · `SlideView`(장 종류 `scene` · `ask`), PPT는 `src/lib/bodyPptx.ts`(단계마다 한 장). 화면 `/body` · `/body/:deck` · `/body/:deck/slides`
 - 사실은 OpenStax A&P 2e 19.1 · 19.3 · 20.1 · 20.5 원문과 대조. 그 책은 **비상업 조건(CC BY-NC-SA)이라 그림 · 문장을 가져오지 않는다**
@@ -1268,3 +1268,4 @@ attendance      { id, schoolYear, groupId, studentId, date, period?, status: 'ab
 - 두 글자이거나 조사처럼 끝나는 이름(이상 · 안정은 · 정보라)은 뒤에 학생 · 에게 등이 붙을 때만 막는다
 - 책 제목 안은 `maskBooks`로 가려 보지 않음(기재요령 157쪽). 교육부와 소속기관 6곳 · 교육청은 쓸 수 있음(19쪽). 엔터 1바이트(208쪽), 문단 줄바꿈 가능(30쪽). 쪽수는 인쇄 쪽수
 - 조사 규칙은 낱말 빈도표 없이 확실한 것만(`checkTyposAndJosa`). 엑셀 · VR · AR은 참고(info)
+- **v1.44.1 (2026-12-28 교사 「둘다 합치고 배포해」, 브랜치 `seteuk-check-schoolboard`)**: 다른 점검 도구와 견주어 빠진 종류를 더함(코드 · 낱말표는 옮기지 않고 기재요령에서 근거를 찾아 직접 씀). 확정을 막는 새 규칙은 개인정보 · 교외체험학습뿐, 나머지는 확인(warn) · 참고(info). `tests/fixtures/seteuk-cases.json`은 점검 앱 `test/seteuk-cases.json`과 똑같은 파일이라 고치면 양쪽에 복사
