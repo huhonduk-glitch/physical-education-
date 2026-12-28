@@ -1,3 +1,4 @@
+import { MUSCLE } from './muscleDeck'
 import type { GuideSource } from './sports'
 
 /**
@@ -19,6 +20,17 @@ export type BodyFig =
   | { kind: 'vessels'; on: ('artery' | 'vein')[] }
   | { kind: 'names'; on: ('pa' | 'pv' | 'ao' | 'vc')[] }
   | { kind: 'exchange'; on: ('lungs' | 'body')[] }
+  | MuscleFig
+
+/** 근육 묶음 그림 (MuscleFigure) */
+export type MuscleFig =
+  | { kind: 'level'; on: 1 | 2 | 3 | 4 }
+  | { kind: 'sarcomere'; on: 'rest' | 'short' | 'both'; lit?: 'z' | 'thick' | 'thin' | 'overlap' }
+  | { kind: 'nerve'; on: 'signal' | 'ach' | 'spread' | 'calcium' | 'stop' | 'back' }
+  | { kind: 'bridge'; on: 'covered' | 'open' | 'attach' | 'pull' | 'release' | 'cock' }
+  | { kind: 'atp'; on: 1 | 2 | 3 }
+  | { kind: 'arm'; on: 'up' | 'hold' | 'down'; lit?: 'muscle' | 'tendon' | 'joint'; text?: string }
+  | { kind: 'knee'; pose: 'bent' | 'mid' | 'straight'; on: 'quad' | 'tendon' | 'ham'; text: string }
 
 export interface BodyStep {
   /** 화면에 크게 나오는 핵심어 */
@@ -56,6 +68,8 @@ export interface BodyDeck {
   scenes: BodyScene[]
   asks: BodyAsk[]
   sources: GuideSource[]
+  /** 새 탭으로 여는 공개 화면 (예: 3D 몸 보기) */
+  links?: { label: string; url: string }[]
 }
 
 const h = (on: Part[], zoom = false): BodyFig => ({ kind: 'heart', on, ...(zoom && { zoom }) })
@@ -444,5 +458,5 @@ const CPR: BodyDeck = {
   ],
 }
 
-export const BODY_DECKS: BodyDeck[] = [CIRCULATION, CPR]
+export const BODY_DECKS: BodyDeck[] = [CIRCULATION, CPR, MUSCLE]
 export const bodyDeckOf = (id: string) => BODY_DECKS.find((d) => d.id === id)
