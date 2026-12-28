@@ -4,19 +4,19 @@ import BodyFigure from '../../components/BodyFigure'
 import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'
 import standards from '../../data/achievement-standards.json'
-import { BODY_DECKS, bodyDeckOf } from '../../data/bodyDecks'
+import { BODY_DECKS, bodyDeckOf, deckPath } from '../../data/bodyDecks'
 import { buildBodySlides } from '../../lib/bodySlides'
 import { SlideShow } from '../sports/SlidesPage'
 
-/** 운동생리학 수업자료: 부위 고르기 */
-export default function BodyPage() {
+/** 운동생리학 · 운동역학 수업자료 고르기 */
+export default function BodyPage({ field }: { field?: '운동역학' }) {
   return (
     <>
-      <PageHeader title="운동생리학" sub="부위별 그림 슬라이드 · PPT" />
+      <PageHeader title={field ?? '운동생리학'} sub="그림 슬라이드 · PPT" />
       <div className="page space-y-3 pb-10">
         <div className="grid gap-3 md:grid-cols-2">
-          {BODY_DECKS.map((d) => (
-            <Link key={d.id} to={`/body/${d.id}`} className="card space-y-2 p-3 transition-transform active:scale-[0.98]">
+          {BODY_DECKS.filter((d) => d.field === field).map((d) => (
+            <Link key={d.id} to={deckPath(d)} className="card space-y-2 p-3 transition-transform active:scale-[0.98]">
               <div className="overflow-hidden rounded-xl">
                 <BodyFigure fig={d.cover} />
               </div>
@@ -41,7 +41,7 @@ export function BodyDeckPage() {
     <>
       <PageHeader title={d.name} sub={d.summary} />
       <div className="page space-y-4 pb-10">
-        <Link to={`/body/${d.id}/slides`} className="btn btn-primary w-full text-lg">
+        <Link to={`${deckPath(d)}/slides`} className="btn btn-primary w-full text-lg">
           <Icon name="play" /> 슬라이드 열기 · PPT 받기
         </Link>
         {d.links?.map((l) => (

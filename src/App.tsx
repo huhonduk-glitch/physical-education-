@@ -223,6 +223,9 @@ export default function App() {
           <Route path="/body" element={<BodyPage />} />
           <Route path="/body/:deck" element={<BodyDeckPage />} />
           <Route path="/body/:deck/slides" element={<BodySlidesPage />} />
+          <Route path="/mechanics" element={<BodyPage field="운동역학" />} />
+          <Route path="/mechanics/:deck" element={<BodyDeckPage />} />
+          <Route path="/mechanics/:deck/slides" element={<BodySlidesPage />} />
           <Route path="/more/changelog" element={<ChangelogPage />} />
           <Route path="/sports/:sport" element={<SportGuidePage />} />
           <Route path="/sports/:sport/slides" element={<SlidesPage />} />

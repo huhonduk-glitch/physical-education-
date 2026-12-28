@@ -32,7 +32,7 @@ describe('운동생리학 자료: 순환계', () => {
         if (!q.fig) continue
         const svg = renderToStaticMarkup(createElement(BodyFigure, { fig: q.fig }))
         // 답이 되는 이름도, 산소 글자 · 색으로도 새지 않게: 묻는 자리가 '?'인 그림만 쓴다
-        expect(q.fig.kind === 'heart' && q.fig.ask, q.q).toBeTruthy()
+        expect('ask' in q.fig && q.fig.ask, q.q).toBeTruthy()
         expect(svg).not.toContain(q.options[q.answer as number])
         expect(svg).toContain('>?<')
       }

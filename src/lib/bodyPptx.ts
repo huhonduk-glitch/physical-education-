@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import BodyFigure from '../components/BodyFigure'
-import type { BodyDeck, BodyFig } from '../data/bodyDecks'
+import { solved, type BodyDeck, type BodyFig } from '../data/bodyDecks'
 import { bodyPptSlides } from './bodySlides'
 import { BG, BLUE, DIM, FONT, MUTED, WHITE, fit, svgPng } from './sportPptx'
 
@@ -42,7 +42,7 @@ export async function downloadBodyPptx(d: BodyDeck): Promise<void> {
       const open = s.at === 1
       const order = Array.isArray(ask.answer) ? ask.answer : null
       const [x, w] = ask.fig ? [9.1, 4] : [0.9, 11.5]
-      if (ask.fig) await figure(open && ask.fig.kind === 'heart' ? { ...ask.fig, ask: undefined } : ask.fig)
+      if (ask.fig) await figure(open ? solved(ask.fig) : ask.fig)
       text(`Q${s.no}  ${order ? '순서 맞히기' : '확인 문제'}`, x, 0.6, w, 0.5, 20, BLUE)
       text(ask.q, x, 1.1, w, 1.3, ask.fig ? 26 : 34)
       const shown = order && open ? order : ask.options.map((_, k) => k)
