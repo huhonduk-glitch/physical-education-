@@ -422,7 +422,7 @@ export default function SeteukEditor({
         <div className={`h-full rounded-full ${over ? 'bg-danger' : inRange ? 'bg-ok' : 'bg-brand'}`} style={{ width: `${Math.min(100, (cnt.bytes / SETEUK_MAX_BYTES) * 100)}%` }} />
       </div>
       <textarea
-        className={`field shrink-0 grow py-2.5 leading-relaxed ${inline ? 'min-h-[130px]' : 'min-h-[240px]'}`}
+        className={`field shrink-0 grow py-2.5 leading-relaxed ${inline ? 'min-h-[220px]' : 'min-h-[240px]'}`}
         aria-label="최종안"
         value={text}
         onChange={(e) => setText(e.target.value)}

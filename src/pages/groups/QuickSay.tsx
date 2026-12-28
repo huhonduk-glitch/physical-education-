@@ -6,7 +6,15 @@ import { memberNo } from '../../lib/groups'
 import { actionLabel, parseSay, type SayAction, type SayMember } from '../../lib/quickSay'
 
 const OPEN_KEY = 'pe.quickSay.open'
-const readOpen = () => {
+/** 열어 둔 채 쓰는 선생님은 다음에도 열려 있게 이 기기에 기억한다 */
+export const saveQuickSayOpen = (v: boolean) => {
+  try {
+    localStorage.setItem(OPEN_KEY, v ? '1' : '0')
+  } catch {
+    /* 무시 */
+  }
+}
+export const readOpen = () => {
   try {
     return localStorage.getItem(OPEN_KEY) === '1'
   } catch {
@@ -44,14 +52,14 @@ interface Props {
   readOnly: boolean
   /** 확인한 뒤 저장. 화면에 보여 줄 결과 글을 돌려준다 */
   onApply: (studentIds: string[], action: SayAction) => Promise<string>
+  onClose: () => void
 }
 
 /**
  * 빠른 입력 (2026-11-11, Phase B 고도화): "3 7 체육복" · "12 견학 부상" · "5 지각" · "3 관찰 팀원 격려 #협동심"처럼
  * 적거나 말하면 읽은 내용을 보여 주고, [기록]을 눌러야 저장한다. 규칙 기반 오프라인 파싱 + 브라우저 음성 입력(지원 기기).
  */
-export function QuickSay({ group, list, items, readOnly, onApply }: Props) {
-  const [open, setOpenState] = useState(readOpen)
+export function QuickSay({ group, list, items, readOnly, onApply, onClose }: Props) {
   const [text, setText] = useState('')
   const [asked, setAsked] = useState('')
   const [done, setDone] = useState('')
@@ -72,15 +80,6 @@ export function QuickSay({ group, list, items, readOnly, onApply }: Props) {
       }
     }
   }, [])
-
-  const setOpen = (v: boolean) => {
-    setOpenState(v)
-    try {
-      localStorage.setItem(OPEN_KEY, v ? '1' : '0')
-    } catch {
-      /* 무시 */
-    }
-  }
 
   const toggleVoice = () => {
     setVoiceErr('')
@@ -144,17 +143,11 @@ export function QuickSay({ group, list, items, readOnly, onApply }: Props) {
   }
 
   if (readOnly) return null
-  if (!open)
-    return (
-      <button type="button" className="block px-1 text-sm font-bold text-brand" onClick={() => setOpen(true)}>
-        빠른 입력 열기 — “3 7 체육복” · “3 관찰 팀원 격려 #협동심” ›
-      </button>
-    )
   return (
     <section className="card space-y-2" aria-label="빠른 입력">
       <div className="flex items-center gap-2">
         <p className="card-title flex-1">빠른 입력</p>
-        <button type="button" className="text-sm font-bold text-ink-3" onClick={() => setOpen(false)}>
+        <button type="button" className="text-sm font-bold text-ink-3" onClick={onClose}>
           접기
         </button>
       </div>

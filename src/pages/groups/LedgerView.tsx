@@ -1,6 +1,7 @@
 import { heldClasses, heldNote, planSessions, termFromSchedule, termSessions } from '../../lib/creditBase'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { db } from '../../db/db'
 import { setAttendance } from '../../db/attendanceRepo'
 import { toggleCheck } from '../../db/recordsRepo'
@@ -24,6 +25,18 @@ const ATT: Record<AttendMark, { t: string; c: string }> = {
 /** 입력 도구: 아무것도 안 고르면 칸을 눌러 기록 창, 고르면 칸을 누를 때마다 바로 넣기 · 빼기 */
 type Tool = { kind: 'attend'; status: AttendMark } | { kind: 'check'; item: CheckItem } | null
 
+/** 입력 묶음: 고른 묶음의 칩만 펼친다. 처음은 칭찬, 다음부터는 마지막에 쓴 묶음 (2026-12-28) */
+type ToolGroup = 'attend' | 'praise' | 'guide'
+const GROUP_KEY = 'pe.ledgerTools'
+const readGroup = (): ToolGroup => {
+  try {
+    const g = localStorage.getItem(GROUP_KEY)
+    return g === 'attend' || g === 'guide' ? g : 'praise'
+  } catch {
+    return 'praise'
+  }
+}
+
 /**
  * 누가 기록표 (2026-11-05 교사 요청 — 나이스 출결 화면처럼): 세로 = 학생 명렬, 가로 = 이 달 수업일(주차로 묶음).
  * 위 입력 도구에서 결석 · 지각 · 칭찬 항목 등을 고르고 칸을 누르면 바로 기록된다(다시 누르면 지움) — 나이스 출결 입력과 같은 방식.
@@ -36,6 +49,7 @@ export default function LedgerView({
   numberOf,
   onCell,
   readOnly,
+  toolbar,
 }: {
   groupId: string
   group?: { semester: 0 | 1 | 2; grade?: number }
@@ -43,6 +57,8 @@ export default function LedgerView({
   numberOf: (s: Student) => string
   onCell: (s: Student, date: string) => void
   readOnly?: boolean
+  /** 입력 도구를 놓을 자리 (보드의 보기 고르기와 같은 줄) */
+  toolbar: HTMLElement | null
 }) {
   const { settings } = useApp()
   const [tool, setTool] = useState<Tool>(null)
@@ -52,6 +68,7 @@ export default function LedgerView({
   const tools = useMemo(() => checkItems(settings.recordButtons), [settings.recordButtons])
   const praiseTools = tools.filter((t) => t.type === 'exemplary')
   const guideTools = tools.filter((t) => t.type === 'unprepared')
+  const [open, setOpen] = useState<ToolGroup>(readGroup)
   const today = todayStr()
   // 고교학점제 출석률 2/3 (누적 기록 화면과 같은 셈): 학년도 전체 결석 · 결과(인정 제외) / 수업 횟수(creditBase: 진도표 목표 차시 → 시간표 → 기록한 날 수)
   const year = useLiveQuery(async () => {
@@ -99,103 +116,76 @@ export default function LedgerView({
     const next = cur?.status === tool.status ? null : tool.status
     void setAttendance(db, { schoolYear: settings.schoolYear, groupId, studentId: s.id, date, period: cur?.period }, next)
   }
-  const chip = (on: boolean, cls: string) => `chip min-h-[40px] shrink-0 px-3 text-sm ${on ? cls : ''}`
+  const attendTool = (status: AttendMark): Tool => ({ kind: 'attend', status })
+  const chips: { key: string; label: string; tool: Tool; on: string }[] =
+    open === 'attend'
+      ? (['absent', 'late', 'early', 'result'] as const).map((st) => ({ key: st, label: ATT_NAME[st], tool: attendTool(st), on: 'bg-danger text-white' }))
+      : (open === 'praise' ? praiseTools : guideTools).map((item) => ({ key: item.key, label: item.label, tool: { kind: 'check', item }, on: open === 'praise' ? 'bg-brand text-white' : 'bg-danger text-white' }))
+  const toolKey = !tool ? null : tool.kind === 'attend' ? tool.status : tool.item.key
+  // 묶음을 누르면 첫 항목이 바로 골라진다 — 결석은 [출결] → 칸, 두 번으로 끝나게
+  const pickGroup = (g: ToolGroup) => {
+    setOpen(g)
+    const first = g === 'attend' ? attendTool('absent') : (g === 'praise' ? praiseTools : guideTools)[0]
+    setTool(first && 'key' in first ? { kind: 'check', item: first } : ((first as Tool) ?? null))
+    try {
+      localStorage.setItem(GROUP_KEY, g)
+    } catch {
+      /* 무시 */
+    }
+  }
   const [y, m] = month.split('-')
 
-  return (
-    <section className="space-y-2">
-      <div className="flex items-center gap-1">
-        <button type="button" className="btn btn-ghost h-11 min-h-0 min-w-11 px-2" aria-label="지난달" onClick={() => setMonth(shiftMonth(month, -1))}>
-          <Icon name="chevronLeft" size={20} />
-        </button>
-        <b className="min-w-[7.5rem] text-center text-[1.2rem] font-black tracking-tight tabular-nums">
-          {y}년 {Number(m)}월
-        </b>
-        <button type="button" className="btn btn-ghost h-11 min-h-0 min-w-11 px-2" aria-label="다음 달" onClick={() => setMonth(shiftMonth(month, 1))}>
-          <Icon name="chevronRight" size={20} />
-        </button>
-        {month !== today.slice(0, 7) && (
-          <button type="button" className="rounded-full bg-fill px-3 py-1.5 text-sm font-bold text-ink-2" onClick={() => setMonth(today.slice(0, 7))}>
-            이번 달
-          </button>
-        )}
-        <span className="ml-auto hidden text-sm font-bold text-ink-3 sm:inline">누가 기록표</span>
-      </div>
-
-      {!readOnly && (
-        <div className="card space-y-2 p-3 md:flex md:flex-wrap md:items-center md:gap-1.5 md:space-y-0">
-          <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 md:contents">
-            <span className="sticky left-0 w-12 shrink-0 bg-white text-xs font-extrabold text-ink-3">입력</span>
-            <button type="button" className={chip(!tool, 'bg-ink text-white')} aria-pressed={!tool} onClick={() => setTool(null)}>
-              칸 눌러 기록 창
-            </button>
-          </div>
-          <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 md:contents">
-            <span className="sticky left-0 w-12 shrink-0 bg-white text-xs font-extrabold text-ink-3 md:ml-3 md:w-auto">출결</span>
-            {(['absent', 'late', 'early', 'result'] as AttendMark[]).map((st) => {
-              const on = tool?.kind === 'attend' && tool.status === st
-              return (
-                <button key={st} type="button" className={chip(on, 'bg-danger text-white')} aria-pressed={on} onClick={() => setTool(on ? null : { kind: 'attend', status: st })}>
-                  {ATT_NAME[st]}
-                </button>
+  const toolRow = (
+      <>
+        {!readOnly && (
+          <>
+            <div className="segment shrink-0 max-lg:[&_button]:min-h-[44px] [&_button]:flex-auto [&_button]:px-3 [&_button]:whitespace-nowrap lg:[&_button]:px-2" role="radiogroup" aria-label="입력 묶음">
+              {(
+                [
+                  ['attend', '출결', 1],
+                  ['praise', '★ 칭찬', praiseTools.length],
+                  ['guide', '▲ 지도', guideTools.length],
+                ] as const
               )
-            })}
-          </div>
-          {praiseTools.length > 0 && (
-            <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 md:contents">
-              <span className="sticky left-0 w-12 shrink-0 bg-white text-xs font-extrabold text-brand md:ml-3 md:w-auto">★ 칭찬</span>
-              {praiseTools.map((it) => {
-                const on = tool?.kind === 'check' && tool.item.key === it.key
+                .filter(([, , n]) => n > 0)
+                .map(([g, label]) => (
+                  <button key={g} type="button" role="radio" aria-checked={open === g} onClick={() => pickGroup(g)}>
+                    {label}
+                  </button>
+                ))}
+            </div>
+            <div className="-mx-4 flex min-w-0 gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] max-lg:order-last max-lg:basis-[calc(100%+2rem)] lg:mx-0 lg:flex-1 lg:flex-wrap lg:gap-1 lg:overflow-visible lg:px-0" role="group" aria-label="입력 항목">
+              {chips.map((c) => {
+                const on = toolKey === c.key
                 return (
-                  <button key={it.key} type="button" className={chip(on, 'bg-brand text-white')} aria-pressed={on} onClick={() => setTool(on ? null : { kind: 'check', item: it })}>
-                    {it.label}
+                  <button key={c.key} type="button" className={`chip min-h-[44px] shrink-0 px-3 text-sm lg:min-h-[36px] lg:px-2 ${on ? c.on : ''}`} aria-pressed={on} onClick={() => setTool(on ? null : c.tool)}>
+                    {c.label}
                   </button>
                 )
               })}
             </div>
-          )}
-          {guideTools.length > 0 && (
-            <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 md:contents">
-              <span className="sticky left-0 w-12 shrink-0 bg-white text-xs font-extrabold text-danger md:ml-3 md:w-auto">▲ 지도</span>
-              {guideTools.map((it) => {
-                const on = tool?.kind === 'check' && tool.item.key === it.key
-                return (
-                  <button key={it.key} type="button" className={chip(on, 'bg-danger text-white')} aria-pressed={on} onClick={() => setTool(on ? null : { kind: 'check', item: it })}>
-                    {it.label}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-          {tool && (
-            <p className="rounded-xl bg-brand-light px-3 py-2 text-sm font-bold text-brand md:basis-full">
-              ‘{tool.kind === 'attend' ? ATT_NAME[tool.status] : tool.item.label}’ 입력 중 — 칸을 누르면 넣고, 다시 누르면 빼요
-            </p>
-          )}
+          </>
+        )}
+        <div className="ml-auto flex shrink-0 items-center" role="group" aria-label="달 고르기">
+          <button type="button" className="btn btn-ghost min-h-[44px] min-w-[44px] px-1 lg:min-h-[36px] lg:min-w-0" aria-label="지난달" onClick={() => setMonth(shiftMonth(month, -1))}>
+            <Icon name="chevronLeft" size={20} />
+          </button>
+          <button type="button" className="min-h-[44px] px-1 font-extrabold whitespace-nowrap tabular-nums lg:min-h-[36px]" title="이번 달로" onClick={() => setMonth(today.slice(0, 7))}>
+            {y !== today.slice(0, 4) && `${y}년 `}
+            {Number(m)}월
+          </button>
+          <button type="button" className="btn btn-ghost min-h-[44px] min-w-[44px] px-1 lg:min-h-[36px] lg:min-w-0" aria-label="다음 달" onClick={() => setMonth(shiftMonth(month, 1))}>
+            <Icon name="chevronRight" size={20} />
+          </button>
         </div>
-      )}
+      </>
+  )
 
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="search"
-          className="field min-h-[44px] min-w-0 flex-1"
-          value={find}
-          onChange={(e) => setFind(e.target.value)}
-          placeholder="번호 · 이름 찾기"
-          aria-label="번호 · 이름 찾기"
-        />
-        <label className="flex min-h-[44px] shrink-0 items-center gap-2 rounded-2xl bg-white px-3 text-sm font-bold text-ink-2 shadow-[var(--shadow-card)]">
-          <input type="checkbox" className="h-5 w-5" checked={onlyMarked} onChange={(e) => setOnlyMarked(e.target.checked)} />
-          기록 있는 학생만
-        </label>
-      </div>
-      {shown.length < students.length && (
-        <p className="px-1 text-sm font-bold text-ink-2">
-          {students.length}명 가운데 {shown.length}명 보는 중
-        </p>
-      )}
+  return (
+    <section className="space-y-2 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-2 lg:space-y-0">
+      {toolbar && createPortal(toolRow, toolbar)}
 
-      <div className="card max-h-[calc(100dvh-13rem)] overflow-auto p-0 lg:max-h-[calc(100dvh-16rem)]">
+      <div className="card max-h-[calc(100dvh-13rem)] overflow-auto p-0 lg:max-h-none lg:min-h-0 lg:flex-1">
         <table className="w-max min-w-full border-collapse text-[0.92rem]">
           <thead>
             <tr className="sticky top-0 z-20 bg-fill text-ink-2">
@@ -285,10 +275,29 @@ export default function LedgerView({
             })}
           </tbody>
         </table>
+        <div className="hidden h-10 lg:block" aria-hidden />
       </div>
-      <p className="hint px-1">
-        <span className="font-bold text-brand">★</span> 칭찬 · <span className="font-bold text-danger">▲</span> 지도 · 견 견학 · 결 결석 · 지 지각 · 조 조퇴 · 과 결과 · 빈칸 = 출석 · 이름 옆 <b>주의</b>/<b className="text-danger">미달</b> = 고교학점제 출석률 2/3(담임 확인용 참고)
-      </p>
+      {/* 오른쪽 아래 땅콩이 자리를 비워 둔다 */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:pr-20">
+        <input type="search" className="field min-w-0 flex-1 py-0 text-sm lg:min-h-[34px] lg:max-w-40" value={find} onChange={(e) => setFind(e.target.value)} placeholder="번호 · 이름 찾기" aria-label="번호 · 이름 찾기" />
+        <label className="flex min-h-[44px] shrink-0 items-center gap-2 text-sm font-bold text-ink-2 lg:min-h-[34px]">
+          <input type="checkbox" className="h-5 w-5 lg:h-4 lg:w-4" checked={onlyMarked} onChange={(e) => setOnlyMarked(e.target.checked)} />
+          기록 있는 학생만{shown.length < students.length ? ` (${students.length}명 가운데 ${shown.length}명)` : ''}
+        </label>
+        {tool ? (
+          <p className="flex min-w-0 flex-1 items-center gap-2 text-sm font-bold text-brand max-lg:basis-full" role="status">
+            <span className="min-w-0">‘{tool.kind === 'attend' ? ATT_NAME[tool.status] : tool.item.label}’ 입력 중 — 칸을 누르면 넣고, 다시 누르면 빼요</span>
+            <button type="button" className="min-h-[44px] shrink-0 rounded-lg bg-brand-light px-3 lg:min-h-[30px]" onClick={() => setTool(null)}>
+              입력 끝
+            </button>
+          </p>
+        ) : (
+          <p className="hint min-w-0 flex-1 max-lg:basis-full" title="주의 · 미달 = 고교학점제 출석률 2/3(담임 확인용 참고)">
+            {!readOnly && '칸을 누르면 기록 창 · '}
+            <span className="font-bold text-brand">★</span> 칭찬 · <span className="font-bold text-danger">▲</span> 지도 · 견 견학 · 결 결석 · 지 지각 · 조 조퇴 · 과 결과 · 이름 옆 <b>주의</b>/<b className="text-danger">미달</b> = 출석률 2/3 참고
+          </p>
+        )}
+      </div>
     </section>
   )
 }

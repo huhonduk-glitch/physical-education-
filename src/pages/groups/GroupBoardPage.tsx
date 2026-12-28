@@ -14,7 +14,7 @@ import { cycleAttendance, setAttendDocStatus, setAttendReason, setAttendance } f
 import { addAbsences, addRecords, toggleCheck, undo, type UndoToken } from '../../db/recordsRepo'
 import type { Student } from '../../db/types'
 import { actionLabel, type SayAction } from '../../lib/quickSay'
-import { QuickSay } from './QuickSay'
+import { QuickSay, readOpen, saveQuickSayOpen } from './QuickSay'
 import { dayStatus, isMissing } from '../../lib/attendance'
 import { cellCounts, checkItems, type CheckItem } from '../../lib/checkBoard'
 import { todayStr } from '../../lib/dates'
@@ -23,6 +23,7 @@ import { holdersOn } from '../../lib/classRoles'
 import { pointTally, summarizeDay } from '../../lib/recordStats'
 import { classForNow, lessonsOnDate } from '../../lib/timetable'
 import { useApp } from '../../state/AppContext'
+import { useFillHeight, useIsDesktop } from '../../state/useFillHeight'
 import { useGroups } from '../../state/useGroups'
 import { AttendView } from './AttendView'
 import AttendMonthView from './AttendMonthView'
@@ -30,20 +31,37 @@ import Segmented from '../../components/Segmented'
 import ClassToolsSheet from './ClassToolsSheet'
 import { ItemCheckView, TableCheckView } from './CheckViews'
 import LedgerView from './LedgerView'
+import StudentView from './StudentView'
 import RollCallSheet from './RollCallSheet'
 
-type BoardMode = 'cards' | 'items' | 'table' | 'attend' | 'ledger'
+type BoardMode = 'cards' | 'items' | 'table' | 'attend' | 'ledger' | 'students'
+/** '다른 입력 방식' 한 묶음 (2026-12-28): 마지막에 쓴 방식으로 바로 연다 */
+type AltMode = 'cards' | 'items' | 'table'
+const isAlt = (m: string | null): m is AltMode => m === 'cards' || m === 'items' || m === 'table'
 const MODE_KEY = 'pe.boardMode'
+const ALT_KEY = 'pe.boardAlt'
 const readMode = (): BoardMode => {
   try {
     const m = localStorage.getItem(MODE_KEY)
-    return m === 'items' || m === 'table' || m === 'attend' || m === 'cards' ? m : 'ledger'
+    return isAlt(m) || m === 'attend' || m === 'students' ? m : 'ledger'
   } catch {
     return 'ledger'
   }
 }
 
-/** 수업반 누가기록 보드: 학생 카드를 눌러 바로 기록한다 (CLAUDE.md 4-2) */
+const readAlt = (): AltMode => {
+  try {
+    const m = localStorage.getItem(ALT_KEY) ?? localStorage.getItem(MODE_KEY)
+    return isAlt(m) ? m : 'cards'
+  } catch {
+    return 'cards'
+  }
+}
+
+/**
+ * 수업반 누가기록 보드 (CLAUDE.md 4-2, 2026-12-28 다시 짬): 1줄 반 · 날짜 · 요약, 2줄 보기 · 입력, 나머지는 표.
+ * PC는 화면 높이에 맞추고 표만 스크롤한다. 점호 · 역할 · 도구는 [더보기].
+ */
 export default function GroupBoardPage() {
   const { settings, readOnly } = useApp()
   const { id = '' } = useParams()
@@ -71,6 +89,14 @@ export default function GroupBoardPage() {
   const items = useMemo(() => checkItems(settings.recordButtons), [settings.recordButtons])
   const [mode, setModeState] = useState<BoardMode>(readMode)
   // 출결 보기: 일간(카드) · 월간(표) — 2026-11-12
+  const [sayOpen, setSayOpenState] = useState(readOpen)
+  const setSayOpen = (v: boolean) => {
+    setSayOpenState(v)
+    saveQuickSayOpen(v)
+  }
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const isDesktop = useIsDesktop()
+  const fill = useFillHeight(isDesktop)
   const [attendSpan, setAttendSpan] = useState<'day' | 'month'>('day')
   const setMode = (m: BoardMode) => {
     setModeState(m)
@@ -78,6 +104,7 @@ export default function GroupBoardPage() {
     setSelected([])
     try {
       localStorage.setItem(MODE_KEY, m)
+      if (isAlt(m)) localStorage.setItem(ALT_KEY, m)
     } catch {
       /* 무시 */
     }
@@ -200,147 +227,141 @@ export default function GroupBoardPage() {
     )
   }
 
+  // 그날 내 수업 교시 (2026-12-22): 반 이름 앞에 붙여 바로 옮겨 간다
+  const periods = new Map<string, number>()
+  for (const l of lessonsOnDate(date, settings.timetable, settings.timetableChanges)) if (l.groupId && !periods.has(l.groupId)) periods.set(l.groupId, l.period)
+  const prefix = (gid: string) => (periods.has(gid) ? `${periods.get(gid)}교시 ` : '')
+  const holders = (group?.roles ?? [])
+    .map((r) => {
+      const who = holdersOn(group!.roleTerms ?? [], r.id, date)
+        .map((sid) => list.find((s) => s.id === sid)?.name)
+        .filter(Boolean)
+      return `${r.name} ${who.length ? who.join(', ') : '없음'}`
+    })
+    .join(' · ')
+  const dateBar = <DateBar compact value={date} onChange={setDate} marked={marked} />
+  const summary = (
+    <p className="flex shrink-0 items-center gap-3 text-sm font-bold whitespace-nowrap text-ink-3" aria-label="이 반 요약">
+      {[
+        { label: '참여', n: stats.present, cls: 'text-ink' },
+        ...(stats.missing ? [{ label: '결석·결과', n: stats.missing, cls: 'text-danger' }] : []),
+        { label: '견학', n: stats.absent, cls: 'text-ink-2' },
+        { label: '지도', n: stats.unprepared, cls: 'text-danger' },
+        { label: '칭찬', n: stats.exemplary, cls: 'text-brand' },
+      ].map((x) => (
+        <span key={x.label}>
+          {x.label} <b className={`text-base font-black tabular-nums ${x.cls}`}>{x.n}</b>
+        </span>
+      ))}
+    </p>
+  )
+  const journal = (
+    <Link to={`/groups/${id}/journal?d=${date}`} className="btn btn-soft shrink-0 px-3 text-sm" title={dayData?.lesson ? `${dayData.lesson.unit} ${dayData.lesson.activity}` : '수업 일지 쓰기'}>
+      <Icon name="book" size={18} /> 일지{dayData?.lesson && <Icon name="check" size={16} className="text-ok" />}
+    </Link>
+  )
+  const views = (
+    <div className="segment max-lg:w-full max-lg:[&_button]:min-h-[44px] lg:shrink-0 lg:[&_button]:px-2.5 [&_button]:flex-auto [&_button]:whitespace-nowrap" role="tablist" aria-label="기록 방법">
+      {(
+        [
+          ['ledger', '기록표'],
+          ['attend', '출결'],
+          ['students', '학생별'],
+          ['alt', '다른 입력 방식'],
+        ] as const
+      ).map(([m, label]) => (
+        <button key={m} type="button" role="tab" aria-selected={m === 'alt' ? isAlt(mode) : mode === m} onClick={() => setMode(m === 'alt' ? readAlt() : m)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+  const ledger = mode === 'ledger' && !!group && list.length > 0
+
   return (
     <>
+      <div ref={fill.ref} style={fill.style} className="lg:flex lg:flex-col lg:overflow-hidden">
       <PageHeader
-        wide={mode === 'ledger' ? 'xl' : undefined}
+        wide="full"
         title={group?.name ?? ''}
-        sub={[group?.subject, group ? SEMESTER_LABEL[group.semester] : '', nowHere ? `지금 ${nowHere.period}교시` : ''].filter(Boolean).join(' · ')}
+        sub={[group?.subject, group && group.semester ? SEMESTER_LABEL[group.semester] : '', nowHere ? `지금 ${nowHere.period}교시` : ''].filter(Boolean).join(' · ')}
         back
         right={
           <>
-            {group && list.length > 0 && (
-              <button
-                type="button"
-                className="btn btn-soft px-3"
-                aria-label="간편 인원점검 (점호)"
-                title="간편 인원점검 (점호)"
-                onClick={() => setRollCallOpen(true)}
-              >
+            {isDesktop && summary}
+            {isDesktop && dateBar}
+            {isDesktop && journal}
+            {!isDesktop && group && list.length > 0 && (
+              <button type="button" className="btn btn-soft px-3" aria-label="간편 인원점검 (점호)" onClick={() => setRollCallOpen(true)}>
                 <Icon name="clipboard" size={20} />
               </button>
             )}
-            <Link to={`/groups/${id}/stats?tab=timeline`} className="btn btn-soft px-3" aria-label="누가기록 타임라인 · 검색" title="누가기록 타임라인 · 검색">
-              <Icon name="search" size={20} />
-            </Link>
-            {/* 아이콘 두 개(뜻을 알기 어려움)를 ⋯ 하나로: 누적 기록 · 수업 도구가 그 안에 */}
-            <button type="button" className="btn btn-soft px-3" aria-label="누적 기록 · 수업 도구" onClick={() => setToolsOpen(true)}>
+            <button type="button" className="btn btn-soft px-3 text-sm" aria-label="더보기" onClick={() => setToolsOpen(true)}>
               <Icon name="dots" strokeWidth={3.5} />
-            </button>
-            <button
-              type="button"
-              aria-pressed={multi}
-              className={`btn ${multi ? 'btn-primary' : 'btn-soft'} ${mode === 'cards' ? '' : 'hidden'}`}
-              disabled={readOnly}
-              onClick={() => {
-                setMulti((m) => !m)
-                setSelected([])
-              }}
-            >
-              <Icon name="check" size={20} />
-              {multi ? '선택 끝' : '여러 명'}
             </button>
           </>
         }
       />
-      <div className={`page space-y-3 pb-4 ${mode === 'ledger' ? 'lg:max-w-[72rem]' : ''}`}>
+      <div className="page space-y-2 pb-4 lg:flex lg:min-h-0 lg:max-w-none lg:flex-1 lg:flex-col lg:gap-2 lg:space-y-0 lg:px-4 lg:py-2">
         <FirstTip id="board" manual="class">
           항목(결석 · 칭찬 · 지도…)을 고르고 표의 칸을 누르면 바로 기록돼요. 다시 누르면 지워져요.
         </FirstTip>
         {/* PC는 왼쪽 메뉴에 반 이름이 있어 폰에서만 */}
-        {groups && groups.length > 1 && <div className="lg:hidden"><GroupPicker groups={groups} value={id} onChange={choose} /></div>}
-        {/* 그날 내 수업을 교시 칩으로 — 누르면 그 반으로 (2026-12-22, schoolpe 출석 화면의 '오늘 내 시간표' 참고) */}
-        {(() => {
-          const day = lessonsOnDate(date, settings.timetable, settings.timetableChanges).filter((l) => groups?.some((g) => g.id === l.groupId))
-          if (new Set(day.map((l) => l.groupId)).size < 2) return null
-          return (
-            <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] md:flex-wrap md:overflow-visible" role="group" aria-label="이날 내 수업">
-              {day.map((l) => {
-                const on = l.groupId === id
-                return (
-                  <button key={`${l.period}-${l.groupId}`} type="button" className={`btn min-h-[44px] shrink-0 px-3 text-[0.92rem] ${on ? 'btn-primary' : 'btn-soft'}`} onClick={() => !on && choose(l.groupId)} aria-pressed={on}>
-                    <b className="mr-1 tabular-nums">{l.period}교시</b>
-                    {groups!.find((g) => g.id === l.groupId)!.name}
-                  </button>
-                )
-              })}
+        {!isDesktop && (
+          <>
+            {groups && groups.length > 1 && <div className="[&_.chip]:min-h-[44px]"><GroupPicker groups={groups} value={id} onChange={choose} prefix={prefix} /></div>}
+            <div className="flex items-center justify-between gap-2">
+              {dateBar}
+              {journal}
             </div>
-          )
-        })()}
-        {/* 넓은 화면: 날짜 · 수업 일지를 한 줄로 (표가 더 위로 올라오게, 2026-11-12) */}
-        <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3 lg:space-y-0">
-        <DateBar value={date} onChange={setDate} marked={marked} />
-        <Link to={`/groups/${id}/journal?d=${date}`} className="flex min-h-[56px] items-center gap-3 rounded-2xl bg-white px-4 shadow-[var(--shadow-card)]">
-          <Icon name="book" className="text-brand" />
-          <span className="min-w-0 flex-1 truncate">
-            {dayData?.lesson ? (
-              <>
-                <b>{dayData.lesson.unit || '수업 일지'}</b>
-                <span className="hint ml-2">{dayData.lesson.activity}</span>
-              </>
-            ) : (
-              <span className="font-bold text-ink-2">수업 일지 쓰기</span>
-            )}
-          </span>
-          <Icon name="chevronRight" className="text-ink-3" />
-        </Link>
-        </div>
-        {/* 수업 역할 (2026-11-25): 이 날짜에 누가 무엇을 맡았는지 한 줄 */}
-        {group && (group.roles?.length ?? 0) > 0 && (
-          <Link to={`/groups/${id}/roles`} className="flex min-h-[48px] items-center gap-2 rounded-2xl bg-white px-4 py-2 shadow-[var(--shadow-card)]">
-            <Icon name="team" size={18} className="shrink-0 text-brand" />
-            <span className="min-w-0 flex-1 truncate text-[0.92rem]">
-              {group.roles!.map((r) => {
-                const who = holdersOn(group.roleTerms ?? [], r.id, date)
-                  .map((sid) => list.find((s) => s.id === sid))
-                  .filter((s): s is Student => !!s)
-                  .map((s) => `${memberNo(group, s)} ${s.name}`)
-                return (
-                  <span key={r.id} className="mr-3 whitespace-nowrap">
-                    <b>{r.name}</b> <span className={who.length ? 'text-ink-2' : 'text-ink-3'}>{who.length ? who.join(', ') : '없음'}</span>
-                  </span>
-                )
-              })}
-            </span>
-            <Icon name="chevronRight" size={18} className="shrink-0 text-ink-3" />
-          </Link>
+            {summary}
+          </>
         )}
-        {/* 넓은 화면: 보기 고르기와 요약 숫자를 한 줄로 */}
-        <div className="space-y-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-3 lg:space-y-0">
-        <div className="segment" role="tablist" aria-label="기록 방법">
-          {(
-            [
-              ['ledger', '기록표'],
-              ['cards', '카드'],
-              ['items', '항목'],
-              ['table', '체크표'],
-              ['attend', '출결'],
-            ] as const
-          ).map(([m, label]) => (
-            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}>
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className={`grid ${stats.missing ? 'grid-cols-5' : 'grid-cols-4'} gap-2 text-center`} aria-label="이 반 요약">
-          {[
-            { label: '참여', n: stats.present, cls: 'text-ink' },
-            ...(stats.missing ? [{ label: '결석·결과', n: stats.missing, cls: 'text-danger' }] : []),
-            { label: '견학', n: stats.absent, cls: 'text-ink-3' },
-            { label: '지도', n: stats.unprepared, cls: 'text-danger' },
-            { label: '칭찬', n: stats.exemplary, cls: 'text-brand' },
-          ].map((x) => (
-            <div key={x.label} className="flex flex-col items-center justify-center rounded-2xl bg-white py-2 shadow-[var(--shadow-card)] sm:flex-row sm:items-baseline sm:gap-1.5 sm:py-2.5 lg:px-4">
-              <p className="order-2 text-[0.78rem] font-bold text-ink-3 sm:order-1 sm:text-[0.9rem]">{x.label}</p>
-              <p className={`order-1 text-xl leading-tight font-black tabular-nums sm:order-2 ${x.cls}`}>{x.n}</p>
-            </div>
-          ))}
-        </div>
-        </div>
-
-        {group && list.length > 0 && <QuickSay group={group} list={list} items={items} readOnly={readOnly} onApply={applySay} />}
-
+          <div className={`flex flex-wrap items-center gap-2 ${ledger ? 'lg:flex-nowrap' : ''}`}>
+            {views}
+            <div ref={setSlot} className="contents" />
+            {mode === 'attend' && (
+              <Segmented
+                label="출결 보기"
+                value={attendSpan}
+                options={[
+                  { id: 'day', label: '일간' },
+                  { id: 'month', label: '월간' },
+                ]}
+                onChange={setAttendSpan}
+              />
+            )}
+            {isAlt(mode) && (
+              <>
+                <Segmented
+                  label="입력 방식"
+                  value={mode}
+                  options={[
+                    { id: 'cards', label: '카드' },
+                    { id: 'items', label: '항목' },
+                    { id: 'table', label: '체크표' },
+                  ]}
+                  onChange={setMode}
+                />
+                {mode === 'cards' && (
+                  <button
+                    type="button"
+                    aria-pressed={multi}
+                    className={`btn ${multi ? 'btn-primary' : 'btn-soft'}`}
+                    disabled={readOnly}
+                    onClick={() => {
+                      setMulti((m) => !m)
+                      setSelected([])
+                    }}
+                  >
+                    <Icon name="check" size={20} />
+                    {multi ? '선택 끝' : '여러 명'}
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        {sayOpen && group && list.length > 0 && <QuickSay group={group} list={list} items={items} readOnly={readOnly} onApply={applySay} onClose={() => setSayOpen(false)} />}
         {multi && (
           <p className="anim-pop rounded-2xl bg-brand-light px-4 py-2.5 font-bold text-brand">기록할 학생을 모두 누른 뒤 아래 [기록하기]를 누르세요.</p>
         )}
@@ -354,8 +375,10 @@ export default function GroupBoardPage() {
           </div>
         )}
 
-        {group && list.length > 0 && mode === 'ledger' && (
+        {ledger && (
           <LedgerView
+            key={id}
+            toolbar={slot}
             groupId={id}
             group={group}
             students={list}
@@ -368,20 +391,14 @@ export default function GroupBoardPage() {
             }}
           />
         )}
-        {group && list.length > 0 && mode === 'attend' && (
-          <div className="flex items-center gap-2">
-            <Segmented
-              label="출결 보기"
-              value={attendSpan}
-              options={[
-                { id: 'day', label: '일간' },
-                { id: 'month', label: '월간' },
-              ]}
-              onChange={setAttendSpan}
-            />
-            <span className="hint">{attendSpan === 'day' ? '오늘 한 시간' : '한 달 표'}</span>
+        {group && list.length > 0 && mode === 'students' && (
+          <div className="lg:min-h-0 lg:flex-1">
+            <StudentView key={id} group={group} list={list} items={items} praise={(sid) => history?.points.get(sid)?.praise ?? 0} date={date} readOnly={readOnly} wide={isDesktop} onApply={applySay} onOpenSheet={setSheet} />
           </div>
         )}
+        {!ledger && mode !== 'students' && (
+          <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+            <div className="space-y-3 lg:max-w-[72rem] lg:pb-16">
         {group && list.length > 0 && mode === 'attend' && attendSpan === 'month' && <AttendMonthView groupId={id} students={list} numberOf={(s) => memberNo(group, s)} readOnly={readOnly} />}
         {group && list.length > 0 && mode === 'attend' && attendSpan === 'day' && (
           <AttendView
@@ -475,6 +492,10 @@ export default function GroupBoardPage() {
           </span>
         </div>
         </>)}
+            </div>
+          </div>
+        )}
+      </div>
       </div>
 
       {multi && (
@@ -512,6 +533,15 @@ export default function GroupBoardPage() {
         <ClassToolsSheet
           group={group}
           onClose={() => setToolsOpen(false)}
+          holders={holders}
+          onQuickSay={
+            readOnly || !list.length
+              ? undefined
+              : () => {
+                  setToolsOpen(false)
+                  setSayOpen(true)
+                }
+          }
           onRollCall={() => {
             setToolsOpen(false)
             setRollCallOpen(true)

@@ -1269,3 +1269,9 @@ attendance      { id, schoolYear, groupId, studentId, date, period?, status: 'ab
 - 책 제목 안은 `maskBooks`로 가려 보지 않음(기재요령 157쪽). 교육부와 소속기관 6곳 · 교육청은 쓸 수 있음(19쪽). 엔터 1바이트(208쪽), 문단 줄바꿈 가능(30쪽). 쪽수는 인쇄 쪽수
 - 조사 규칙은 낱말 빈도표 없이 확실한 것만(`checkTyposAndJosa`). 엑셀 · VR · AR은 참고(info)
 - **v1.44.1 (2026-12-28 교사 「둘다 합치고 배포해」, 브랜치 `seteuk-check-schoolboard`)**: 다른 점검 도구와 견주어 빠진 종류를 더함(코드 · 낱말표는 옮기지 않고 기재요령에서 근거를 찾아 직접 씀). 확정을 막는 새 규칙은 개인정보 · 교외체험학습뿐, 나머지는 확인(warn) · 참고(info). `tests/fixtures/seteuk-cases.json`은 점검 앱 `test/seteuk-cases.json`과 똑같은 파일이라 고치면 양쪽에 복사
+
+### 6-52. 세특 · 누가기록 화면 새로 짜기 (2026-12-28 지시서, v1.46.0 배포 · v1.47.0 브랜치 `records-workspace`, 배포는 교사 허락 뒤)
+- PC에서는 화면 높이를 `useFillHeight`(`src/state/useFillHeight.ts`)로 채우고 칸마다 따로 스크롤한다. `PageHeader wide="full"`은 PC에서 고정(sticky)을 끈다(겹쳐서 내용을 가림)
+- 누가기록 보드: 보기 4개(기록표 · 출결 · 학생별 · 다른 입력 방식 = 카드 · 항목 · 체크표). 기록표의 입력 도구는 `createPortal`로 보기 탭과 같은 줄에 놓는다(탭이 다시 그려지지 않게). 묶음(출결 · 칭찬 · 지도)을 누르면 첫 항목이 바로 골라진다
+- 지도 횟수는 [학생별]과 기록 창에만. 명단 · 카드 · 기록표 머리에는 띄우지 않는다. 점호 · 역할 · 빠른 입력은 [⋯]
+- 시험 `tests/seteukWorkspace.test.tsx` · `tests/recordsWorkspace.test.tsx`

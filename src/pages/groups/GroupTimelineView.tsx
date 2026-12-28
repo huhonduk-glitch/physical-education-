@@ -25,10 +25,12 @@ interface Props {
   absences: Absence[]
   range: [string, string]
   readOnly: boolean
+  /** 학생별 보기: 이 학생 것만 (찾기 · 학생 고르기 칸 없이) */
+  only?: Student
 }
 
 /** 수업반 통합 누가기록 타임라인 · 검색: 기간 · 유형 · 학생 · 키워드 · 검색어로 즉시 조회하고 세특 중요(★) 지정 */
-export default function GroupTimelineView({ group, students, records, absences, range, readOnly }: Props) {
+export default function GroupTimelineView({ group, students, records, absences, range, readOnly, only }: Props) {
   const keywords = useLiveQuery(() => db.keywords.toArray(), []) ?? []
   const drafts = useLiveQuery(() => db.seteukDrafts.where('groupId').equals(group.id).toArray(), [group.id]) ?? []
   const importantByStudent = useMemo(() => new Map(drafts.map((d) => [d.studentId, new Set(d.important ?? [])])), [drafts])
@@ -88,7 +90,8 @@ export default function GroupTimelineView({ group, students, records, absences, 
 
   return (
     <div className="space-y-3">
-      <section className="card space-y-2.5">
+      <section className={only ? '' : 'card space-y-2.5'}>
+        {!only && (
         <div className="relative flex items-center">
           <Icon name="search" size={18} className="pointer-events-none absolute left-3.5 text-ink-3" />
           <input
@@ -108,15 +111,16 @@ export default function GroupTimelineView({ group, students, records, absences, 
             </button>
           )}
         </div>
+        )}
 
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="기록 유형">
-          {(['all', 'exemplary', 'unprepared', 'observation', 'captain', 'absence'] as const).map((k) => (
+          {(['all', 'exemplary', 'unprepared', 'observation', 'captain', 'absence'] as const).filter((k) => !only || k === 'all' || kindCounts[k] > 0 || kind === k).map((k) => (
             <button
               key={k}
               type="button"
               role="radio"
               aria-checked={kind === k}
-              className={`chip min-h-[36px] px-2.5 text-xs ${kindCounts[k] === 0 && k !== 'all' ? 'opacity-50' : ''}`}
+              className={`chip min-h-[44px] px-2.5 text-xs lg:min-h-[36px] ${kindCounts[k] === 0 && k !== 'all' ? 'opacity-50' : ''}`}
               onClick={() => setKind(k)}
             >
               {k === 'all' ? '전체' : TIMELINE_KIND_LABEL[k]} <span className="tabular-nums">{kindCounts[k]}</span>
@@ -124,6 +128,8 @@ export default function GroupTimelineView({ group, students, records, absences, 
           ))}
         </div>
 
+        {!only && (
+        <>
         <div className="grid grid-cols-2 gap-2">
           <select className="field h-11 min-h-0 py-0 text-sm" aria-label="학생으로 걸러 보기" value={studentId} onChange={(e) => setStudentId(e.target.value)}>
             <option value="">학생 전체 ({students.length}명)</option>
@@ -146,6 +152,8 @@ export default function GroupTimelineView({ group, students, records, absences, 
         <p className="hint">
           검색 결과 <b className="tabular-nums">{filtered.length}건</b> · ★를 누르면 [세특 쓰기]에서 중요 근거로 바로 올라가요.
         </p>
+        </>
+        )}
       </section>
 
       {byDate.length === 0 ? (
@@ -181,10 +189,12 @@ export default function GroupTimelineView({ group, students, records, absences, 
                   return (
                     <li key={item.id} className="space-y-1.5 px-4 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <Link to={`/students/${item.studentId}`} className="font-extrabold hover:underline">
-                          <span className="mr-1 tabular-nums">{item.studentNo}</span>
-                          {item.studentName}
-                        </Link>
+                        {!only && (
+                          <Link to={`/students/${item.studentId}`} className="font-extrabold hover:underline">
+                            <span className="mr-1 tabular-nums">{item.studentNo}</span>
+                            {item.studentName}
+                          </Link>
+                        )}
                         <span className={`badge ${KIND_BADGE[item.kind]}`}>
                           {TIMELINE_KIND_LABEL[item.kind]}
                           {item.category && item.category !== TIMELINE_KIND_LABEL[item.kind] ? ` · ${item.category}` : ''}
@@ -198,7 +208,7 @@ export default function GroupTimelineView({ group, students, records, absences, 
                               aria-pressed={starred}
                               aria-label={`${item.studentName} 세특 중요 근거`}
                               title={starred ? '세특 중요 근거 해제' : '세특 중요 근거로 지정'}
-                              className={`min-h-[34px] rounded-lg px-2 text-xs font-extrabold ${starred ? 'bg-brand text-white' : 'bg-fill text-ink-2'}`}
+                              className={`min-h-[44px] rounded-lg lg:min-h-[34px] px-2 text-xs font-extrabold ${starred ? 'bg-brand text-white' : 'bg-fill text-ink-2'}`}
                               onClick={() => void toggleMark(db, { schoolYear: group.schoolYear, groupId: group.id, studentId: item.studentId }, 'important', item.rawId)}
                             >
                               {starred ? '★ 세특 중요' : '☆ 중요'}
@@ -207,7 +217,7 @@ export default function GroupTimelineView({ group, students, records, absences, 
                           {item.source === 'record' && !readOnly && !editing && (
                             <button
                               type="button"
-                              className="min-h-[34px] rounded-lg px-2 text-xs font-bold text-ink-3 hover:bg-fill"
+                              className="min-h-[44px] rounded-lg lg:min-h-[34px] px-2 text-xs font-bold text-ink-3 hover:bg-fill"
                               onClick={() => {
                                 setEditId(item.id)
                                 setEditNote(item.note ?? '')
@@ -217,7 +227,7 @@ export default function GroupTimelineView({ group, students, records, absences, 
                             </button>
                           )}
                           {!readOnly && (
-                            <button type="button" className="min-h-[34px] rounded-lg px-2 text-xs font-bold text-ink-3 hover:bg-fill" onClick={() => void removeItem(item)}>
+                            <button type="button" className="min-h-[44px] rounded-lg lg:min-h-[34px] px-2 text-xs font-bold text-ink-3 hover:bg-fill" onClick={() => void removeItem(item)}>
                               지우기
                             </button>
                           )}
