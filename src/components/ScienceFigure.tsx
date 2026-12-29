@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { SciFig } from '../data/bodyDecks'
-import { at, fall, FREE_THROW, range, RING, shot } from '../lib/projectile'
+import { at, fall, FREE_THROW, overNet, range, RING, shot } from '../lib/projectile'
 import { Arrow, Frame, T, WHITE } from './bodyFigKit'
 
 /** 종목 속 과학 원리 그림. 사람 모습은 그리지 않고 다리뼈 · 무게중심 · 힘 · 길만 보여 준다 */
@@ -332,7 +332,27 @@ function Ball({ c, r, back }: { c: XY; r: number; back: boolean }) {
 function Spin({ fig }: { fig: Extract<SciFig, { kind: 'spin' }> }) {
   const back = fig.dir === 'back'
   let body: ReactNode
-  if (fig.on === 'turn') {
+  if (fig.on === 'air') {
+    // 공은 오른쪽으로 가니 공기는 왼쪽으로 스친다. 도는 쪽으로 끌려 꺾이고, 공은 그 반대로 힘을 받는다
+    const s = back ? 1 : -1
+    const tip = 330 - s * 230
+    body = (
+      <>
+        {[-210, -165, 165, 210].map((d) => (
+          <g key={d}>
+            <path d={`M900 ${330 + d} H470 Q300 ${330 + d} 110 ${330 + d + s * 95}`} fill="none" stroke={BLUE} strokeWidth={6} />
+            <Arrow x={118} y={330 + d + s * 91} r={180 - s * 27} c={BLUE} k={1.5} />
+          </g>
+        ))}
+        <Force a={[620, 330]} b={[860, 330]} c={WHITE} />
+        <T x={880} y={280} a="end" s={34}>가는 방향</T>
+        <Force a={[470, 330]} b={[470, tip]} c={YEL} w={22} />
+        <Ball c={[470, 330]} r={110} back={back} />
+        <T x={525} y={330 - s * 132} a="start" s={36} c={YEL}>{fig.above ? (back ? '왼쪽으로 미는 힘' : '오른쪽으로 미는 힘') : back ? '위로 미는 힘' : '아래로 미는 힘'}</T>
+        <T x={970} y={34} a="end" s={32} c={BLUE}>{fig.above ? '공기 · 위에서 본 모습' : '공기 · 옆에서 본 모습'}</T>
+      </>
+    )
+  } else if (fig.on === 'turn') {
     body = (
       <>
         <Ball c={[420, 330]} r={170} back={back} />
@@ -385,6 +405,44 @@ function Spin({ fig }: { fig: Extract<SciFig, { kind: 'spin' }> }) {
     <Frame title={fig.text}>
       {body}
       <T x={500} y={655} s={42} c={YEL}>{fig.text}</T>
+    </Frame>
+  )
+}
+
+function Wobble({ fig }: { fig: Extract<SciFig, { kind: 'wobble' }> }) {
+  return (
+    <Frame title={fig.text}>
+      {['M150 330 C320 330 430 250 560 270 S760 150 900 120', 'M150 330 C320 330 430 400 570 330 S780 330 900 330', 'M150 330 C320 330 430 330 540 400 S760 470 900 550'].map((d, i) => (
+        <path key={d} d={d} fill="none" stroke={TONES[i]} strokeWidth={9} strokeDasharray="20 14" />
+      ))}
+      <circle cx={150} cy={330} r={70} fill="#ff9d5c" stroke={DARK} strokeWidth={5} />
+      <T x={150} y={450} s={36}>회전 없음</T>
+      <T x={910} y={334} a="start" s={44}>?</T>
+      <T x={500} y={655} s={42} c={YEL}>{fig.text}</T>
+    </Frame>
+  )
+}
+/** 네트 1 m 앞에서 때려 네트 위를 스치는 곧은 길 */
+function Net({ fig }: { fig: Extract<SciFig, { kind: 'net' }> }) {
+  const k = 84
+  const xy = (x: number, y: number): XY => [200 + x * k, 580 - y * k]
+  const hits = fig.hits.map((h, i) => ({ ...h, c: TONES[h.tone ?? i], land: overNet(1, h.h, fig.net) }))
+  return (
+    <Frame title={hits.map((h) => `${h.h.toFixed(1)} m에서 치면 네트 뒤 ${h.land.toFixed(1)} m`).join(', ')}>
+      <Ground y={584} />
+      <Line a={xy(0, 0)} b={xy(0, fig.net)} w={12} />
+      <Line a={xy(9, 0)} b={xy(9, 0.25)} w={8} />
+      <T x={xy(9, 0)[0]} y={540} s={32} c={SUB}>끝줄</T>
+      {hits.map((h, i) => (
+        <g key={h.h}>
+          <Line a={xy(-1, h.h)} b={xy(h.land, 0)} c={h.c} w={9} />
+          <circle cx={xy(-1, h.h)[0]} cy={xy(-1, h.h)[1]} r={17} fill={h.c} />
+          <circle cx={xy(h.land, 0)[0]} cy={580} r={15} fill={h.c} />
+          <T x={970} y={60 + i * 56} a="end" s={40} c={h.c}>{`${h.h.toFixed(1)} m에서 → 네트 뒤 ${h.land.toFixed(1)} m`}</T>
+        </g>
+      ))}
+      <T x={225} y={xy(0, fig.net)[1] - 24} a="start" s={32}>{`네트 ${fig.net.toFixed(2)} m`}</T>
+      <T x={500} y={655} s={40} c={YEL}>{fig.text}</T>
     </Frame>
   )
 }
@@ -480,6 +538,10 @@ export default function ScienceFigure({ fig }: { fig: SciFig }) {
       return <Ring fig={fig} />
     case 'spin':
       return <Spin fig={fig} />
+    case 'wobble':
+      return <Wobble fig={fig} />
+    case 'net':
+      return <Net fig={fig} />
     case 'jump':
       return <Jump fig={fig} />
   }

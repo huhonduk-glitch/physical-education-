@@ -25,3 +25,5 @@ export const easiestShot = (d: number, up: number): number => 45 + (Math.atan2(u
 export const RING = { height: 3.05, cm: 45, ball: 24.2 }
 /** 자유투 선에서 링 중심까지 5.8 − 1.575 m. release = 놓는 높이(예시) */
 export const FREE_THROW = { d: 4.225, release: 2.1 }
+/** 네트 d(m) 앞 · 높이 h에서 친 공이 네트 위를 스치며 곧게 가면 네트 뒤 몇 m에 닿는지 */
+export const overNet = (d: number, h: number, net: number): number => (d * net) / (h - net)

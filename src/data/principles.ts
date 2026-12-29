@@ -17,7 +17,7 @@ const rowSteps = (rows: RowsFig, ks: string[], lines: string[]): BodyStep[] => r
 const PHY = 'OpenStax 물리'
 
 /** 예시 숫자 (한 사람 60 kg으로 통일) */
-export const EX = { kg: 60, push: 0.4, slow: 400, quick: 480, forward: 300, time: 0.4, landing: 2, stiff: 0.05, bend: 0.2, v: 3.3, h: 0.2, ball: 0.12, spin: 2, slide: 2 }
+export const EX = { kg: 60, push: 0.4, slow: 400, quick: 480, forward: 300, time: 0.4, landing: 2, stiff: 0.05, bend: 0.2, v: 3.3, h: 0.2, ball: 0.12, spin: 2, slide: 2, side: 1, ballKg: 0.4 }
 const speedOf = (force: number) => Math.sqrt((2 * force * EX.push) / EX.kg)
 const n1 = (x: number) => x.toFixed(1)
 
@@ -387,4 +387,59 @@ const spin: Principle = {
   asks: [{ q: '백스핀이 걸린 공이 바닥에 닿으면?', options: ['앞으로 더 간다', '앞으로 덜 간다', '회전과 상관없다'], answer: 1, why: '밑면이 앞으로 돌아 마찰이 뒤로 작용한다', ref: `${PHY} 5.1` }],
 }
 
-export const PRINCIPLES = { ssc, force, impulse, chain, projectile, com, spin }
+const AIR_USE: RowsFig = [
+  ['떨어뜨리려면 톱스핀', '세게 쳐도 코트 안에 떨어진다'],
+  ['휘게 하려면 옆 회전', '중심에서 비껴 찬다 · 친다'],
+  ['흔들려면 무회전', '한가운데를 짧게 때린다'],
+]
+const NASA = 'NASA 글렌 연구소 · 공의 양력'
+const REISER = 'Reiser 외 2020, PMC7739636'
+const airAcc = EX.side / EX.ballKg
+const air: Principle = {
+  name: '공기 속의 공',
+  scenes: [
+    {
+      title: '회전하는 공은 휜다',
+      steps: [
+        step('톱스핀', '빨리 가라앉는다', { kind: 'spin', dir: 'top', on: 'air', text: '공기를 위로 꺾는다' }),
+        step('백스핀', '천천히 떨어진다', { kind: 'spin', dir: 'back', on: 'air', text: '공기를 아래로 꺾는다' }),
+        step('옆 회전', '옆으로 휜다', { kind: 'spin', dir: 'back', on: 'air', above: true, text: '공기를 옆으로 꺾는다' }),
+        step('계산해 보기', '1초 뒤 얼마나 휠까', { kind: 'calc', rows: [['옆으로 미는 힘', `${EX.side} N`], ['공의 질량', `${EX.ballKg} kg`], ['가속도', `${EX.side} ÷ ${EX.ballKg} = ${airAcc} m/s²`]], ans: `1초 뒤 옆으로 ${(airAcc / 2).toFixed(2)} m` }),
+      ],
+      notes: [
+        '질문: 똑바로 보낸 공이 왜 휘어질까요? 손이나 발은 이미 떨어졌는데 무엇이 공을 밀까요?',
+        '왜: 공의 겉면에 붙은 공기는 공과 함께 돌면서 옆을 지나는 공기를 회전하는 쪽으로 끌어요. 그러면 공 뒤로 나가는 공기의 방향이 꺾여요. 공이 공기를 한쪽으로 밀었으니, 공기는 공을 반대쪽으로 밀어요. 이 힘을 마그누스 힘이라고 불러요.',
+        `계산: 옆으로 ${EX.side} N의 힘이 ${EX.ballKg} kg인 공에 계속 작용하면 가속도는 ${airAcc} m/s²예요. 1초 동안 옆으로 간 거리는 ${airAcc} × 1² ÷ 2 = ${(airAcc / 2).toFixed(2)} m예요. 계산을 위한 예시 숫자예요.`,
+        '흔한 실수: "갈라진 공기가 공 뒤에서 동시에 만나야 해서 한쪽이 빨라진다"는 설명이 널리 퍼져 있지만 사실이 아니에요. 공기를 꺾은 만큼 반대로 밀린다고 생각하면 돼요.',
+        '실제 공은 실밥 · 무늬와 속도에 따라 힘이 달라져요. 그림의 흐름은 방향을 보이려고 단순하게 그린 것이에요.',
+      ],
+      ref: NASA,
+    },
+    {
+      title: '회전 없는 공은 흔들린다',
+      steps: [
+        step('무회전', '길을 알기 어렵다', { kind: 'wobble', text: '같은 서브도 길이 달라진다' }),
+        step('속도도 맞아야', '빠르기만 해선 안 된다', { kind: 'calc', rows: [['실내 배구', '평균 17.8 m/s'], ['비치발리볼', '평균 15.1 m/s']], ans: '속도는 필요조건일 뿐', study: 'Reiser 외 2020 · 선수 12명의 플로터' }),
+      ],
+      notes: [
+        '회전이 거의 없는 공은 뒤쪽의 공기 흐름이 불안정해져서 미는 힘의 크기와 방향이 갑자기 바뀌어요. 그래서 공이 흔들리듯 날아가요.',
+        'Reiser 등(2020)은 실내와 비치의 뛰어난 선수 12명의 플로터 서브를 영상으로 쟀어요. 놓는 속도는 실내 평균 17.8 m/s, 비치 15.1 m/s였어요. 어느 정도의 속도가 필요하지만, 그 속도가 나온다고 늘 흔들리지는 않았어요. 흔들림은 좌우보다 위아래로 더 컸어요.',
+        '정확히 왜, 언제 흔들리는지는 아직 연구하는 중이에요. 처음 조건을 잘 알아도 미리 맞히기 어렵다고 해요.',
+      ],
+      ref: REISER,
+    },
+    {
+      title: '공기를 쓰려면',
+      steps: rowSteps(AIR_USE, ['톱스핀', '옆 회전', '무회전'], ['세게, 그래도 안에', '비껴 맞힌다', '가운데를 짧게']),
+      notes: [
+        '쓰는 법: 회전을 주려면 공의 중심에서 비껴 맞히고, 회전을 없애려면 한가운데를 맞혀요.',
+        '흔한 실수: 회전을 많이 주려고 너무 비껴 맞혀 공이 느려지기. 속도가 줄면 휘는 힘도 줄어요.',
+        '바람이 부는 운동장, 새 공과 헌 공에서도 길이 달라져요. 같은 공으로 비교해요.',
+      ],
+      ref: `${NASA} · ${REISER}`,
+    },
+  ],
+  asks: [{ q: '톱스핀이 걸린 공은 공기에서 어떤 힘을 받을까요?', options: ['위로 미는 힘', '아래로 미는 힘', '힘을 받지 않는다'], answer: 1, why: '공기를 위로 꺾으니 공은 아래로 밀린다', ref: NASA }],
+}
+
+export const PRINCIPLES = { ssc, force, impulse, chain, projectile, com, spin, air }
