@@ -1245,6 +1245,11 @@ attendance      { id, schoolYear, groupId, studentId, date, period?, status: 'ab
 - **심폐소생술의 원리** (2026-12-28, 묶음 `cpr`): 근거 = 「2025년 한국 심폐소생술 가이드라인」 전문(kacpr.org, 531쪽 PDF, **인쇄 쪽수 = PDF 쪽 − 18**). 숫자는 `tests/cprDeck.test.ts`의 `CHECKED` 표(값 · 쪽)에 있는 것만 쓸 수 있고, 새 숫자는 원문 확인 → 표에 넣기 → 자료 순서로. 일반인 대상 용어는 '자동심장충격기'(57쪽). `caution`(원리 자료 · 실습은 마네킹과 강사)은 표지 · 자료 화면 · 출처에 늘 보임
 - 다음: 근육 → 인체 지레(「운동역학」 메뉴) → 종목별 과학 원리
 
+### 6-53. 종목별 과학 원리 (2026-12-28~29 지시서, v1.50.0~v1.58.0)
+- 원리 카드 `src/data/principles.ts` `PRINCIPLES`(신장-단축 주기 · 힘 · 충격량 · 운동 사슬 · 투사체 · 무게중심 · 스핀 · 공기 · 균형 · 저항 · 회전)를 **한 번만 만들고 종목 자료가 장면째 가져다 쓴다**. 종목 자료는 `sljDeck` · `basketballDeck` · `volleyballDeck` · `soccerDeck` · `racketDecks` · `sprintDeck` · `gymDeck` · `swingDecks`(야구 · 핸드볼 · 테니스) · `restDecks`(줄넘기 · 플라잉디스크). `BODY_DECKS`에 넣으면 목록 · 종목 화면(`decksOfSport`, 같은 자료를 다른 종목에도 = `also`) · 슬라이드 · PPT에 자동으로 나온다
+- 동작 이름은 **운동학 용어**(무릎 신전 · 어깨 내회전 …, 2026-12-28 교사 요청), 처음 나올 때 노트에 쉬운 뜻풀이. 연구 숫자는 저자 · 연도 · 인원과 함께(`study`), 초록만 읽었으면 출처에 (초록), 만든 숫자는 '예시 숫자'. 출처 없는 '최적 각도 · 몇 % 향상'은 쓰지 않는다
+- 계산은 `src/lib/projectile.ts`, 시험 `tests/science.test.ts` · `tests/bodyDecks.test.ts`(제목 길이까지 — 파워포인트가 한국어를 낱말 중간에서 끊어서). 새 그림 종류는 `bodyDecks.ts` SciFig · `ScienceFigure.tsx` · `BodyFigure.tsx` 세 곳
+
 ### 6-49. 폰으로 기록 측정 1단계 (2026-12-27 지시서, 브랜치 `run-timer`, v1.42.0, 배포는 교사 허락 뒤)
 - 화면 `/tools/record`(`src/pages/tools/pose/RecordPage.tsx` · `LineEditor.tsx`), `/motion/#/tools/record`에서도 같은 화면(기기 저장소 안 엶). 계산 `src/lib/runTimer.ts`(시험 `tests/runTimer.test.ts`), 멀리 있는 사람 찾기 `src/lib/runDetect.ts`(시험 `tests/runDetect.test.ts`). 순서: 영상 → 선 맞추기 → 분석 → 결과(장면마다 고치기 · 앱/사람/스톱워치 비교표)
 - **인식기는 화면 전체를 줄여 봐서 10m 밖 사람을 한 장면도 못 찾는다**(시험 영상 놓침 100%) → 선으로 사람 크기를 어림하고 움직이는 사람 둘레만 잘라 IMAGE 방식으로 읽음(놓침 0%). 그래서 선 맞추기가 분석보다 먼저
