@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import changelog from '../public/changelog.json'
 import BodyFigure from '../src/components/BodyFigure'
 import { BOT_FAQ } from '../src/data/botFaq'
-import { bodyDeckOf, BODY_DECKS, type BodyFig } from '../src/data/bodyDecks'
+import { bodyDeckOf, BODY_DECKS, decksOfSport, type BodyFig } from '../src/data/bodyDecks'
 import { PRINCIPLES } from '../src/data/principles'
 import { sportOf } from '../src/data/sports'
 import { bodyPptSlides } from '../src/lib/bodySlides'
@@ -257,5 +257,26 @@ describe('체조 속 과학 원리', () => {
     const calc = PRINCIPLES.rotation.scenes[0].steps.map((s) => s.fig).find((f) => f.kind === 'calc')!
     expect(JSON.stringify(calc)).toContain('12 × 1 = 12')
     expect(JSON.stringify(calc)).toContain('12 ÷ 4 = 3')
+  })
+})
+
+describe('야구 · 핸드볼 · 테니스 속 과학 원리', () => {
+  it('종목 화면에서 열고 원리 카드를 가져다 쓴다', () => {
+    const [b, h, t] = ['baseball-batting', 'handball-shot', 'tennis-serve'].map((x) => bodyDeckOf(x)!)
+    expect([b.sport, h.sport, t.sport]).toEqual(['baseball', 'handball', 'tennis'])
+    expect(b.scenes).toContain(PRINCIPLES.rotation.scenes[0])
+    expect(h.scenes).toContain(PRINCIPLES.impulse.scenes[0])
+    expect(t.scenes).toContain(PRINCIPLES.air.scenes[0])
+  })
+  it('야구 타격은 소프트볼 · 티볼 화면에서도 열린다', () => {
+    expect(decksOfSport('softball').map((d) => d.id)).toEqual(['baseball-batting'])
+    expect(decksOfSport('teeball').map((d) => d.id)).toEqual(['baseball-batting'])
+    expect(decksOfSport('baseball')).toHaveLength(1)
+    expect(decksOfSport('nosuch')).toEqual([])
+  })
+  it('곧게 가는 서브는 약 2.61 m보다 높아야 서비스 칸(6.40 m)에 떨어진다', () => {
+    expect(overNet(11.885, 2.61, 0.914)).toBeCloseTo(6.4, 1)
+    expect(overNet(11.885, 2.5, 0.914)).toBeGreaterThan(6.4)
+    expect(overNet(11.885, 2.8, 0.914)).toBeLessThan(6.4)
   })
 })
