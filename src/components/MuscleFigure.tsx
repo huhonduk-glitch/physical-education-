@@ -1,4 +1,5 @@
 import type { MuscleFig } from '../data/bodyDecks'
+import { Body3d, FitBody, spot, type Stand } from './Body3d'
 import { Arrow, Frame, T, WHITE } from './bodyFigKit'
 
 /** 근육 그림 (직접 그린 SVG). 마이오신 = 파랑 굵은 막대, 액틴 = 주황 가는 막대, 칼슘 = 초록 점으로 모든 장에서 같다 */
@@ -8,7 +9,6 @@ const CA = '#5ff0a5'
 const YEL = '#ffd60a'
 const MUSCLE = '#d9535f'
 const MUSCLE_OFF = '#6b3b43'
-const TENDON = '#e9edf5'
 const BONE = '#f3e3cf'
 const DARK = '#12161d'
 const SUB = '#aeb6c4'
@@ -112,9 +112,7 @@ function Level({ fig }: { fig: Extract<MuscleFig, { kind: 'level' }> }) {
             <T x={92} y={50} s={42} a="start">{name}</T>
             {i === 0 && (
               <>
-                <path d="M20 190 H112 M358 190 H450" stroke={TENDON} strokeWidth={22} strokeLinecap="round" />
-                <path d="M92 190 Q160 96 235 96 Q310 96 378 190 Q310 284 235 284 Q160 284 92 190Z" fill={MUSCLE} />
-                {[-60, -30, 0, 30, 60].map((d) => <path key={d} d={`M112 190 Q235 ${190 + d * 2.2} 358 190`} fill="none" stroke="#8e2f3a" strokeWidth={5} />)}
+                <g transform="rotate(-90 235 190)"><FitBody n="thigh" x={105} y={-10} w={260} h={400} /></g>
               </>
             )}
             {i === 1 && (
@@ -276,27 +274,6 @@ function Atp({ fig }: { fig: Extract<MuscleFig, { kind: 'atp' }> }) {
 
 type XY = [number, number]
 const add = ([x, y]: XY, [dx, dy]: XY, k = 1): XY => [x + dx * k, y + dy * k]
-/** 두 점 사이 근육: 짧을수록 두껍다. 양 끝은 힘줄 */
-function Belly({ a, b, thick, on = true, tendon, bend = 0 }: { a: XY; b: XY; thick: number; on?: boolean; tendon?: boolean; bend?: number }) {
-  const len = Math.hypot(b[0] - a[0], b[1] - a[1])
-  const r = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI
-  const t = 52
-  return (
-    <g transform={`translate(${a[0]} ${a[1]}) rotate(${r})`}>
-      <path d={`M0 0 H${len}`} stroke={tendon ? YEL : TENDON} strokeWidth={tendon ? 22 : 16} strokeLinecap="round" />
-      <path d={`M${t} 0 C${len * 0.3} ${-thick + bend} ${len * 0.7} ${-thick + bend} ${len - t} 0 C${len * 0.7} ${thick + bend} ${len * 0.3} ${thick + bend} ${t} 0Z`} fill={on ? MUSCLE : MUSCLE_OFF} stroke={on ? WHITE : 'none'} strokeWidth={4} />
-      {[-0.4, 0, 0.4].map((k) => <path key={k} d={`M${t + 26} 0 Q${len / 2} ${k * thick * 1.7 + bend} ${len - t - 26} 0`} fill="none" stroke={on ? '#8e2f3a' : '#4a2a30'} strokeWidth={4} />)}
-    </g>
-  )
-}
-const Bone = ({ a, b, w = 34 }: { a: XY; b: XY; w?: number }) => (
-  <g>
-    <path d={`M${a[0]} ${a[1]} L${b[0]} ${b[1]}`} stroke={BONE} strokeWidth={w} strokeLinecap="round" />
-    <circle cx={a[0]} cy={a[1]} r={w * 0.72} fill={BONE} />
-    <circle cx={b[0]} cy={b[1]} r={w * 0.72} fill={BONE} />
-  </g>
-)
-
 /** 아래팔 각도 (수평에서 아래로 +) */
 const ARM = { up: -48, hold: 0, down: 46 }
 export function armOf(pose: keyof typeof ARM) {
@@ -308,30 +285,32 @@ export function armOf(pose: keyof typeof ARM) {
   return { dir, elbow, from, insert, hand: add(elbow, dir, 285), muscle: Math.hypot(insert[0] - from[0], insert[1] - from[1]) }
 }
 function Arm({ fig }: { fig: Extract<MuscleFig, { kind: 'arm' }> }) {
-  const { elbow, from, insert, hand, muscle } = armOf(fig.on)
+  const me: Stand = { n: ({ up: 'arm-up', hold: 'arm-bone', down: 'arm-down' } as const)[fig.on], j: 'elbow_r', to: [430, 440], m: 1000 }
+  const elbow = spot(me, 'elbow_r')
+  const hand = spot(me, 'knuckle_r')
+  const belly = spot(me, 'biceps_brachii:r')
   const names = { up: '짧아지며 든다', hold: '길이 그대로 버틴다', down: '늘어나며 천천히 내린다' }
-  const move = fig.on === 'up' ? -90 : 90
+  const lead = (y: number, to: XY, c: string) => <path d={`M372 ${y} L${to[0]} ${to[1]}`} stroke={c} strokeWidth={4} />
   return (
     <Frame title={`위팔두갈래근: ${fig.text ?? names[fig.on]}`}>
-      <Bone a={[400, 92]} b={elbow} w={44} />
-      <Bone a={elbow} b={hand} />
-      <Belly a={from} b={insert} thick={(330 * 82) / muscle} tendon={fig.lit === 'tendon'} />
-      <circle cx={elbow[0]} cy={elbow[1]} r={26} fill={fig.lit === 'joint' ? YEL : '#8d97a8'} stroke={DARK} strokeWidth={5} />
-      {/* 아령: 앞에서 본 원판 */}
-      <circle cx={hand[0]} cy={hand[1]} r={54} fill="#3a4250" stroke="#8d97a8" strokeWidth={8} />
-      <circle cx={hand[0]} cy={hand[1]} r={14} fill="#8d97a8" />
-      <T x={360} y={270} a="end" c={BONE}>위팔뼈</T>
-      <T x={360} y={420} a="end" c={fig.lit === 'joint' ? YEL : SUB}>팔꿈치 관절</T>
-      <T x={360} y={170} a="end" s={38} c="#ff9aa2">위팔두갈래근</T>
+      <Body3d {...me} />
+      {lead(200, belly, '#ff9aa2')}
+      {lead(320, [elbow[0] - 4, 330], BONE)}
+      {lead(440, elbow, fig.lit === 'joint' ? YEL : SUB)}
+      <circle cx={elbow[0]} cy={elbow[1]} r={fig.lit === 'joint' ? 40 : 18} fill={fig.lit === 'joint' ? YEL : '#8d97a8'} fillOpacity={0.4} stroke={fig.lit === 'joint' ? YEL : WHITE} strokeWidth={6} />
+      <T x={360} y={200} a="end" s={38} c="#ff9aa2">위팔두갈래근</T>
+      <T x={360} y={320} a="end" c={BONE}>위팔뼈</T>
+      <T x={360} y={440} a="end" c={fig.lit === 'joint' ? YEL : SUB}>팔꿈치 관절</T>
       {fig.lit === 'tendon' && (
         <>
-          <path d={`M${insert[0] + 10} ${insert[1] - 26} L620 300`} stroke={YEL} strokeWidth={5} />
-          <T x={600} y={272} a="start" s={38} c={YEL}>힘줄이 뼈를 당긴다</T>
+          <circle cx={elbow[0] + 46} cy={elbow[1] - 26} r={34} fill="none" stroke={YEL} strokeWidth={7} />
+          <path d={`M${elbow[0] + 74} ${elbow[1] - 50} L620 250`} stroke={YEL} strokeWidth={5} />
+          <T x={600} y={220} a="start" s={38} c={YEL}>힘줄이 뼈를 당긴다</T>
         </>
       )}
-      {fig.lit === 'muscle' && [[130, 90], [390, -90]].map(([y, r]) => <Arrow key={y} x={530} y={y} r={r} c={YEL} k={2.4} />)}
+      {fig.lit === 'muscle' && [[120, 90], [390, -90]].map(([y, r]) => <Arrow key={y} x={580} y={y} r={r} c={YEL} k={2.4} />)}
       {fig.on !== 'hold' && fig.lit !== 'tendon' ? (
-        <Arrow x={hand[0] + 100} y={hand[1]} r={move} c={YEL} k={3} />
+        <Arrow x={Math.min(930, hand[0] + 130)} y={hand[1]} r={fig.on === 'up' ? -90 : 90} c={YEL} k={3} />
       ) : (
         fig.on === 'hold' && !fig.lit && <T x={hand[0] + 90} y={hand[1]} a="start" s={38} c={YEL}>멈춤</T>
       )}
@@ -342,28 +321,21 @@ function Arm({ fig }: { fig: Extract<MuscleFig, { kind: 'arm' }> }) {
 
 /** 앉은 자세의 무릎: 허벅지뼈는 가로, 정강뼈가 돈다 */
 function Knee({ fig }: { fig: Extract<MuscleFig, { kind: 'knee' }> }) {
-  const deg = { bent: 92, mid: 48, straight: 6 }[fig.pose]
-  const rad = (deg * Math.PI) / 180
-  const dir: XY = [Math.cos(rad), Math.sin(rad)]
-  const front: XY = [Math.sin(rad), -Math.cos(rad)]
-  const knee: XY = [570, 260]
-  const n = Math.hypot(front[0], front[1] - 1) || 1
-  const patella = add(knee, [front[0] / n, (front[1] - 1) / n], 66)
-  const shin = add(add(knee, dir, 104), front, 24)
   const quad = fig.on !== 'ham'
+  const me: Stand = { n: quad ? `knee-${fig.pose}` : 'knee-ham', j: 'knee_r', to: [560, 250], m: 850 }
+  const [cap, shin] = [spot(me, 'patella:r'), spot(me, 'ankle_r')]
+  const mid: XY = [(560 + shin[0]) / 2, (250 + shin[1]) / 2]
+  const flat = fig.pose === 'straight'
   return (
     <Frame title={fig.text}>
-      <Belly a={[120, 306]} b={add(add(knee, dir, 88), front, -28)} thick={quad ? 40 : 66} on={!quad} />
-      <Bone a={[110, 260]} b={knee} w={48} />
-      <Bone a={knee} b={add(knee, dir, 330)} w={40} />
-      <Belly a={[120, 216]} b={patella} thick={quad ? 74 : 46} on={quad} tendon={fig.on === 'tendon'} />
-      <path d={`M${patella[0]} ${patella[1]} L${shin[0]} ${shin[1]}`} stroke={fig.on === 'tendon' ? YEL : TENDON} strokeWidth={20} strokeLinecap="round" />
-      <circle cx={patella[0]} cy={patella[1]} r={28} fill={BONE} stroke={DARK} strokeWidth={5} />
-      <T x={330} y={96} s={38} c={quad ? '#ff9aa2' : SUB}>넙다리네갈래근 (앞)</T>
+      <Body3d {...me} />
+      <T x={330} y={50} s={38} c={quad ? '#ff9aa2' : SUB}>넙다리네갈래근 (앞)</T>
       <T x={330} y={430} s={38} c={quad ? SUB : '#ff9aa2'}>넙다리뒤근육 (뒤)</T>
-      <T x={patella[0] + 40} y={patella[1] - 34} a="start" c={BONE}>무릎뼈</T>
-      <T x={add(knee, dir, 230)[0] + front[0] * 48} y={add(knee, dir, 230)[1] - (deg < 30 ? -70 : 0)} a="start" c={BONE}>정강뼈</T>
-      <T x={330} y={640} s={42} c={YEL}>{fig.text}</T>
+      <path d={`M330 74 V150 M330 406 V${quad ? 330 : 310}`} stroke={WHITE} strokeOpacity={0.6} strokeWidth={4} />
+      {fig.on === 'tendon' && <circle cx={cap[0] + 12} cy={cap[1] + 22} r={52} fill="none" stroke={YEL} strokeWidth={8} />}
+      <T x={cap[0] + 70} y={cap[1] - 50} a="start" c={fig.on === 'tendon' ? YEL : BONE}>무릎뼈</T>
+      <T x={mid[0] + (flat ? 0 : 80)} y={mid[1] + (flat ? 100 : 0)} a={flat ? 'middle' : 'start'} c={BONE}>정강뼈</T>
+      <T x={300} y={640} s={42} c={YEL}>{fig.text}</T>
     </Frame>
   )
 }

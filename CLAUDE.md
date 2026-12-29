@@ -1281,3 +1281,8 @@ attendance      { id, schoolYear, groupId, studentId, date, period?, status: 'ab
 - 누가기록 보드: 보기 4개(기록표 · 출결 · 학생별 · 다른 입력 방식 = 카드 · 항목 · 체크표). 기록표의 입력 도구는 `createPortal`로 보기 탭과 같은 줄에 놓는다(탭이 다시 그려지지 않게). 묶음(출결 · 칭찬 · 지도)을 누르면 첫 항목이 바로 골라진다
 - 지도 횟수는 [학생별]과 기록 창에만. 명단 · 카드 · 기록표 머리에는 띄우지 않는다. 점호 · 역할 · 빠른 입력은 [⋯]
 - 시험 `tests/seteukWorkspace.test.tsx` · `tests/recordsWorkspace.test.tsx`
+
+### 6-54. 수업자료 3D 해부 그림 (2026-12-29 교사 「운동생리학 운동역학 자료 너무 허접해」, 브랜치 `body3d-figures`, v1.62.0, 배포는 교사 허락 뒤)
+- 그림 `public/body3d/*.webp`(104장) · 크기와 관절 자리 `src/data/body3d.json`은 **손으로 고치지 않고** 도구로 만든다: `node scripts/body3d/serve.mjs` → `http://localhost:4180/`을 열고 콘솔에서 `saveAll()`(약 40초, 저장까지 함). 자세 · 밝힐 근육 · 도구는 `scripts/body3d/shots.js`. 3D 모형은 옆 폴더 `../body-viewer/public/*.glb`를 읽기만 한다(그 폴더가 없으면 못 만듦)
+- 앱에서는 `src/components/Body3d.tsx`(`Body3d` 관절을 정한 자리에 놓기 · `spot` 관절 자리 계산), 세 줄 카드의 동작 그림 짝은 `src/data/rowPics.ts`(설명 글이 열쇠라 글을 고치면 같이 고침, 시험 `tests/rowPics.test.ts`)
+- PPT는 `sportPptx.ts` `withImages`가 SVG 속 그림을 data 주소로 바꿔 넣는다. 출처 `MODEL_SOURCE`(BodyParts3D, CC BY 4.0)는 지우지 않는다

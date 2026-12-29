@@ -74,7 +74,21 @@ function fadePng(hex: string): string {
   return c.toDataURL('image/png')
 }
 
-export const svgPng = (svg: string, w: number) => toPng(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace('<svg ', `<svg width="${w}" `))}`, w)
+/** SVG를 그림으로 바꿀 때는 바깥 그림을 못 읽으므로 3D 해부 그림(webp)을 글자로 바꿔 안에 넣는다 */
+const inline = new Map<string, Promise<string>>()
+const dataUri = (src: string) => {
+  if (!inline.has(src)) inline.set(src, fetch(src).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(src)))).then((b) => new Promise<string>((ok, fail) => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.onerror = fail; f.readAsDataURL(b) })))
+  return inline.get(src)!
+}
+async function withImages(svg: string): Promise<string> {
+  const srcs = [...new Set([...svg.matchAll(/href="([^"]+\.webp)"/g)].map((m) => m[1]))]
+  const data = await Promise.all(srcs.map(dataUri))
+  return srcs.reduce((s, src, i) => s.replaceAll(`href="${src}"`, `href="${data[i]}"`), svg)
+}
+export const svgPng = async (raw: string, w: number) => {
+  const svg = await withImages(raw)
+  return toPng(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace('<svg ', `<svg width="${w}" `))}`, w)
+}
 const visualPng = (v: Visual) => svgPng(renderToStaticMarkup(createElement(RuleVisual, { v })), 1200)
 const courtPng = (court: CourtId) => svgPng(renderToStaticMarkup(createElement(CourtDiagram, { court })), 1600)
 

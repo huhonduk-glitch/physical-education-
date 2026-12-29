@@ -7,7 +7,7 @@ import { BOT_FAQ } from '../src/data/botFaq'
 import { bodyDeckOf, BODY_DECKS, decksOfSport, type BodyFig } from '../src/data/bodyDecks'
 import { PRINCIPLES } from '../src/data/principles'
 import { sportOf } from '../src/data/sports'
-import { bodyPptSlides } from '../src/lib/bodySlides'
+import { bodyPptSlides, MODEL_SOURCE } from '../src/lib/bodySlides'
 import { at, bestAngle, easiestShot, airTime, fall, overNet, range, shot, slowed } from '../src/lib/projectile'
 
 describe('투사체 계산', () => {
@@ -115,7 +115,7 @@ describe('제자리멀리뛰기 속 과학 원리', () => {
   it('PPT 출처는 한 장에 8개까지, 빠지는 것 없이 나눈다', () => {
     const src = bodyPptSlides(deck()).flatMap((s) => (s.kind === 'sources' ? [s.sources] : []))
     expect(src.length).toBe(2)
-    expect(src.flat()).toEqual(deck().sources)
+    expect(src.flat()).toEqual([...deck().sources, MODEL_SOURCE])
     for (const x of src) expect(x.length).toBeLessThanOrEqual(8)
   })
   it('그림마다 글자가 30 이상(PPT 18pt)이고 화면 밖으로 나가지 않는다', () => {

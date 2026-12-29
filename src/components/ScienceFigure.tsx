@@ -1,16 +1,17 @@
 import type { ReactNode } from 'react'
 import type { SciFig } from '../data/bodyDecks'
 import { at, fall, FREE_THROW, overNet, range, SHUTTLE, slowed, RING, shot } from '../lib/projectile'
+import { ROW_PICS } from '../data/rowPics'
+import { Body3d, FitBody, spot, type Pose, type Stand } from './Body3d'
 import { Arrow, Frame, T, WHITE } from './bodyFigKit'
 
-/** 종목 속 과학 원리 그림. 사람 모습은 그리지 않고 다리뼈 · 무게중심 · 힘 · 길만 보여 준다 */
+/** 종목 속 과학 원리 그림. 사람은 3D 해부 모형 그림(Body3d), 힘 · 길 · 무게중심은 그 위에 그린다 */
 type XY = [number, number]
 const YEL = '#ffd60a'
 const BLUE = '#6ea8ff'
 const RED = '#ff6b74'
 const GREEN = '#5ff0a5'
 const SUB = '#aeb6c4'
-const BONE = '#f3e3cf'
 const DARK = '#12161d'
 const TONES = [BLUE, YEL, GREEN]
 
@@ -35,52 +36,34 @@ const Com = ({ p, c = YEL }: { p: XY; c?: string }) => (
 )
 
 /* ───────── 다리 ───────── */
-const LEG = {
-  stand: { hip: [440, 152], knee: [455, 352], ankle: [430, 549], toe: [545, 588], heel: [395, 588] },
-  squat: { hip: [370, 330], knee: [560, 398], ankle: [430, 549], toe: [545, 588], heel: [395, 588] },
-  drive: { hip: [486, 210], knee: [562, 395], ankle: [436, 545], toe: [545, 588], heel: [398, 586] },
-  off: { hip: [742, 178], knee: [612, 332], ankle: [480, 485], toe: [545, 588], heel: [440, 512] },
-} satisfies Record<string, Record<string, XY>>
+/** 1 m = 300 (서서 팔을 든 몸까지 들어가는 크기), 발가락 뿌리를 바닥에 */
+const LEG = { stand: 'stand', squat: 'squat-still', drive: 'drive', off: 'takeoff' } as const
 type Joint = 'hip' | 'knee' | 'ankle'
 const JOINT: Record<Joint, string> = { hip: '고관절', knee: '무릎', ankle: '발목' }
-
-function Leg({ pose, on = [], names }: { pose: keyof typeof LEG; on?: Joint[]; names?: boolean }) {
-  const p = LEG[pose]
-  return (
-    <g>
-      <path d={`M${p.heel} L${p.ankle} L${p.toe}Z`} fill={BONE} stroke={BONE} strokeWidth={22} strokeLinejoin="round" />
-      <Line a={p.ankle} b={p.knee} c={BONE} w={36} />
-      <Line a={p.knee} b={p.hip} c={BONE} w={44} />
-      {(['hip', 'knee', 'ankle'] as const).map((j) => {
-        const [x, y] = p[j]
-        const lit = on.includes(j)
-        const left = j === 'hip' && pose !== 'off' ? true : j === 'ankle'
-        return (
-          <g key={j}>
-            <circle cx={x} cy={y} r={lit ? 40 : 28} fill={lit ? YEL : '#c9b9a4'} stroke={DARK} strokeWidth={5} />
-            {names && <T x={left ? x - 60 : x + 60} y={y} a={left ? 'end' : 'start'} s={40} c={lit ? YEL : SUB}>{JOINT[j]}</T>}
-          </g>
-        )
-      })}
-    </g>
-  )
-}
+const Dot = ({ p, name, left, lit }: { p: XY; name?: string; left?: boolean; lit: boolean }) => (
+  <g>
+    <circle cx={p[0]} cy={p[1]} r={lit ? 26 : 15} fill={lit ? YEL : WHITE} fillOpacity={lit ? 0.35 : 0.25} stroke={lit ? YEL : WHITE} strokeWidth={lit ? 7 : 4} />
+    {name && <Line a={[p[0] + (left ? -28 : 28), p[1]]} b={[p[0] + (left ? -84 : 84), p[1]]} c={lit ? YEL : SUB} w={4} />}
+    {name && <T x={p[0] + (left ? -96 : 96)} y={p[1]} a={left ? 'end' : 'start'} s={40} c={lit ? YEL : SUB}>{name}</T>}
+  </g>
+)
 
 function LegFig({ fig }: { fig: Extract<SciFig, { kind: 'leg' }> }) {
-  const toe = LEG[fig.pose].toe as XY
+  const toe: XY = [fig.pose === 'off' ? 340 : 500, 596]
+  const me: Stand = { n: LEG[fig.pose], j: 'toe_r', to: toe, m: 310 }
   const tip: XY = [toe[0] + 210, toe[1] - 330]
   return (
     <Frame title={fig.text}>
-      <Ground />
-      <Leg pose={fig.pose} on={fig.on} names={!!fig.on} />
+      <Body3d {...me} />
+      {fig.on && (['hip', 'knee', 'ankle'] as const).map((j) => <Dot key={j} p={spot(me, `${j}_r`)} name={JOINT[j]} left={j !== 'knee'} lit={fig.on!.includes(j)} />)}
       {fig.force === 'me' || fig.force === 'pair' ? (
         <>
           <Force a={[toe[0] - 10, 612]} b={[toe[0] - 62, 692]} c={BLUE} w={16} />
-          <T x={toe[0] - 90} y={645} a="end" s={36} c={BLUE}>내가 땅을 민다</T>
+          <T x={toe[0] - 90} y={652} a="end" s={36} c={BLUE}>내가 땅을 민다</T>
         </>
       ) : null}
       {fig.force === 'pair' || fig.force === 'split' ? <Force a={toe} b={tip} c={YEL} /> : null}
-      {fig.force === 'pair' && <T x={tip[0] + 20} y={tip[1] + 40} a="start" s={36} c={YEL}>땅이 민다</T>}
+      {fig.force === 'pair' && <T x={tip[0] + 34} y={tip[1] + 60} a="start" s={36} c={YEL}>땅이 민다</T>}
       {fig.force === 'split' && (
         <>
           <Force a={toe} b={[tip[0], toe[1]]} c={GREEN} w={14} />
@@ -96,7 +79,7 @@ function LegFig({ fig }: { fig: Extract<SciFig, { kind: 'leg' }> }) {
 
 /** SSC: 왼쪽 다리, 오른쪽 근육과 힘줄(용수철) */
 function Ssc({ fig }: { fig: Extract<SciFig, { kind: 'ssc' }> }) {
-  const m = { stretch: { pose: 'squat', top: 110, belly: 200, tendon: 210, text: '늘어나며 버틴다' }, turn: { pose: 'squat', top: 110, belly: 160, tendon: 250, text: '아주 짧은 전환' }, shorten: { pose: 'off', top: 170, belly: 130, tendon: 130, text: '짧아지며 민다' } }[fig.on] as { pose: 'squat' | 'off'; top: number; belly: number; tendon: number; text: string }
+  const m = { stretch: { pose: 'squat-back', top: 110, belly: 200, tendon: 210, text: '늘어나며 버틴다' }, turn: { pose: 'squat-back', top: 110, belly: 160, tendon: 250, text: '아주 짧은 전환' }, shorten: { pose: 'takeoff', top: 170, belly: 130, tendon: 130, text: '짧아지며 민다' } }[fig.on] as { pose: Pose; top: number; belly: number; tendon: number; text: string }
   const x = 790
   const y1 = m.top + m.belly
   const y2 = y1 + m.tendon
@@ -104,10 +87,7 @@ function Ssc({ fig }: { fig: Extract<SciFig, { kind: 'ssc' }> }) {
   const out = fig.on === 'stretch'
   return (
     <Frame title={`신장-단축 주기: ${m.text}`}>
-      <g transform="translate(-90 60) scale(.88)">
-        <Ground y={608} />
-        <Leg pose={m.pose} on={['hip', 'knee', 'ankle']} />
-      </g>
+      <Body3d n={m.pose} j="toe_r" to={[m.pose === 'takeoff' ? 90 : 380, 592]} m={300} />
       <rect x={640} y={24} width={336} height={590} rx={24} fill="#1b212b" />
       <path d={`M${x} ${m.top} Q${x + 74} ${m.top + m.belly / 2} ${x} ${y1} Q${x - 74} ${m.top + m.belly / 2} ${x} ${m.top}Z`} fill="#d9535f" stroke={WHITE} strokeWidth={3} />
       <path d={`M${zig.join(' L')}`} fill="none" stroke={fig.on === 'shorten' ? '#e9edf5' : YEL} strokeWidth={10} strokeLinejoin="round" />
@@ -126,6 +106,8 @@ function Ssc({ fig }: { fig: Extract<SciFig, { kind: 'ssc' }> }) {
 
 /* ───────── 글 카드 · 막대 · 계산 · 넓이 ───────── */
 function Rows({ fig }: { fig: Extract<SciFig, { kind: 'rows' }> }) {
+  const pics = fig.rows.map((r) => ROW_PICS[r[1]])
+  if (pics.every(Boolean)) return <PicRows fig={fig} pics={pics as Pose[]} />
   return (
     <Frame title={fig.rows.map((r) => r[0]).join(' · ')}>
       {fig.rows.map(([main, line], i) => {
@@ -143,6 +125,31 @@ function Rows({ fig }: { fig: Extract<SciFig, { kind: 'rows' }> }) {
           </g>
         )
       })}
+    </Frame>
+  )
+}
+/** 동작 세 장면을 나란히: 지금 장면은 크게 · 밝게, 아래에 이름과 설명 */
+function PicRows({ fig, pics }: { fig: Extract<SciFig, { kind: 'rows' }>; pics: Pose[] }) {
+  const [big, small, gap] = [472, 246, 18]
+  return (
+    <Frame title={fig.rows.map((r) => r[0]).join(' · ')}>
+      {pics.map((n, i) => {
+        const lit = fig.on === i + 1
+        const w = lit ? big : small
+        const x = i * (small + gap) + (i >= fig.on ? big - small : 0)
+        const y = lit ? 8 : 96
+        const h = 528 - y
+        return (
+          <g key={i}>
+            <rect x={x + 3} y={y} width={w - 6} height={h} rx={26} fill={lit ? '#1c2430' : '#171c25'} stroke={lit ? YEL : 'none'} strokeWidth={6} />
+            <FitBody n={n} x={x + 16} y={y + 16} w={w - 32} h={h - 24} o={lit ? 1 : 0.38} />
+            <circle cx={x + 46} cy={y + 44} r={28} fill={lit ? YEL : '#3a4250'} />
+            <T x={x + 46} y={y + 45} s={36} c={lit ? DARK : SUB}>{i + 1}</T>
+          </g>
+        )
+      })}
+      <T x={500} y={585} s={54} c={YEL}>{fig.rows[fig.on - 1][0]}</T>
+      <T x={500} y={654} s={38}>{fig.rows[fig.on - 1][1]}</T>
     </Frame>
   )
 }
@@ -471,17 +478,22 @@ function Net({ fig }: { fig: Extract<SciFig, { kind: 'net' }> }) {
 /* ───────── 달리기: 힘의 방향 ───────── */
 function Lean({ fig }: { fig: Extract<SciFig, { kind: 'lean' }> }) {
   const [c, s] = [Math.cos((fig.deg * Math.PI) / 180), Math.sin((fig.deg * Math.PI) / 180)]
-  const foot: XY = [110, 575]
-  const o: XY = [480, 575]
-  const k = 430 / 1000
+  const foot: XY = [90, 575]
+  const o: XY = [570, 575]
+  // 발에서 어깨까지의 선이 힘의 각도와 같게 몸을 돌린다
+  const pose = { n: fig.deg < 70 ? 'lean-push' : 'lean-run', j: 'toe_l', to: foot, m: 340 } as const
+  const up = spot(pose, 'shoulder_r')
+  const me: Stand = { ...pose, rot: (Math.atan2(foot[1] - up[1], up[0] - foot[0]) * 180) / Math.PI - fig.deg }
+  const hip = spot(me, 'hip_l')
+  const com: XY = [hip[0] + 40 * c, hip[1] - 40 * s]
+  const k = 0.4
   const [fx, fy] = [fig.n * c, fig.n * s]
   const tip: XY = [o[0] + fx * k, o[1] - fy * k]
   return (
     <Frame title={`${fig.text}: 앞으로 ${fx.toFixed(0)} N, 위로 ${fy.toFixed(0)} N`}>
       <Ground y={594} />
-      <Line a={foot} b={[foot[0] + 430 * c, foot[1] - 430 * s]} c={BONE} w={60} />
-      <Com p={[foot[0] + 250 * c, foot[1] - 250 * s]} />
-      <T x={foot[0] + 250 * c + 48} y={foot[1] - 250 * s + 20} a="start" s={34} c={YEL}>무게중심</T>
+      <Body3d {...me} />
+      <Com p={com} />
       <Line a={[tip[0], tip[1]]} b={[tip[0], o[1]]} c={SUB} w={4} dash />
       <Line a={[tip[0], tip[1]]} b={[o[0], tip[1]]} c={SUB} w={4} dash />
       <Force a={o} b={[o[0], tip[1]]} c={BLUE} w={12} />
@@ -514,15 +526,9 @@ function Tuck({ fig }: { fig: Extract<SciFig, { kind: 'tuck' }> }) {
   return (
     <Frame title={`${fig.text}: ${open ? '느리게' : '빠르게'} 돈다`}>
       {open ? (
-        <>
-          <Line a={[210, 310]} b={[590, 310]} c={BONE} w={62} />
-          {[240, 320, 480, 560].map((x) => <circle key={x} cx={x} cy={310} r={16} fill={RED} />)}
-        </>
+        <Body3d n="straight" j="hip_r" to={[370, 310]} m={240} rot={90} />
       ) : (
-        <>
-          <circle cx={400} cy={310} r={112} fill={BONE} />
-          {[[350, 270], [450, 270], [350, 350], [450, 350]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r={16} fill={RED} />)}
-        </>
+        <Body3d n="tuck-air" j="hip_r" to={[350, 390]} m={330} />
       )}
       <Com p={c} />
       {open ? arc(-75, -35) : [arc(-80, 0), arc(40, 120), arc(160, 240)]}
@@ -641,7 +647,12 @@ function Shuttle({ fig }: { fig: Extract<SciFig, { kind: 'shuttle' }> }) {
 
 /* ───────── 균형 · 차기 ───────── */
 function Base({ fig }: { fig: Extract<SciFig, { kind: 'base' }> }) {
-  const k = 480
+  const hand = fig.half < 0.1 // 물구나무: 손바닥이 기저면
+  const k = hand ? 255 : 330
+  const pose: Pose = hand ? 'handstand' : fig.turn ? 'curve' : fig.half > 0.2 ? 'wide' : 'narrow'
+  const lean = fig.turn || hand ? 0 : (Math.atan2(fig.com[0], fig.com[1]) * 180) / Math.PI
+  const foot: Stand = { n: pose, j: hand ? 'wrist_r' : fig.turn ? 'toe_l' : 'ankle_r', to: [500, 575], m: k, lean }
+  if (pose === 'narrow' || pose === 'wide') foot.to = [500 - (spot(foot, 'ankle_l')[0] - 500) / 2, 575]
   const [x, y] = [500 + fig.com[0] * k, 590 - fig.com[1] * k]
   const [a, b] = [500 - fig.half * k, 500 + fig.half * k]
   // 곡선을 돌 때(turn)는 땅이 안쪽으로도 밀어 기저면 밖으로 기울어도 버틴다
@@ -650,7 +661,7 @@ function Base({ fig }: { fig: Extract<SciFig, { kind: 'base' }> }) {
   return (
     <Frame title={`${fig.text}: ${ok ? '버틴다' : '넘어간다'}`}>
       <Ground y={594} />
-      <path d={`M${a} 580 L${x} ${y} L${b} 580Z`} fill="#4b6ea8" fillOpacity={0.45} stroke="#4b6ea8" strokeWidth={6} strokeLinejoin="round" />
+      <Body3d {...foot} />
       <Line a={[a, 594]} b={[b, 594]} c={c} w={20} />
       <Line a={[x, y]} b={[x, 580]} c={c} w={7} dash />
       <Com p={[x, y]} />
@@ -664,32 +675,19 @@ function Base({ fig }: { fig: Extract<SciFig, { kind: 'base' }> }) {
   )
 }
 /** 넓적다리 · 종아리 각도: 곧게 아래 = 0, 앞(오른쪽) = + */
-const KICK = { back: [-38, -118], thigh: [18, -72], hit: [30, 8] } as const
+const order = ['back', 'thigh', 'hit'] as const
 function Kick({ fig }: { fig: Extract<SciFig, { kind: 'kick' }> }) {
-  const hip: XY = [430, 170]
-  const end = (p: XY, deg: number, len: number): XY => [p[0] + Math.sin((deg * Math.PI) / 180) * len, p[1] + Math.cos((deg * Math.PI) / 180) * len]
-  const draw = (on: keyof typeof KICK, faint?: boolean) => {
-    const [t, s] = KICK[on]
-    const knee = end(hip, t, 205)
-    const ankle = end(knee, s, 205)
-    return (
-      <g key={on} opacity={faint ? 0.25 : 1}>
-        <Line a={ankle} b={end(ankle, s + 62, 78)} c={BONE} w={28} />
-        <Line a={knee} b={ankle} c={!faint && on === 'hit' ? YEL : BONE} w={34} />
-        <Line a={hip} b={knee} c={!faint && on === 'thigh' ? YEL : BONE} w={44} />
-        {[hip, knee, ankle].map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r={26} fill="#c9b9a4" stroke={DARK} strokeWidth={5} />)}
-      </g>
-    )
-  }
-  const order = ['back', 'thigh', 'hit'] as const
+  const at = (on: (typeof order)[number]): Stand => ({ n: `kick-${on}`, j: 'toe_l', to: [470, 592], m: 330 })
+  const hip = spot(at(fig.on), 'hip_r')
   return (
     <Frame title={fig.text}>
       <Ground y={600} />
-      <circle cx={715} cy={542} r={54} fill={WHITE} stroke={DARK} strokeWidth={5} />
-      {order.slice(0, order.indexOf(fig.on)).map((o) => draw(o, true))}
-      {draw(fig.on)}
-      <T x={470} y={130} a="start" s={36}>고관절</T>
-      {fig.on === 'hit' && <Force a={[790, 520]} b={[950, 440]} c={GREEN} />}
+      <circle cx={640} cy={560} r={36} fill={WHITE} stroke={DARK} strokeWidth={5} />
+      {order.slice(0, order.indexOf(fig.on)).map((o) => <Body3d key={o} {...at(o)} o={0.18} />)}
+      <Body3d {...at(fig.on)} />
+      <Dot p={hip} name="고관절" left lit={fig.on !== 'hit'} />
+      <Dot p={spot(at(fig.on), 'knee_r')} name="무릎" lit={fig.on !== 'back'} />
+      {fig.on === 'hit' && <Force a={[700, 540]} b={[900, 440]} c={GREEN} />}
       <T x={500} y={660} s={42} c={YEL}>{fig.text}</T>
     </Frame>
   )
@@ -717,16 +715,21 @@ function Strike({ fig }: { fig: Extract<SciFig, { kind: 'strike' }> }) {
 
 /* ───────── 멀리뛰기: 무게중심의 길과 발 ───────── */
 const LINE_X = 170
-const COM0: XY = [300, 300]
-const COM1: XY = [730, 400]
+const HEEL: XY = [880, 556]
+/** 몸 = 자세 그림 + 무게중심(고관절에서 조금 위 앞) */
+const J_OFF: Stand = { n: 'takeoff', j: 'toe_r', to: [LINE_X, 566], m: 240 }
+const J_LAND: Stand = { n: 'legs-forward', j: 'ankle_r', to: HEEL, m: 240 }
+const J_SIT: Stand = { n: 'land-sit', j: 'ankle_r', to: HEEL, m: 240 }
+const comOf = (s: Stand): XY => { const h = spot(s, 'hip_r'); return [h[0] + 0.07 * s.m, h[1] - 0.09 * s.m] }
+const [COM0, COM1] = [comOf(J_OFF), comOf(J_LAND)]
 /** 이륙 ~ 착지 무게중심 길 (2차 곡선) */
-const com = (s: number): XY => [COM0[0] + (COM1[0] - COM0[0]) * s, COM0[1] + (COM1[1] - COM0[1]) * s - 4 * 105 * s * (1 - s)]
-/** 몸은 방향만: 무게중심에서 발까지 */
-const Body = ({ c, f, faint }: { c: XY; f: XY; faint?: boolean }) => (
-  <g opacity={faint ? 0.35 : 1}>
-    <Line a={c} b={f} c="#4b6ea8" w={62} />
-    <circle cx={f[0]} cy={f[1]} r={20} fill={WHITE} />
-    <Com p={c} />
+const com = (s: number): XY => [COM0[0] + (COM1[0] - COM0[0]) * s, COM0[1] + (COM1[1] - COM0[1]) * s - 4 * 80 * s * (1 - s)]
+/** 무게중심이 c에 오도록 놓기 */
+const inAir = (n: Pose, c: XY): Stand => ({ n, j: 'hip_r', to: [c[0] - 0.07 * 240, c[1] + 0.09 * 240], m: 240 })
+const Body = ({ s, faint }: { s: Stand; faint?: boolean }) => (
+  <g opacity={faint ? 0.3 : 1}>
+    <Body3d {...s} />
+    <Com p={comOf(s)} />
   </g>
 )
 const Dim = ({ a, b, c, y, text }: { a: number; b: number; c: string; y: number; text: string }) => (
@@ -739,37 +742,39 @@ function Jump({ fig }: { fig: Extract<SciFig, { kind: 'jump' }> }) {
   const path = <path d={`M${Array.from({ length: 31 }, (_, i) => com(i / 30).join(' ')).join(' L')}`} fill="none" stroke={YEL} strokeWidth={8} strokeDasharray="18 12" />
   const line = <path d={`M${LINE_X} 500 V570`} stroke={WHITE} strokeWidth={10} />
   const { on } = fig
-  const heel: XY = [860, 548]
   let body: ReactNode
   if (on === 'air-back' || on === 'air-front') {
-    const c = com(0.55)
     body = (
       <>
         {path}
-        <Body c={c} f={on === 'air-back' ? [c[0] - 150, c[1] + 170] : [c[0] + 150, c[1] + 160]} />
+        <Body s={inAir(on === 'air-back' ? 'hang' : 'legs-forward', com(0.55))} />
       </>
     )
   } else if (on === 'reach' || on === 'sit') {
-    const c: XY = on === 'reach' ? [640, 370] : [560, 440]
+    const reach = on === 'reach'
+    const s = reach ? J_LAND : J_SIT
+    const c = comOf(s)
+    const seat = c[0] - 40
     body = (
       <>
-        <Body c={c} f={on === 'reach' ? [800, 548] : [860, 548]} />
-        <Force a={[c[0] + 40, c[1] - 40]} b={on === 'reach' ? [860, 260] : [c[0] + 60, 540]} c={on === 'reach' ? GREEN : RED} w={14} />
-        <T x={on === 'reach' ? 700 : 330} y={on === 'reach' ? 200 : 330} s={40} c={on === 'reach' ? GREEN : RED}>{on === 'reach' ? '무게중심이 발을 넘어간다' : '발을 못 넘고 주저앉는다'}</T>
-        {on === 'sit' && <Dim a={LINE_X} b={600} c={RED} y={600} text="기록이 짧아진다" />}
-        {on === 'reach' && <Dim a={LINE_X} b={800} c={GREEN} y={600} text="발뒤꿈치까지가 기록" />}
+        <Body s={s} />
+        <Force a={[c[0] + 40, c[1] - 20]} b={reach ? [930, 330] : [c[0] - 30, 560]} c={reach ? GREEN : RED} w={14} />
+        <T x={reach ? 560 : 330} y={reach ? 190 : 250} s={40} c={reach ? GREEN : RED}>{reach ? '무게중심이 발을 넘어간다' : '발을 못 넘고 주저앉는다'}</T>
+        {!reach && <Dim a={LINE_X} b={seat} c={RED} y={600} text="기록이 짧아진다" />}
+        {reach && <Dim a={LINE_X} b={HEEL[0]} c={GREEN} y={600} text="발뒤꿈치까지가 기록" />}
       </>
     )
   } else {
     const show = (p: typeof on) => on === 'all' || on === p
     body = (
       <>
+        {show('flight') && <Body3d {...inAir('hang', com(0.42))} o={on === 'all' ? 0.55 : 1} />}
         {path}
-        <Body c={COM0} f={[LINE_X, 548]} faint={!show('takeoff')} />
-        <Body c={COM1} f={heel} faint={!show('landing')} />
+        <Body s={J_OFF} faint={!show('takeoff')} />
+        <Body s={J_LAND} faint={!show('landing')} />
         {show('takeoff') && <Dim a={LINE_X} b={COM0[0]} c={BLUE} y={600} text="이륙" />}
         {show('flight') && <Dim a={COM0[0]} b={COM1[0]} c={YEL} y={600} text="비행" />}
-        {show('landing') && <Dim a={COM1[0]} b={heel[0]} c={GREEN} y={600} text="착지" />}
+        {show('landing') && <Dim a={COM1[0]} b={HEEL[0]} c={GREEN} y={600} text="착지" />}
       </>
     )
   }
