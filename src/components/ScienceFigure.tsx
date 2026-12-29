@@ -345,7 +345,7 @@ function Spin({ fig }: { fig: Extract<SciFig, { kind: 'spin' }> }) {
           </g>
         ))}
         <Force a={[620, 330]} b={[860, 330]} c={WHITE} />
-        <T x={880} y={280} a="end" s={34}>가는 방향</T>
+        <T x={880} y={262} a="end" s={34}>가는 방향</T>
         <Force a={[470, 330]} b={[470, tip]} c={YEL} w={22} />
         <Ball c={[470, 330]} r={110} back={back} />
         <T x={525} y={330 - s * 132} a="start" s={36} c={YEL}>{fig.above ? (back ? '왼쪽으로 미는 힘' : '오른쪽으로 미는 힘') : back ? '위로 미는 힘' : '아래로 미는 힘'}</T>
@@ -447,6 +447,79 @@ function Net({ fig }: { fig: Extract<SciFig, { kind: 'net' }> }) {
   )
 }
 
+/* ───────── 균형 · 차기 ───────── */
+function Base({ fig }: { fig: Extract<SciFig, { kind: 'base' }> }) {
+  const k = 480
+  const [x, y] = [500 + fig.com[0] * k, 590 - fig.com[1] * k]
+  const [a, b] = [500 - fig.half * k, 500 + fig.half * k]
+  const ok = Math.abs(fig.com[0]) <= fig.half
+  const c = ok ? GREEN : RED
+  return (
+    <Frame title={`${fig.text}: ${ok ? '버틴다' : '넘어간다'}`}>
+      <Ground y={594} />
+      <path d={`M${a} 580 L${x} ${y} L${b} 580Z`} fill="#4b6ea8" fillOpacity={0.45} stroke="#4b6ea8" strokeWidth={6} strokeLinejoin="round" />
+      <Line a={[a, 594]} b={[b, 594]} c={c} w={20} />
+      <Line a={[x, y]} b={[x, 580]} c={c} w={7} dash />
+      <Com p={[x, y]} />
+      <T x={x + 44} y={y} a="start" s={36} c={YEL}>무게중심</T>
+      <T x={a - 24} y={560} a="end" s={36} c={c}>기저면</T>
+      <T x={970} y={60} a="end" s={52} c={c}>{ok ? '버틴다' : '넘어간다'}</T>
+      <T x={500} y={660} s={40}>{fig.text}</T>
+    </Frame>
+  )
+}
+/** 넓적다리 · 종아리 각도: 곧게 아래 = 0, 앞(오른쪽) = + */
+const KICK = { back: [-38, -118], thigh: [18, -72], hit: [30, 8] } as const
+function Kick({ fig }: { fig: Extract<SciFig, { kind: 'kick' }> }) {
+  const hip: XY = [430, 170]
+  const end = (p: XY, deg: number, len: number): XY => [p[0] + Math.sin((deg * Math.PI) / 180) * len, p[1] + Math.cos((deg * Math.PI) / 180) * len]
+  const draw = (on: keyof typeof KICK, faint?: boolean) => {
+    const [t, s] = KICK[on]
+    const knee = end(hip, t, 205)
+    const ankle = end(knee, s, 205)
+    return (
+      <g key={on} opacity={faint ? 0.25 : 1}>
+        <Line a={ankle} b={end(ankle, s + 62, 78)} c={BONE} w={28} />
+        <Line a={knee} b={ankle} c={!faint && on === 'hit' ? YEL : BONE} w={34} />
+        <Line a={hip} b={knee} c={!faint && on === 'thigh' ? YEL : BONE} w={44} />
+        {[hip, knee, ankle].map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r={26} fill="#c9b9a4" stroke={DARK} strokeWidth={5} />)}
+      </g>
+    )
+  }
+  const order = ['back', 'thigh', 'hit'] as const
+  return (
+    <Frame title={fig.text}>
+      <Ground y={600} />
+      <circle cx={715} cy={542} r={54} fill={WHITE} stroke={DARK} strokeWidth={5} />
+      {order.slice(0, order.indexOf(fig.on)).map((o) => draw(o, true))}
+      {draw(fig.on)}
+      <T x={470} y={130} a="start" s={36}>고관절</T>
+      {fig.on === 'hit' && <Force a={[790, 520]} b={[950, 440]} c={GREEN} />}
+      <T x={500} y={660} s={42} c={YEL}>{fig.text}</T>
+    </Frame>
+  )
+}
+function Strike({ fig }: { fig: Extract<SciFig, { kind: 'strike' }> }) {
+  // 오른쪽으로 차 보내는 것을 위에서 본 그림: 차는 사람의 오른쪽 = 화면 아래
+  const s = { mid: 0, right: 1, left: -1 }[fig.at]
+  const y = 320 + s * 88
+  const mid = s === 0
+  const c = mid ? WHITE : YEL
+  return (
+    <Frame title={`${fig.text}: ${mid ? '돌지 않는다' : s > 0 ? '왼쪽으로 휜다' : '오른쪽으로 휜다'}`}>
+      <path d={`M560 320 ${mid ? 'H880' : `Q760 320 910 ${320 - s * 170}`}`} fill="none" stroke={c} strokeWidth={9} strokeDasharray="20 14" />
+      <Arrow x={mid ? 890 : 914} y={mid ? 320 : 320 - s * 176} r={mid ? 0 : -s * 48} c={c} k={2.6} />
+      {mid ? <circle cx={430} cy={320} r={140} fill="#ff9d5c" stroke={DARK} strokeWidth={5} /> : <Ball c={[430, 320]} r={140} back={s > 0} />}
+      <circle cx={430} cy={320} r={10} fill={DARK} />
+      <Force a={[90, y]} b={[430 - Math.sqrt(140 ** 2 - (s * 88) ** 2), y]} c={RED} w={20} />
+      <T x={90} y={y + (s < 0 ? -50 : 50)} a="start" s={36} c={RED}>차는 힘</T>
+      <T x={970} y={34} a="end" s={32} c={SUB}>위에서 본 모습</T>
+      <T x={500} y={570} s={50} c={c}>{mid ? '돌지 않는다' : s > 0 ? '왼쪽으로 휜다' : '오른쪽으로 휜다'}</T>
+      <T x={500} y={650} s={38}>{fig.text}</T>
+    </Frame>
+  )
+}
+
 /* ───────── 멀리뛰기: 무게중심의 길과 발 ───────── */
 const LINE_X = 170
 const COM0: XY = [300, 300]
@@ -542,6 +615,12 @@ export default function ScienceFigure({ fig }: { fig: SciFig }) {
       return <Wobble fig={fig} />
     case 'net':
       return <Net fig={fig} />
+    case 'base':
+      return <Base fig={fig} />
+    case 'kick':
+      return <Kick fig={fig} />
+    case 'strike':
+      return <Strike fig={fig} />
     case 'jump':
       return <Jump fig={fig} />
   }

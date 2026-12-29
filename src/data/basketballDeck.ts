@@ -1,10 +1,8 @@
 import { easiestShot, FREE_THROW, RING, shot } from '../lib/projectile'
-import type { BodyDeck, BodyFig, BodyStep } from './bodyDecks'
-import { PRINCIPLES as P } from './principles'
+import type { BodyDeck } from './bodyDecks'
+import { PRINCIPLES as P, rowSteps, step } from './principles'
 
 /** 농구 슛 속 과학 원리 (2026-12-29). 자유투 거리로 계산한다 */
-const step = (k: string, line: string, fig: BodyFig): BodyStep => ({ k, line, fig })
-const rows = (r: readonly (readonly [string, string])[], ks: string[], lines: string[]) => r.map((_, i) => step(ks[i], lines[i], { kind: 'rows', rows: r, on: i + 1 }))
 const FIBA = 'FIBA 규칙 2026 장비 1.2.1 · 표 1'
 const TRAN = 'Tran · Silverberg 2008, J Sports Sci'
 const NAKANO = 'Nakano 외 2020, Hum Mov Sci'
@@ -47,7 +45,7 @@ export const BASKETBALL_SHOT: BodyDeck = {
   scenes: [
     {
       title: '슛에서 정하는 세 가지',
-      steps: rows(THREE, ['속도', '각도', '회전'], ['얼마나 빠르게', '얼마나 높게', '어떻게 돌릴까']),
+      steps: rowSteps(THREE, ['속도', '각도', '회전'], ['얼마나 빠르게', '얼마나 높게', '어떻게 돌릴까']),
       notes: [
         '질문: 공이 손을 떠난 뒤에는 아무도 공을 건드리지 못해요. 그러면 들어갈지 안 들어갈지는 언제 정해질까요?',
         '손을 떠나는 순간의 속도 · 각도 · 회전, 그리고 놓는 자리가 정해요. 오늘은 이 세 가지를 하나씩 봐요.',
@@ -117,7 +115,7 @@ export const BASKETBALL_SHOT: BodyDeck = {
     P.chain.scenes[0],
     {
       title: '다리에서 손끝까지',
-      steps: rows(ARM, ['다리에서', '팔꿈치 신전', '손목 굴곡'], ['아래에서 위로', '팔을 편다', '손끝이 마지막']),
+      steps: rowSteps(ARM, ['다리에서', '팔꿈치 신전', '손목 굴곡'], ['아래에서 위로', '팔을 편다', '손끝이 마지막']),
       notes: [
         '슛도 다리에서 시작해요. 고관절(엉덩관절)과 무릎 신전, 발목 저측굴곡으로 올라온 속도를 팔꿈치 신전(팔 펴기)이 이어받고, 손목 굴곡(손바닥 쪽으로 굽히기)이 마무리해요.',
         'Li 등(2025)은 경험이 다른 30명이 4.8 m와 6.75 m에서 던지는 슛을 쟀어요. 경험이 많은 쪽이 공을 위로 보내는 속도가 더 컸어요.',
@@ -144,7 +142,7 @@ export const BASKETBALL_SHOT: BodyDeck = {
     P.spin.scenes[1],
     {
       title: '직접 해 보기',
-      steps: rows(TRY, ['높이 비교', '다리 비교', '까닭 쓰기'], ['다섯 번씩', '운동 사슬 확인', '원리와 잇기']),
+      steps: rowSteps(TRY, ['높이 비교', '다리 비교', '까닭 쓰기'], ['다섯 번씩', '운동 사슬 확인', '원리와 잇기']),
       notes: [
         '활동지: ① 같은 자리에서 낮게 · 보통 · 높게 다섯 번씩 던져 들어간 수를 적어요. ② 무릎을 굽히지 않고 다섯 번, 굽혔다 펴며 다섯 번 던져 비교해요. ③ 차이가 난 까닭을 오늘 배운 원리로 한 문장씩 써요.',
         '다섯 번은 적은 횟수라 우연히 달라질 수 있어요. 반 전체의 수를 모아 보면 더 믿을 만해요. 번호로만 적고 순위를 매기지 않아요.',
