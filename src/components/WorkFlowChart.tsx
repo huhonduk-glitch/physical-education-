@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AUTHOR_DOCS, AUTHOR_KIND_LABEL } from '../data/authorDocs'
-import { formsUrl } from '../data/formLinks'
+import { FORM_LINKS, formsUrl } from '../data/formLinks'
 import { FLOW_KIND, type FlowStep, type WorkFlow } from '../data/peFlows'
 import { WORK_DOCS, srcLabel, type WorkDoc, type WorkSrc } from '../data/peWork'
 import { listDocs, type StoredDocMeta } from '../db/docStore'
@@ -111,7 +111,7 @@ export function FormsLink({ id }: { id?: FlowId }) {
   if (!url) return null
   return (
     <a href={url} target="_blank" rel="noopener" className="btn btn-outline w-full print:hidden">
-      <Icon name="download" size={18} /> {id ? '이 업무 서식 받기' : '행정 서식 모두 받기'} (새 탭)
+      <Icon name="download" size={18} /> {id && FORM_LINKS[id] ? '이 업무 서식 받기' : '체육 업무 서식 모두 보기'} (새 탭)
     </a>
   )
 }

@@ -6,12 +6,12 @@ import type { FlowId } from './peFlows'
  * all = 전체 모음 폴더, 나머지 = 업무별 하위 폴더(없으면 all로)
  */
 export const FORM_LINKS: Partial<Record<FlowId | 'all', string>> = {
-  all: '',
+  all: 'https://drive.google.com/drive/folders/1xca2vBTjLQGWyAchqDFc5ILSPslo0eJ7',
   team: '',
-  club: '',
+  club: 'https://drive.google.com/drive/folders/1gHFHZUO8IUbdcHFQ-ZnTsiBUVl9oHmD7',
   committee: '',
-  sportsday: '',
-  paps: '',
-  clinic: '',
+  sportsday: 'https://drive.google.com/drive/folders/138t6uLj4AeZCyl9pbrqadQ3aVL05xyzd',
+  paps: 'https://drive.google.com/drive/folders/1aIjDTRxkTdg2Y9v05ri-SB4h4tb_PGy7',
+  clinic: 'https://drive.google.com/drive/folders/1aIjDTRxkTdg2Y9v05ri-SB4h4tb_PGy7',
 }
 export const formsUrl = (id?: FlowId, links = FORM_LINKS): string => (id && links[id]) || links.all || ''
