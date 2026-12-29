@@ -511,6 +511,7 @@ export default function BodyFigure({ fig }: { fig: BodyFig }) {
     case 'spin':
     case 'wobble':
     case 'net':
+    case 'lean':
     case 'slow':
     case 'shuttle':
     case 'base':

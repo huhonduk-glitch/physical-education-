@@ -465,6 +465,33 @@ function Net({ fig }: { fig: Extract<SciFig, { kind: 'net' }> }) {
   )
 }
 
+/* ───────── 달리기: 힘의 방향 ───────── */
+function Lean({ fig }: { fig: Extract<SciFig, { kind: 'lean' }> }) {
+  const [c, s] = [Math.cos((fig.deg * Math.PI) / 180), Math.sin((fig.deg * Math.PI) / 180)]
+  const foot: XY = [110, 575]
+  const o: XY = [480, 575]
+  const k = 430 / 1000
+  const [fx, fy] = [fig.n * c, fig.n * s]
+  const tip: XY = [o[0] + fx * k, o[1] - fy * k]
+  return (
+    <Frame title={`${fig.text}: 앞으로 ${fx.toFixed(0)} N, 위로 ${fy.toFixed(0)} N`}>
+      <Ground y={594} />
+      <Line a={foot} b={[foot[0] + 430 * c, foot[1] - 430 * s]} c={BONE} w={60} />
+      <Com p={[foot[0] + 250 * c, foot[1] - 250 * s]} />
+      <T x={foot[0] + 250 * c + 48} y={foot[1] - 250 * s + 20} a="start" s={34} c={YEL}>무게중심</T>
+      <Line a={[tip[0], tip[1]]} b={[tip[0], o[1]]} c={SUB} w={4} dash />
+      <Line a={[tip[0], tip[1]]} b={[o[0], tip[1]]} c={SUB} w={4} dash />
+      <Force a={o} b={[o[0], tip[1]]} c={BLUE} w={12} />
+      <Force a={o} b={[tip[0], o[1]]} c={GREEN} w={20} />
+      <Force a={o} b={tip} c={YEL} w={16} />
+      <T x={970} y={50} a="end" s={38} c={YEL}>{`땅이 미는 힘 ${fig.n} N`}</T>
+      <T x={970} y={300} a="end" s={36} c={BLUE}>{`위로 ${fy.toFixed(0)} N`}</T>
+      <T x={970} y={500} a="end" s={40} c={GREEN}>{`앞으로 ${fx.toFixed(0)} N`}</T>
+      <T x={500} y={655} s={42} c={YEL}>{fig.text}</T>
+    </Frame>
+  )
+}
+
 /* ───────── 공기 저항 ───────── */
 function Slow({ fig }: { fig: Extract<SciFig, { kind: 'slow' }> }) {
   const xy = (x: number, v: number): XY => [120 + x * 80, 560 - v * 8.6]
@@ -532,7 +559,8 @@ function Base({ fig }: { fig: Extract<SciFig, { kind: 'base' }> }) {
   const k = 480
   const [x, y] = [500 + fig.com[0] * k, 590 - fig.com[1] * k]
   const [a, b] = [500 - fig.half * k, 500 + fig.half * k]
-  const ok = Math.abs(fig.com[0]) <= fig.half
+  // 곡선을 돌 때(turn)는 땅이 안쪽으로도 밀어 기저면 밖으로 기울어도 버틴다
+  const ok = fig.turn || Math.abs(fig.com[0]) <= fig.half
   const c = ok ? GREEN : RED
   return (
     <Frame title={`${fig.text}: ${ok ? '버틴다' : '넘어간다'}`}>
@@ -542,8 +570,10 @@ function Base({ fig }: { fig: Extract<SciFig, { kind: 'base' }> }) {
       <Line a={[x, y]} b={[x, 580]} c={c} w={7} dash />
       <Com p={[x, y]} />
       <T x={x + 44} y={y} a="start" s={36} c={YEL}>무게중심</T>
-      <T x={a - 24} y={560} a="end" s={36} c={c}>기저면</T>
-      <T x={970} y={60} a="end" s={52} c={c}>{ok ? '버틴다' : '넘어간다'}</T>
+      {!fig.turn && <T x={a - 24} y={560} a="end" s={36} c={c}>기저면</T>}
+      <T x={970} y={60} a="end" s={52} c={c}>{fig.turn ? '돌면서 버틴다' : ok ? '버틴다' : '넘어간다'}</T>
+      {fig.turn && <Force a={[b + 190, 540]} b={[b + 30, 540]} c={GREEN} />}
+      {fig.turn && <T x={970} y={480} a="end" s={36} c={GREEN}>안쪽으로 미는 힘</T>}
       <T x={500} y={660} s={40}>{fig.text}</T>
     </Frame>
   )
@@ -695,6 +725,8 @@ export default function ScienceFigure({ fig }: { fig: SciFig }) {
       return <Wobble fig={fig} />
     case 'net':
       return <Net fig={fig} />
+    case 'lean':
+      return <Lean fig={fig} />
     case 'slow':
       return <Slow fig={fig} />
     case 'shuttle':

@@ -2,6 +2,7 @@ import { LEVER_DECK } from './leverDeck'
 import { MUSCLE } from './muscleDeck'
 import { BASKETBALL_SHOT } from './basketballDeck'
 import { BADMINTON_SMASH, TABLE_TENNIS_DRIVE } from './racketDecks'
+import { SPRINT_RUN } from './sprintDeck'
 import { SOCCER_KICK } from './soccerDeck'
 import { VOLLEYBALL_SKILLS } from './volleyballDeck'
 import { STANDING_LONG_JUMP } from './sljDeck'
@@ -71,12 +72,14 @@ export type SciFig =
   | { kind: 'wobble'; text: string }
   /** 네트 위를 곧게 넘는 공. h = 때리는 높이(m), 네트 1 m 앞에서 */
   | { kind: 'net'; net: number; hits: readonly { h: number; tone?: number }[]; text: string }
+  /** 땅이 미는 힘 n(N)을 앞 · 위로 나눔. deg = 바닥에서 잰 각도 */
+  | { kind: 'lean'; deg: number; n: number; text: string }
   /** 셔틀콕이 거리에 따라 느려지는 그래프. air = 저항이 있는 선도 그린다 */
   | { kind: 'slow'; v: number; air?: boolean; marks?: readonly number[]; text: string }
   /** 셔틀콕이 맞은 뒤 돌아서는 모습 */
   | { kind: 'shuttle'; on: 'hit' | 'turn' | 'fly'; text: string }
   /** 기저면(가운데에서 양옆 half m)과 무게중심 [옆, 높이] m */
-  | { kind: 'base'; half: number; com: readonly [number, number]; text: string }
+  | { kind: 'base'; half: number; com: readonly [number, number]; turn?: boolean; text: string }
   /** 차는 다리: 뒤로 → 넓적다리 → 종아리 */
   | { kind: 'kick'; on: 'back' | 'thigh' | 'hit'; text: string }
   /** 위에서 본 공, 차는 자리 (차는 사람 기준) */
@@ -515,7 +518,7 @@ const CPR: BodyDeck = {
   ],
 }
 
-export const BODY_DECKS: BodyDeck[] = [CIRCULATION, CPR, MUSCLE, LEVER_DECK, STANDING_LONG_JUMP, BASKETBALL_SHOT, VOLLEYBALL_SKILLS, SOCCER_KICK, BADMINTON_SMASH, TABLE_TENNIS_DRIVE]
+export const BODY_DECKS: BodyDeck[] = [CIRCULATION, CPR, MUSCLE, LEVER_DECK, STANDING_LONG_JUMP, BASKETBALL_SHOT, VOLLEYBALL_SKILLS, SOCCER_KICK, BADMINTON_SMASH, TABLE_TENNIS_DRIVE, SPRINT_RUN]
 /** 운동생리학은 /body, 운동역학은 /mechanics */
 export const deckPath = (d: BodyDeck) => `/${d.field ? 'mechanics' : 'body'}/${d.id}`
 /** 답을 보일 때: 물음표를 이름으로 */
