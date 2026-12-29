@@ -59,7 +59,7 @@ export default function SurveyPage() {
       <PageHeader title="설문 · 자기평가" sub={`${year}학년도 · ${list.length}개`} back />
       <div className="page space-y-4 pb-10">
         <p className="rounded-2xl bg-fill px-4 py-2 text-[0.85rem] font-semibold text-ink-3">
-          구글 설문 응답 시트를 첫 줄(질문 줄)부터 복사해 붙여 넣으면 학번 · 이름으로 학생을 찾아 보관해요. 세특 쓰기 편집 창에 <b>학생이 쓴 글(참고만)</b>으로 보이고, 초안 · AI에는 넣지 않아요 — 기재요령상 학생이 써 낸 글은 참고만 하고 그대로 옮기지 않아요.
+          구글 설문 응답 시트를 첫 줄(질문 줄)부터 복사해 붙여 넣으면 학번 · 이름으로 학생을 찾아 보관해요. 세특 쓰기 편집 창에 <b>학생이 쓴 글(참고만)</b>으로 보이고, [근거로 쓰기]로 확인해 넣은 내용만 초안에 반영돼요 — 기재요령상 학생이 써 낸 글은 그대로 옮기지 않아요.
         </p>
 
         {!readOnly &&

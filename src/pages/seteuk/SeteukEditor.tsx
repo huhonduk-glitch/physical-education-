@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import BottomSheet from '../../components/BottomSheet'
+import Collapse from '../../components/Collapse'
 import Icon from '../../components/Icon'
 import { db } from '../../db/db'
 import type { StudentBasis } from '../../db/seteukLevelRepo'
-import { applyAi, canConfirm, confirmDraft, saveDraftFromBasis, saveText, setAiConfirm, setLevel, toggleMark, unconfirm } from '../../db/seteukRepo'
+import { addExtra, applyAi, canConfirm, confirmDraft, removeExtra, saveDraftFromBasis, saveText, setAiConfirm, setBytes, setLevel, toggleMark, unconfirm } from '../../db/seteukRepo'
 import type { ClassGroup, SeteukDraft } from '../../db/types'
-import { AiError, draftPrompt, manualPromptText, maskNames, polishPrompt, reviewPrompt, runAi } from '../../lib/aiPolish'
+import { AiError, draftPrompt, manualPromptText, maskFree, maskNames, polishPrompt, reviewPrompt, runAi, runFitted } from '../../lib/aiPolish'
 import { copyText } from '../../lib/download'
 import { memberNo } from '../../lib/groups'
 import { AI_CONFIRM_ITEMS, countText, SETEUK_MAX_BYTES } from '../../lib/seteukCheck'
@@ -17,7 +18,8 @@ import { useApp } from '../../state/AppContext'
 import { aiSettingsOf } from './AiSetupCard'
 import GuidelineGuideSheet from './GuidelineGuideSheet'
 import ReviewPanel from './ReviewPanel'
-import { aiEvidence, basisKeyFor, LEVEL_TONE } from './seteukShared'
+import SourceChips from './SourceChips'
+import { aiEvidence, aiStandards, basisKeyFor, LEVEL_TONE } from './seteukShared'
 import { answersOf } from '../../lib/survey'
 
 interface Props {
@@ -31,6 +33,8 @@ interface Props {
   frame: LevelFrame
   /** 이 반 학생 이름 전부 (AI로 보낼 때 가린다) */
   names: string[]
+  /** 이 기기 명렬의 모든 학생 이름 (문체 예시 · 추가 요청 속 이름 가리기) */
+  allNames?: string[]
   /** PC 2단 분할 오른쪽 패널로 상시 표시할 때 true */
   inline?: boolean
   /** 이전 · 다음 학생 이동 (목록 순) */
@@ -60,6 +64,7 @@ export default function SeteukEditor({
   levelCount,
   frame,
   names,
+  allNames = [],
   inline,
   onPrev,
   onNext,
@@ -86,6 +91,8 @@ export default function SeteukEditor({
   const [request, setRequest] = useState('')
   const [reasons, setReasons] = useState<string[]>([])
   const [pasteBox, setPasteBox] = useState<string | null>(null)
+  const [goal, setGoal] = useState<{ min: string; max: string } | null>(null)
+  const goalOk = !!goal && Number(goal.max) > Number(goal.min) && Number(goal.max) <= SETEUK_MAX_BYTES
 
   // 학생 전환 · 창 닫기 시 아직 저장되지 않은 글 자동 저장
   const textRef = useRef(text)
@@ -104,10 +111,11 @@ export default function SeteukEditor({
 
   const important = draft?.important ?? []
   const excluded = draft?.excluded ?? []
+  const extra = settings.seteukOff.includes('student') ? [] : (draft?.extra ?? [])
   // 근거 목록: 기록 · 수행평가 메모 + 받은 등급 기준 문장 + 수업 역할 (#번호는 이 순서)
-  const items = [...basis.evidence.map((e) => ({ id: e.id, text: e.text })), ...basis.parts.filter((p) => p.kind === 'assess' || p.kind === 'role').map((p) => ({ id: p.id, text: p.text }))]
+  const items = [...basis.evidence.map((e) => ({ id: e.id, text: e.text })), ...basis.parts.filter((p) => p.kind === 'assess' || p.kind === 'inquiry' || p.kind === 'role').map((p) => ({ id: p.id, text: p.text })), ...extra.map((x) => ({ id: x.id, text: `${x.kind} (확인함) — ${x.text}` }))]
   const used = items.filter((i) => !excluded.includes(i.id))
-  const curKey = basisKeyFor(basis, excluded)
+  const curKey = basisKeyFor(basis, excluded, extra)
   const stale = !!draft?.basisKey && draft.basisKey !== curKey && draft.status !== 'confirmed'
   const picked = partsForLevel(basis.parts, { maxParts: frame.maxParts, important, excluded })
 
@@ -150,11 +158,14 @@ export default function SeteukEditor({
   const ai$ = aiSettingsOf(settings)
   const manual = ai$.provider === 'manual'
   const ready = ai$.provider === 'claude' ? !!ai$.claudeApiKey : ai$.provider === 'openrouter' ? !!(ai$.openrouterApiKey && ai$.openrouterModel) : true
-  const evidenceForAi = aiEvidence(basis, { important, excluded, names })
+  const evidenceForAi = aiEvidence(basis, { important, excluded, names, extra })
+  const style = maskFree(ai$.styleExamples, names, allNames)
+  const ask = maskFree(request, names, allNames)
+  const stds = aiStandards(basis, excluded)
   const promptFor = (kind: 'draft' | 'polish') =>
     kind === 'draft'
-      ? draftPrompt({ evidence: evidenceForAi, subject: group.subject || undefined, styleExamples: ai$.styleExamples, frame: frameInstruction(frame), request })
-      : polishPrompt({ text: maskNames(text, names), evidence: request.trim() ? evidenceForAi : undefined, subject: group.subject || undefined, styleExamples: ai$.styleExamples, frame: frameInstruction(frame), request })
+      ? draftPrompt({ evidence: evidenceForAi, standards: stds, subject: group.subject || undefined, styleExamples: style, frame: frameInstruction(frame), request: ask })
+      : polishPrompt({ text: maskNames(text, names), evidence: request.trim() ? evidenceForAi : undefined, standards: stds, subject: group.subject || undefined, styleExamples: style, frame: frameInstruction(frame), request: ask })
   const showAi = (t: string) => {
     setAi(t)
     setFrom('ai')
@@ -172,7 +183,7 @@ export default function SeteukEditor({
     }
     setBusy(true)
     try {
-      showAi((await runAi(ai$, p)).text)
+      showAi((await runFitted(ai$, p, frame)).text)
     } catch (e) {
       setErr(e instanceof AiError ? e.message : 'AI 요청 중 문제가 생겼어요.')
     } finally {
@@ -208,8 +219,11 @@ export default function SeteukEditor({
     const c = await confirmDraft(db, key, checkOpts)
     setReasons(c.reasons)
   }
-  // 설문 · 자기평가 답 (2026-11-10): 학생이 써 낸 글은 참고만 — 초안 · AI에는 넣지 않는다
-  const said = answersOf(settings.surveys?.[student.schoolYear] ?? [], student.id)
+  // 학생이 써 낸 글은 참고만 — 선생님이 [근거로 쓰기]로 확인한 내용만 근거가 된다 (2026-12-29)
+  const said = settings.seteukOff.includes('student')
+    ? []
+    : [...answersOf(settings.surveys?.[student.schoolYear] ?? [], student.id).map((x) => ({ kind: x.kind as string, from: `${x.survey} · ${x.question}`, text: x.answer })), ...basis.studentTexts.map((x) => ({ kind: x.kind, from: `${x.title} · ${x.name}`, text: x.text }))]
+  const [adding, setAdding] = useState<{ kind: string; text: string } | null>(null)
   const preview = canConfirm({ text, aiUsed: draft?.aiUsed, aiText: draft?.aiText, aiConfirm: draft?.aiConfirm }, checkOpts)
   const navBar = (onPrev || onNext) && (
     <div className="flex items-center gap-1">
@@ -252,6 +266,10 @@ export default function SeteukEditor({
         활동 자료 <span className="font-bold text-ink-3">{used.length}개</span>
       </p>
       {stale && <p className="rounded-lg bg-caution-light px-3 py-2 text-sm font-bold text-caution">초안을 만든 뒤 근거가 바뀌었어요. 다시 옮기거나 새 근거를 글에 더해 주세요.</p>}
+      <Collapse title="반영할 것 고르기" sub={settings.seteukOff.length ? `${settings.seteukOff.length}가지 끔` : '모두 반영'}>
+        <SourceChips />
+        <p className="hint mt-1.5">모든 학생에 같이 적용돼요. 이 학생만 뺄 것은 아래 [빼기]를 누르세요.</p>
+      </Collapse>
       {items.length ? (
         <ol className="space-y-1.5 text-sm">
           {items.map((e, i) => {
@@ -267,6 +285,11 @@ export default function SeteukEditor({
                 <button type="button" className="h-11 min-w-11 shrink-0 text-xs font-bold text-ink-3 underline lg:h-7 lg:min-w-8" aria-pressed={ex} disabled={readOnly} onClick={() => toggleMark(db, key, 'excluded', e.id)}>
                   {ex ? '되살리기' : '빼기'}
                 </button>
+                {extra.some((x) => x.id === e.id) && (
+                  <button type="button" className="h-11 min-w-11 shrink-0 text-xs font-bold text-danger underline lg:h-7 lg:min-w-8" aria-label={`#${i + 1} 지우기`} disabled={readOnly} onClick={() => removeExtra(db, key, e.id)}>
+                    지우기
+                  </button>
+                )}
               </li>
             )
           })}
@@ -274,22 +297,78 @@ export default function SeteukEditor({
       ) : (
         <p className="hint">근거 기록이 없어요. 수업 중 칭찬 · 관찰 메모를 남겨 두면 여기에 나와요.</p>
       )}
+      {basis.standards.length > 0 && (
+        <div className="space-y-1.5">
+          <p className={paneTitle}>
+            성취기준 <span className="font-bold text-ink-3">AI에 맥락으로만</span>
+          </p>
+          <ul className="space-y-1.5 text-sm">
+            {basis.standards.map((x) => {
+              const ex = excluded.includes(x.id)
+              return (
+                <li key={x.id} className={`flex items-start gap-1.5 rounded-lg bg-fill py-1 pr-1 pl-2 ${ex ? 'text-ink-3 line-through' : ''}`}>
+                  <span className="min-w-0 flex-1 leading-snug">{x.text}</span>
+                  <button type="button" className="h-11 min-w-11 shrink-0 text-xs font-bold text-ink-3 underline lg:h-7 lg:min-w-8" aria-label={`${x.text.slice(0, 14)} ${ex ? '되살리기' : '빼기'}`} disabled={readOnly} onClick={() => toggleMark(db, key, 'excluded', x.id)}>
+                    {ex ? '되살리기' : '빼기'}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
       {said.length > 0 && (
         <div className="space-y-1.5">
           <p className={paneTitle}>
             학생이 쓴 글 <span className="font-bold text-ink-3">{said.length}개 · 참고만</span>
           </p>
-          <p className="hint">그대로 옮기지 말고 선생님이 관찰한 내용으로 확인해 쓰세요.</p>
+          <p className="hint">그대로는 반영하지 않아요. 수업에서 본 것과 맞으면 [근거로 쓰기]로 확인해 넣으세요.</p>
           <ul className="space-y-1.5 text-sm">
             {said.map((x, i) => (
               <li key={i} className="rounded-lg border border-dashed border-line px-2 py-1.5">
                 <span className="text-xs font-bold text-ink-3">
-                  {x.kind} · {x.survey} · {x.question}
+                  {x.kind} · {x.from}
                 </span>
-                <span className="block">{x.answer}</span>
+                <span className="block">{x.text}</span>
+                {!readOnly && (
+                  <button type="button" className="min-h-[44px] text-xs font-bold text-brand underline lg:min-h-[28px]" onClick={() => setAdding({ kind: x.kind, text: x.text })}>
+                    근거로 쓰기
+                  </button>
+                )}
               </li>
             ))}
           </ul>
+        </div>
+      )}
+      {!readOnly && !settings.seteukOff.includes('student') && (
+        <div className="space-y-2">
+          {adding ? (
+            <section className="space-y-2 rounded-xl bg-fill p-3">
+              <p className="text-sm font-bold">{adding.kind}에서 확인한 내용</p>
+              <textarea className="field min-h-[110px] py-2.5 text-sm" aria-label="확인한 내용" value={adding.text} onChange={(e) => setAdding({ ...adding, text: e.target.value })} placeholder="예: 부상 예방을 주제로 준비운동 3가지를 비교해 정리함" />
+              <p className="hint">학생 문장은 그대로 두지 말고, 수업에서 확인한 사실만 선생님 말로 고쳐 주세요. 이름은 AI로 보낼 때 가려요.</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" className="btn btn-soft text-sm" onClick={() => setAdding(null)}>
+                  취소
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary text-sm"
+                  disabled={!adding.text.trim()}
+                  onClick={async () => {
+                    await addExtra(db, key, adding.kind, adding.text)
+                    setAdding(null)
+                  }}
+                >
+                  확인했어요 · 넣기
+                </button>
+              </div>
+            </section>
+          ) : (
+            <button type="button" className="btn btn-soft w-full text-sm" onClick={() => setAdding({ kind: '탐구 보고서', text: '' })}>
+              탐구 보고서 내용 더하기
+            </button>
+          )}
         </div>
       )}
       {!readOnly && (
@@ -411,13 +490,46 @@ export default function SeteukEditor({
     <div className="flex min-h-full flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className={paneTitle}>최종안</span>
-        <span className="text-xs text-ink-3 tabular-nums">
+        <button type="button" className="min-h-[44px] text-xs text-ink-3 tabular-nums underline lg:min-h-[28px]" aria-expanded={!!goal} disabled={readOnly} onClick={() => setGoal(goal ? null : { min: String(frame.minBytes), max: String(frame.maxBytes) })}>
           목표 {frame.minBytes.toLocaleString()}~{frame.maxBytes.toLocaleString()}
-        </span>
+          {draft?.bytes ? ' · 이 학생만' : ''}
+        </button>
         <span className={`ml-auto text-sm tabular-nums ${over ? 'font-extrabold text-danger' : inRange ? 'font-bold text-ok' : 'text-ink-3'}`}>
           {cnt.bytes}/{SETEUK_MAX_BYTES}바이트 · {cnt.chars}자
         </span>
       </div>
+      {goal && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-fill p-2 text-sm">
+          <b>이 학생 목표</b>
+          <input className="field h-11 w-20 px-2 lg:h-9" inputMode="numeric" aria-label="최소 바이트" value={goal.min} onChange={(e) => setGoal({ ...goal, min: e.target.value.replace(/\D/g, '') })} />~
+          <input className="field h-11 w-20 px-2 lg:h-9" inputMode="numeric" aria-label="최대 바이트" value={goal.max} onChange={(e) => setGoal({ ...goal, max: e.target.value.replace(/\D/g, '') })} />
+          바이트
+          <button
+            type="button"
+            className="btn btn-primary text-sm lg:min-h-[34px]"
+            disabled={!goalOk}
+            onClick={async () => {
+              await setBytes(db, key, { min: Number(goal.min), max: Number(goal.max) })
+              setGoal(null)
+            }}
+          >
+            정하기
+          </button>
+          {draft?.bytes && (
+            <button
+              type="button"
+              className="btn btn-soft text-sm lg:min-h-[34px]"
+              onClick={async () => {
+                await setBytes(db, key, undefined)
+                setGoal(null)
+              }}
+            >
+              수준대로
+            </button>
+          )}
+          {!goalOk && <span className="text-xs font-bold text-danger">최소보다 최대가 크고, {SETEUK_MAX_BYTES.toLocaleString()} 이하여야 해요.</span>}
+        </div>
+      )}
       <div className="h-1 shrink-0 overflow-hidden rounded-full bg-fill-2" aria-hidden>
         <div className={`h-full rounded-full ${over ? 'bg-danger' : inRange ? 'bg-ok' : 'bg-brand'}`} style={{ width: `${Math.min(100, (cnt.bytes / SETEUK_MAX_BYTES) * 100)}%` }} />
       </div>

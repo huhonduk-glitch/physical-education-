@@ -72,6 +72,8 @@ export interface AppSettings {
   openrouterModel: string
   /** 선생님 세특 예시 (AI가 문체만 참고. 이 기기에만) */
   seteukStyle: string
+  /** 세특에 반영하지 않을 근거 종류 (2026-12-29 교사 요청, 처음엔 모두 반영) */
+  seteukOff: import('../lib/seteukSource').SeteukSource[]
   /** 세특 수준 나누기 (6-7): 수준 수(2~5) · 비중 · 수준별 쓰기 틀(바꾼 것만) */
   seteukLevelCount: number
   seteukWeights: import('../lib/seteukLevel').LevelWeights
@@ -217,6 +219,7 @@ export function defaultSettings(): AppSettings {
     seteukStyle: '',
     seteukLevelCount: 5,
     seteukWeights: { assess: 50, activity: 35, paps: 15, guide: 10 },
+    seteukOff: [],
     seteukFrames: {},
     refHouseRules: {},
     budgetCard: null,

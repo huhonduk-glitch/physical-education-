@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { AiError, draftPrompt, loadRouterModels, manualPromptText, maskNames, OPENROUTER_URL, polishPrompt, reviewPrompt, runAi, type AiSettings } from '../src/lib/aiPolish'
+import { AiError, draftPrompt, loadRouterModels, manualPromptText, maskFree, maskNames, OPENROUTER_URL, polishPrompt, reviewPrompt, runAi, runFitted, type AiSettings } from '../src/lib/aiPolish'
 
 const base: AiSettings = { provider: 'openrouter', claudeApiKey: '', openrouterApiKey: 'sk-or-x', openrouterModel: 'test/model:free', styleExamples: '' }
 afterEach(() => vi.unstubAllGlobals())
@@ -17,6 +17,13 @@ describe('세특 AI 요청문', () => {
     expect(maskNames('김가나다가 박라마와 짝을 이뤄 가나다의 서브를 도움.', ['김가나다', '박라마'])).toBe('학생가 학생와 짝을 이뤄 학생의 서브를 도움.')
     expect(maskNames('이름 없음.', [])).toBe('이름 없음.')
     expect(maskNames('남궁민수는 민수답게 끝까지 뜀.', ['남궁민수'])).toBe('학생는 학생답게 끝까지 뜀.')
+  })
+  it('문체 예시 · 추가 요청: 이 반은 이름만도, 다른 반은 성까지 쓴 이름만', () => {
+    expect(maskFree('박라마와 나리가 함께함. 보람을 느낌. 최보람도 뜀.', ['김나리'], ['박라마', '최보람'])).toBe('학생와 학생가 함께함. 보람을 느낌. 학생도 뜀.')
+  })
+  it('성취기준은 근거와 따로, 맥락으로만', () => {
+    const p = draftPrompt({ evidence: ['관찰'], standards: ['[가01] 전략을 적용한다.'] })
+    expect(p.user).toMatch(/단정하지 말고[\s\S]*\[가01\]/)
   })
   it('수준 틀 · 추가 요청 · 번호 붙은 근거 (수준 숫자 · 이름 칸 없음)', () => {
     const p = polishPrompt({ text: '초안임.', evidence: ['하이클리어 자세 교정', '복식 전략 발표'], frame: '분량과 짜임: 나이스 700~1,000바이트.', request: '#2 강조' })
@@ -63,6 +70,26 @@ describe('OpenRouter 연결', () => {
     ])
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { message: 'No endpoints found that support image input' } }), { status: 404 })))
     await expect(runAi(base, { system: 'S', user: 'U', images: [{ mediaType: 'image/jpeg', data: 'AAAA' }] })).rejects.toThrow('사진을 못 읽어요')
+  })
+  it('목표 바이트: 넘치면 다시 쓰게 하고, 실패하거나 더 멀어지면 가까운 글을 쓴다', async () => {
+    const reply = (list: (string | null)[]) => {
+      const f = vi.fn(async () => {
+        const t = list.shift()
+        return t == null ? new Response('{}', { status: 429 }) : new Response(JSON.stringify({ choices: [{ message: { content: t } }] }), { status: 200 })
+      })
+      vi.stubGlobal('fetch', f)
+      return f
+    }
+    const go = () => runFitted(base, { system: 'S', user: 'U' }, { minBytes: 30, maxBytes: 60 }).then((r) => r.text.length)
+    let f = reply(['가'.repeat(40), '가'.repeat(25), '가'.repeat(18)])
+    expect([await go(), f.mock.calls.length]).toEqual([18, 3])
+    expect(JSON.parse((f.mock.calls[1] as unknown as [string, RequestInit])[1].body as string).messages[1].content).toContain('30~60바이트')
+    f = reply(['가'.repeat(15)])
+    expect([await go(), f.mock.calls.length]).toEqual([15, 1])
+    reply(['가'.repeat(25), null])
+    expect(await go()).toBe(25)
+    f = reply(['가'.repeat(5), '가'.repeat(7), '가'.repeat(12)])
+    expect([await go(), f.mock.calls.length]).toEqual([7, 2])
   })
   it('오류를 쉬운 말로: 키 · 잔액 · 사용량', async () => {
     for (const [status, word] of [

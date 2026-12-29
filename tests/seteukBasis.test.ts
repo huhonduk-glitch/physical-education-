@@ -31,6 +31,25 @@ describe('세특 근거 모으기', () => {
     expect(partsForLevel(b.parts, { maxParts: 1, important: ['assess:a1:i1'] }).map((p) => p.kind)).toEqual(['assess'])
     expect(partsForLevel(b.parts, { maxParts: 5, excluded: ['praise'] }).map((p) => p.kind)).toEqual(['note', 'assess'])
   })
+  it('요소별로 끄면 문장 · 근거에서만 빠지고 수준 신호는 그대로', () => {
+    const d = { group: g, year: 2026, keywords: [], scores: [{ ...sc, texts: { 소감: '재미있었다' } }], captains: ['부장'], groups: [g], paps: 2, records: [rec('r1', 'exemplary', '친구 도움', '모둠 연습을 이끎')], assessments: [{ ...a, standards: [{ code: '[가01]', text: '전략을 적용한다.' }], texts: ['소감'], textKinds: { 소감: '자기평가서' } }] }
+    const all = basisOf(s, d)
+    expect(all.standards.map((x) => x.text)).toEqual(['[가01] 전략을 적용한다.'])
+    expect(all.studentTexts.map((x) => x.text)).toEqual(['재미있었다'])
+    expect(aiEvidence(all, { important: [], excluded: [], names: [] }).join()).not.toMatch(/재미있었다|가01/)
+    const off = basisOf(s, { ...d, off: ['praise', 'captain', 'assess', 'standard', 'student'] })
+    expect([off.parts, off.evidence, off.standards, off.studentTexts]).toEqual([[], [], [], []])
+    expect(off.signals.praise).toBe(1)
+    expect(off.signals.assess).toBe(all.signals.assess)
+  })
+  it('점수 입력 평가: 점수 없이 수행 특성, 없으면 참여 사실만 · 미참여는 넣지 않음', () => {
+    const one: Assessment = { ...a, title: '농구', items: [{ id: 'i', label: '슛', method: 'direct', max: 30, nonPartPoints: 5 }] }
+    const text = (as: Assessment, v: string | number) => basisOf(s, { group: g, year: 2026, keywords: [], records: [], assessments: [as], scores: [{ ...sc, note: undefined, scores: { i: v } }], captains: [], groups: [g], paps: null }).parts.map((p) => p.text)
+    expect(text({ ...one, plan: { levelDescs: [{ label: '27점', desc: '자세가 안정됨.' }] } }, 27)).toEqual(['농구에서 자세가 안정됨.'])
+    expect(text(one, 27)).toEqual(['농구 활동에 참여함.'])
+    expect(text(one, 5)).toEqual([])
+    expect(text(one, '미참여')).toEqual([])
+  })
   it('AI 근거: 이름 가림 · 중요 표시 · 뺀 것 제외', () => {
     const ev = aiEvidence(b, { important: ['r1'], excluded: ['praise'], names: ['김가명', '박라마'] })
     expect(ev.join('\n')).not.toMatch(/김가명|박라마|가명/)

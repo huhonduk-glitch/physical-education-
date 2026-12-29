@@ -1,4 +1,5 @@
-import type { AssessItem, Assessment, AssessmentScore, ClassRecord, Keyword } from '../db/types'
+import type { AssessItem, Assessment, AssessmentScore, ClassRecord, Gender, Keyword } from '../db/types'
+import { NON_PART, areaTotal, levelOf } from './assessScore'
 import { roleSentence } from './classRoles'
 
 /**
@@ -36,12 +37,14 @@ export interface DraftInput {
   /** 이 학생이 받은 평가와 채점값 */
   assessments: readonly { a: Assessment; items: readonly AssessItem[]; scores: Record<string, string | number> | undefined; score?: Pick<AssessmentScore, 'checks' | 'texts' | 'status'> }[]
   captainRoles: readonly string[]
+  /** 남녀 기준이 다른 기록표 점수 계산용 */
+  gender?: Gender | null
   /** 이 수업반에서 맡았던 수업 역할 (2026-11-25) */
   classRoles?: readonly { name: string; duty?: string }[]
 }
 
 export interface DraftPart {
-  kind: 'praise' | 'keyword' | 'note' | 'captain' | 'role' | 'assess'
+  kind: 'praise' | 'keyword' | 'note' | 'captain' | 'role' | 'assess' | 'inquiry'
   text: string
   /** 근거 id (메모 = 기록 id, 수행평가 = 'assess:평가id:요소id') — 중요 · 빼기 표시에 쓴다 */
   id: string
@@ -95,7 +98,7 @@ export function draftParts(inp: DraftInput, opts: { maxNotes?: number } = {}): D
       if (!v || STUDENT_TEXT_KINDS.includes(a.textKinds?.[name] ?? '')) continue
       const josa = eulReul(v).slice(v.length)
       const text = /주제/.test(name) ? `${a.title}에서 ‘${v}’${josa} 주제로 탐구함` : `${a.title} ${name}: ${v}`
-      parts.push({ kind: 'assess', id: `assess:${a.id}:text:${name}`, text: sentence(text) })
+      parts.push({ kind: 'inquiry', id: `assess:${a.id}:text:${name}`, text: sentence(text) })
     }
     for (const it of items) {
       const on = score.checks?.[it.id]
@@ -104,7 +107,28 @@ export function draftParts(inp: DraftInput, opts: { maxNotes?: number } = {}): D
       if (said.length) parts.push({ kind: 'assess', id: `assess:${a.id}:checks:${it.id}`, text: sentence(`${a.title}에서 ${said.join(', ')}`) })
     }
   }
+  // 7) 기록표 · 점수 입력 평가 (2026-12-29): 점수는 넣지 않고, 받은 점수 · 수준에 맞는 수행 특성(계획서 문장)이 있으면 그것을, 없으면 무엇을 했는지만
+  for (const { a, items, scores, score } of inp.assessments) {
+    if (score?.status || parts.some((p) => p.id.startsWith(`assess:${a.id}:`))) continue
+    const text = performance(a, items, scores, inp.gender)
+    if (text) parts.push({ kind: 'assess', id: `assess:${a.id}:done`, text: sentence(text) })
+  }
   return parts
+}
+
+function performance(a: Assessment, items: readonly AssessItem[], scores: Record<string, string | number> | undefined, gender?: Gender | null): string {
+  const got = items.filter((it) => {
+    const v = scores?.[it.id]
+    return v !== undefined && v !== '' && v !== NON_PART && !(it.method === 'direct' && Number(v) === it.nonPartPoints)
+  })
+  const t = areaTotal(a, { scores: scores ?? {} }, gender ?? undefined)
+  if (!got.length || t.total <= 0) return ''
+  const descs = a.plan?.levelDescs ?? []
+  const only = items.length === 1 && items[0].method === 'direct' ? `${Number(scores?.[items[0].id])}점` : ''
+  const lv = t.done === items.length ? levelOf(a.levelCuts, t.total, t.max) : ''
+  const hit = descs.find((d) => (only && d.label === only) || (lv && (d.label === lv || d.label.endsWith(` ${lv}`))))
+  if (hit?.desc) return `${a.title}에서 ${hit.desc.replace(/[.]\s*$/, '')}`
+  return `${a.title} 활동에 참여함`
 }
 
 /**
