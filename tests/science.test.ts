@@ -8,7 +8,7 @@ import { bodyDeckOf, BODY_DECKS, type BodyFig } from '../src/data/bodyDecks'
 import { PRINCIPLES } from '../src/data/principles'
 import { sportOf } from '../src/data/sports'
 import { bodyPptSlides } from '../src/lib/bodySlides'
-import { at, bestAngle, easiestShot, fall, overNet, range, shot } from '../src/lib/projectile'
+import { at, bestAngle, easiestShot, fall, overNet, range, shot, slowed } from '../src/lib/projectile'
 
 describe('투사체 계산', () => {
   it('교재 예제와 같다 (OpenStax College Physics 2e 3.4: 25 m/s · 35° · 20 m 아래 → 3.96초)', () => {
@@ -204,5 +204,27 @@ describe('축구 킥 속 과학 원리', () => {
     expect(svg({ kind: 'strike', at: 'right', text: '' })).toContain('왼쪽으로 휜다')
     expect(svg({ kind: 'strike', at: 'left', text: '' })).toContain('오른쪽으로 휜다')
     expect(svg({ kind: 'strike', at: 'mid', text: '' })).toContain('돌지 않는다')
+  })
+})
+
+describe('배드민턴 · 탁구 속 과학 원리', () => {
+  const svg = (fig: BodyFig) => renderToStaticMarkup(createElement(BodyFigure, { fig }))
+  it('종목 화면에서 열고 원리 카드를 가져다 쓴다', () => {
+    const [b, t] = [bodyDeckOf('badminton-smash')!, bodyDeckOf('table-tennis-drive')!]
+    expect([b.sport, t.sport]).toEqual(['badminton', 'tabletennis'])
+    for (const s of PRINCIPLES.drag.scenes) expect(b.scenes, s.title).toContain(s)
+    for (const s of [PRINCIPLES.air.scenes[0], PRINCIPLES.spin.scenes[0]]) expect(t.scenes, s.title).toContain(s)
+  })
+  it('셔틀콕은 4.6 m마다 속도가 약 37%로 줄어든다', () => {
+    expect(slowed(50, 0, 4.6)).toBe(50)
+    expect(slowed(50, 4.6, 4.6) / 50).toBeCloseTo(0.368, 3)
+    // 저항이 속도의 제곱에 비례한다는 식을 잘게 나눠 더해도 같은 값
+    let [v, x] = [50, 0]
+    while (x < 5) { const dt = 1e-5; v -= (v * v / 4.6) * dt; x += v * dt }
+    expect(v).toBeCloseTo(slowed(50, 5, 4.6), 1)
+  })
+  it('톱스핀은 라켓에서 위로, 백스핀은 아래로 튄다', () => {
+    expect(svg({ kind: 'spin', dir: 'top', on: 'racket', text: '' })).toContain('위로 튄다')
+    expect(svg({ kind: 'spin', dir: 'back', on: 'racket', text: '' })).toContain('아래로 튄다')
   })
 })

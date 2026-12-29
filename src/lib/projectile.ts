@@ -27,3 +27,7 @@ export const RING = { height: 3.05, cm: 45, ball: 24.2 }
 export const FREE_THROW = { d: 4.225, release: 2.1 }
 /** 네트 d(m) 앞 · 높이 h에서 친 공이 네트 위를 스치며 곧게 가면 네트 뒤 몇 m에 닿는지 */
 export const overNet = (d: number, h: number, net: number): number => (d * net) / (h - net)
+/** 공기 저항만 받을 때 x(m) 간 뒤의 속도. len = 공기역학 길이(m): 셔틀콕 약 4.6 (Cohen 외 2015) */
+export const slowed = (v: number, x: number, len: number): number => v * Math.exp(-x / len)
+/** 셔틀콕의 공기역학 길이 (m) */
+export const SHUTTLE = 4.6
