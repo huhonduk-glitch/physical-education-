@@ -228,3 +228,18 @@ describe('배드민턴 · 탁구 속 과학 원리', () => {
     expect(svg({ kind: 'spin', dir: 'back', on: 'racket', text: '' })).toContain('아래로 튄다')
   })
 })
+
+describe('달리기 속 과학 원리', () => {
+  const svg = (fig: BodyFig) => renderToStaticMarkup(createElement(BodyFigure, { fig }))
+  it('육상 화면에서 열고 원리 카드를 가져다 쓴다', () => {
+    const d = bodyDeckOf('sprint-run')!
+    expect(d).toMatchObject({ field: '운동역학', sport: 'athletics' })
+    for (const s of [PRINCIPLES.force.scenes[0], PRINCIPLES.force.scenes[2]]) expect(d.scenes, s.title).toContain(s)
+  })
+  it('같은 힘도 기울일수록 앞으로 미는 몫이 크다', () => {
+    const [low, high] = [svg({ kind: 'lean', deg: 60, n: 1000, text: '' }), svg({ kind: 'lean', deg: 80, n: 1000, text: '' })]
+    expect(low).toContain('앞으로 500 N')
+    expect(low).toContain('위로 866 N')
+    expect(high).toContain('앞으로 174 N')
+  })
+})
