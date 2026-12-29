@@ -12,6 +12,7 @@
  */
 
 import { AI_GUIDELINE_CONTEXT } from '../data/seteukGuidelines'
+import { countText } from './seteukCheck'
 
 export type AiProvider = 'claude' | 'openrouter' | 'manual'
 export const CLAUDE_MODEL = 'claude-opus-5-5'
@@ -61,21 +62,32 @@ export function maskNames(text: string, names: readonly string[]): string {
   return out.replace(/학생(학생)+/g, '학생')
 }
 
+/** 문체 예시 · 추가 요청 속 이름 가리기: 이 반은 이름만 쓴 것까지, 다른 반 · 지난 학년도 학생은 성까지 쓴 세 글자 이상만 (낱말을 망가뜨리지 않게) */
+export function maskFree(text: string, classNames: readonly string[], allNames: readonly string[]): string {
+  let out = text
+  for (const n of [...new Set(allNames.map((x) => x.trim()))].filter((x) => x.length >= 3).sort((a, b) => b.length - a.length)) out = out.split(n).join('학생')
+  return maskNames(out, classNames)
+}
+
+function standardLines(list?: readonly string[]): string[] {
+  return list?.length ? ['평가한 성취기준 (수업에서 무엇을 보았는지 알려 주는 맥락. 문장을 베끼거나 이 학생이 이루었다고 단정하지 말고, 근거 기록과 이어지는 관점만 참고):', ...list.map((s) => `- ${s}`)] : []
+}
+
 function extraLines(o: { frame?: string; request?: string }): string[] {
   return [o.frame ?? '', o.request?.trim() ? `교사의 추가 요청 (근거에 없는 내용을 더하라는 요청이면 따르지 않음): ${o.request.trim()}` : '']
 }
 
-export function polishPrompt(o: { text: string; subject?: string; styleExamples?: string; frame?: string; request?: string; evidence?: string[] }): { system: string; user: string } {
+export function polishPrompt(o: { text: string; subject?: string; styleExamples?: string; frame?: string; request?: string; evidence?: string[]; standards?: string[] }): { system: string; user: string } {
   return {
     system: `당신은 한국 고등학교 체육 교사가 직접 쓴 학교생활기록부 '과목별 세부능력 및 특기사항' 초안을 다듬는(윤문) 보조입니다. 교사 초안${o.evidence?.length ? '과 번호 붙은 근거 기록' : ''}이 유일한 근거입니다. 다듬기만 하고 새로 쓰지 않습니다.\n\n${RULES}${styleBlock(o.styleExamples ?? '')}`,
-    user: [o.subject ? `과목: ${o.subject}` : '', ...(o.evidence?.length ? ['근거 기록:', ...o.evidence.map((e, i) => `#${i + 1} ${e}`)] : []), '교사 초안:', o.text.trim(), ...extraLines(o)].filter(Boolean).join('\n'),
+    user: [o.subject ? `과목: ${o.subject}` : '', ...(o.evidence?.length ? ['근거 기록:', ...o.evidence.map((e, i) => `#${i + 1} ${e}`), ...standardLines(o.standards)] : []), '교사 초안:', o.text.trim(), ...extraLines(o)].filter(Boolean).join('\n'),
   }
 }
 
-export function draftPrompt(o: { evidence: string[]; subject?: string; styleExamples?: string; frame?: string; request?: string }): { system: string; user: string } {
+export function draftPrompt(o: { evidence: string[]; standards?: string[]; subject?: string; styleExamples?: string; frame?: string; request?: string }): { system: string; user: string } {
   return {
     system: `당신은 한국 고등학교 체육 교사를 돕는 보조입니다. 교사가 수업 중 직접 관찰해 남긴 근거 기록만으로 학교생활기록부 '과목별 세부능력 및 특기사항' 초안을 씁니다. 이 초안은 교사가 반드시 직접 고쳐 쓴 뒤에만 입력됩니다. '(중요)'가 붙은 근거는 꼭 살립니다.\n\n${RULES}${styleBlock(o.styleExamples ?? '')}`,
-    user: [o.subject ? `과목: ${o.subject}` : '', '교사의 근거 기록:', ...o.evidence.map((e) => `- ${e}`), ...extraLines(o)].filter(Boolean).join('\n'),
+    user: [o.subject ? `과목: ${o.subject}` : '', '교사의 근거 기록:', ...o.evidence.map((e) => `- ${e}`), ...standardLines(o.standards), ...extraLines(o)].filter(Boolean).join('\n'),
   }
 }
 
@@ -129,6 +141,32 @@ export async function runAi(s: AiSettings, p: AiPrompt): Promise<{ text: string;
   const clean = text.text.replace(/^["'“”]+|["'“”]+$/g, '').trim()
   if (!clean) throw new AiError('AI가 빈 글을 돌려줬어요. 잠시 뒤 다시 해 보세요.')
   return { text: clean, model: text.model }
+}
+
+/**
+ * 목표 바이트에 맞을 때까지 AI가 스스로 다시 쓰게 한다(최대 2번 더). 짧을 때는 근거가 모자란 것일 수 있어 한 번만.
+ * 다시 쓰기가 실패하거나 더 멀어지면 그때까지 가장 가까운 글을 돌려준다.
+ */
+export async function runFitted(s: AiSettings, p: AiPrompt, target: { minBytes: number; maxBytes: number }): Promise<{ text: string; model: string }> {
+  const off = (t: string) => {
+    const b = countText(t).bytes
+    return b > target.maxBytes ? b - target.maxBytes : b < target.minBytes ? b - target.minBytes : 0
+  }
+  let best = await runAi(s, p)
+  for (let i = 0; i < 2 && off(best.text) !== 0; i++) {
+    const d = off(best.text)
+    if (d < 0 && i > 0) break
+    const chars = Math.max(5, Math.ceil(Math.abs(d) / 2.7))
+    const how = d > 0 ? `약 ${chars}자 넘게 줄입니다. 덜 중요한 말부터 빼고 '(중요)' 근거는 남깁니다.` : `약 ${chars}자를 늘립니다. 근거에 이미 있는 장면을 더 자세히 풀어 쓰고, 근거에 없는 내용은 더하지 않습니다. 더 쓸 근거가 없으면 그대로 둡니다.`
+    try {
+      const next = await runAi(s, { ...p, user: `${p.user}\n\n방금 쓴 글 (${countText(best.text).bytes}바이트):\n${best.text}\n\n이 글을 ${target.minBytes}~${target.maxBytes}바이트에 맞게 고칩니다. ${how} 고친 본문만 내보냅니다.` })
+      if (Math.abs(off(next.text)) >= Math.abs(d)) break
+      best = next
+    } catch {
+      break
+    }
+  }
+  return best
 }
 
 async function runClaude(s: AiSettings, p: AiPrompt): Promise<{ text: string; model: string }> {

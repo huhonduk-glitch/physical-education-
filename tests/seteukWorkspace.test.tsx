@@ -57,6 +57,8 @@ const basis = {
   signals: {},
   evidence: [{ id: 'r1', text: NOTE }],
   parts: [{ id: 'r1', kind: 'note', text: `${NOTE}.` }],
+  standards: [{ id: 'std:[가01]', text: '[가01] 경기 전략을 적용한다.' }],
+  studentTexts: [{ kind: '자기평가서', title: '배드민턴', name: '소감', text: '서브가 늘었다' }],
 } as never
 const frame = { name: '성실', minBytes: 900, maxBytes: 1200, guide: '', maxParts: 5 }
 
@@ -103,6 +105,21 @@ describe('학생 한 명: 자료 · 초안 · 최종안', () => {
     expect((screen.getByRole('button', { name: '확정' }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.change(await final(), { target: { value: `${ai} 이후 전략을 바꾸어 적용함.` } })
     expect((screen.getByRole('button', { name: '확정' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+  it('학생 글은 [근거로 쓰기]로 확인해야 근거가 되고, 이 학생만 목표 분량을 정한다', async () => {
+    open()
+    await final()
+    expect(screen.queryByText(/확인함/)).toBeNull()
+    fireEvent.click(screen.getByText('근거로 쓰기'))
+    fireEvent.change(screen.getByLabelText('확인한 내용'), { target: { value: '짧은 서브의 높이를 낮춤' } })
+    fireEvent.click(screen.getByText('확인했어요 · 넣기'))
+    await screen.findByText('자기평가서 (확인함) — 짧은 서브의 높이를 낮춤')
+    fireEvent.click(screen.getByText(/목표 900~1,200/))
+    fireEvent.change(screen.getByLabelText('최대 바이트'), { target: { value: '1600' } })
+    expect((screen.getByText('정하기') as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.change(screen.getByLabelText('최대 바이트'), { target: { value: '1000' } })
+    fireEvent.click(screen.getByText('정하기'))
+    await waitFor(async () => expect((await getDraft(db, 'g1', 's1'))?.bytes).toEqual({ min: 900, max: 1000 }))
   })
   it('쓴 글이 있으면 옮기기 전에 묻고, 그만두면 글이 남는다', async () => {
     await db.seteukDrafts.add(D({ text: '선생님이 쓴 글.' }))

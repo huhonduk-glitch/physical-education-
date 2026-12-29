@@ -18,7 +18,7 @@
 2. **Phase 단위 진행**: 한 Phase가 끝나면 실행 방법과 확인할 항목을 알려주고 멈춘다.
 3. **UI는 전부 한국어**. 교사가 체육관에서 바로 쓸 수 있는 쉬운 말로 쓴다.
 4. **학생 개인정보는 기기 밖으로 나가지 않는다**. 서버, 외부 API, 분석 도구, 트래킹 스크립트를 쓰지 않는다.
-   - **예외 (2026-10-26 교사 결정, 2026-10-30 바뀜)**: 세특 [AI 초안] · [AI로 다듬기]를 누를 때만 그 학생의 **과목 · 근거 기록 또는 초안 · 수준별 분량 지시**를 교사가 고른 AI로 보낸다. **학생 이름은 보내지 않는다**(2026-10-30 교사 결정 — 요청문에 이름 칸 없음, 글 속 이 반 학생 이름은 `maskNames`로 '학생'). 수준 숫자 · 점수도 보내지 않는다.
+   - **예외 (2026-10-26 교사 결정, 2026-10-30 바뀜)**: 세특 [AI 초안] · [AI로 다듬기]를 누를 때만 그 학생의 **과목 · 근거 기록 또는 초안 · 수준별 분량 지시 · 평가한 성취기준 · 교사가 [근거로 쓰기]로 확인한 자기평가 · 보고서 내용**(2026-12-29 교사 결정)을 교사가 고른 AI로 보낸다. 추가 요청 · 문체 예시 속 이름도 `maskFree`로 가린다. 반영할 근거 종류는 교사가 켜고 끈다(`src/lib/seteukSource.ts`, `settings.seteukOff`). **학생 이름은 보내지 않는다**(2026-10-30 교사 결정 — 요청문에 이름 칸 없음, 글 속 이 반 학생 이름은 `maskNames`로 '학생'). 수준 숫자 · 점수도 보내지 않는다.
    - **예외 (2026-10-30 교사 승인)**: 보조심판 [AI에게 묻기]를 누를 때만 **상황 글(이 학년도 학생 이름은 '학생'으로 가림) · 그 종목 규칙 요약(조항) · 우리 반 규칙**을 같은 AI 연결로 보낸다. 학생 정보는 보내지 않는다. 코드 `src/lib/refAi.ts`(요청문 · 답 읽기 · 조항 확인) · `src/pages/sports/RefereePage.tsx` 연결은 ① 키 없이(요청문 복사 → 교사가 무료 챗봇에 붙여 넣음, 앱은 인터넷 안 씀) ② OpenRouter(교사 키 · 원하는 모델, 무료 모델 포함) ③ Claude API(교사 키). 키는 이 기기 설정에만 두고 **백업 파일에서 뺀다**. 코드는 `src/lib/aiPolish.ts` 한 곳. 안내 화면 `/seteuk/ai-guide`(책임은 작성 교사 본인 · 기재요령 5-다 · 개인정보 · 무료 AI 학습 사용 가능성 · 키 관리).
    - **예외 (2026-11-12 교사 결정 '견적서 1단계 2단계 모두해')**: [업무 → 견적서 → 품의]에서 사진 · 스캔한 견적서를 교사가 [AI로 읽기]를 누를 때만 **위아래를 잘라 낸 견적서 그림과 정해진 요청문**을 세특과 같은 AI 연결(`runAi`의 `images`)로 보낸다. 학생 정보 없음(견적서에 학생 칸 없음). 업체 연락처 · 주소 · 계좌 칸은 교사가 잘라서 빼고, 요청문도 연락처 · 사업자번호 · 대표자 이름을 옮기지 말라고 한다. 엑셀 · 글자 있는 PDF · 붙여넣기는 기기 안에서만 읽는다. 코드 `src/lib/quote.ts`(`quoteAiPrompt` · `parseQuoteAnswer`) · `src/lib/quoteFile.ts`(`cropToImage`)
    - **예외 (2026-11-14 교사 결정 '2번 세 개 다' — 땅콩이 AI 답)**: 땅콩이에서 교사가 직접 적은 질문의 답 아래 [AI에게 물어보기]를 누를 때만 **질문 글(이 학년도 학생 이름은 `maskNames`로 '학생') · 앱 사용법 답 목록(botFaq, 학생 정보 없음)**을 세특과 같은 AI 연결로 보낸다. 기기 자료는 보내지 않는다. AI는 답 목록만 근거, 바로가기는 AI가 고른 답 항목에 있는 것만(주소를 지어내지 못하게). 키 없이 쓰기(manual)일 때는 버튼이 없다. 코드 `src/lib/botAi.ts` · `src/components/PeanutBot.tsx`
@@ -1281,3 +1281,13 @@ attendance      { id, schoolYear, groupId, studentId, date, period?, status: 'ab
 - 누가기록 보드: 보기 4개(기록표 · 출결 · 학생별 · 다른 입력 방식 = 카드 · 항목 · 체크표). 기록표의 입력 도구는 `createPortal`로 보기 탭과 같은 줄에 놓는다(탭이 다시 그려지지 않게). 묶음(출결 · 칭찬 · 지도)을 누르면 첫 항목이 바로 골라진다
 - 지도 횟수는 [학생별]과 기록 창에만. 명단 · 카드 · 기록표 머리에는 띄우지 않는다. 점호 · 역할 · 빠른 입력은 [⋯]
 - 시험 `tests/seteukWorkspace.test.tsx` · `tests/recordsWorkspace.test.tsx`
+
+### 6-54. 수업자료 3D 해부 그림 (2026-12-29 교사 「운동생리학 운동역학 자료 너무 허접해」, 브랜치 `body3d-figures`, v1.64.0, 배포는 교사 허락 뒤)
+- 그림 `public/body3d/*.webp`(104장) · 크기와 관절 자리 `src/data/body3d.json`은 **손으로 고치지 않고** 도구로 만든다: `node scripts/body3d/serve.mjs` → `http://localhost:4180/`을 열고 콘솔에서 `saveAll()`(약 40초, 저장까지 함). 자세 · 밝힐 근육 · 도구는 `scripts/body3d/shots.js`. 3D 모형은 옆 폴더 `../body-viewer/public/*.glb`를 읽기만 한다(그 폴더가 없으면 못 만듦)
+- 앱에서는 `src/components/Body3d.tsx`(`Body3d` 관절을 정한 자리에 놓기 · `spot` 관절 자리 계산), 세 줄 카드의 동작 그림 짝은 `src/data/rowPics.ts`(설명 글이 열쇠라 글을 고치면 같이 고침, 시험 `tests/rowPics.test.ts`)
+- PPT는 `sportPptx.ts` `withImages`가 SVG 속 그림을 data 주소로 바꿔 넣는다. 출처 `MODEL_SOURCE`(BodyParts3D, CC BY 4.0)는 지우지 않는다
+
+### 6-55. 종목 기술 · 전술 그림 장 (2026-12-30 교사 「전체 종목을 다시 교과서 PPT 자료들 참고해서 다 고치라고 했었잖아」, 브랜치 `sports-moves`, v1.65.0, 배포는 교사 허락 뒤)
+- 교과서 PPT 81개는 **어떤 기술을 다루는지 확인하는 데만** 썼다(문장 · 그림은 옮기지 않음). 글 · 짝은 `src/data/sportSkills.ts`(`SKILLS` 종목 → [붙일 절, 기술들], `PLAYS` 전술), 자세는 `scripts/body3d/moves.js`(고친 뒤 6-54처럼 `saveAll()`), 그림 부품 `src/components/TeachFigure.tsx`(앱 · PPT · 종목 화면이 같이 씀, `xmlns`가 없으면 PPT가 안 만들어짐)
+- 전술 좌표 `src/data/tacticPlays.json`은 손으로 고치지 않고 `node scripts/tactic-plays.mjs`로 만든다(옆 폴더 k-tacticboard를 읽기만). 장면이 4개 이하인 전술만 슬라이드에, 한 장에 두 장면. 테니스 · 피클볼 · 얼티미트는 `sportSkills.ts`에 직접 적음
+- 절 이름을 바꾸면 `SKILLS`의 절 이름도 같이(시험 `tests/sportSkills.test.ts`가 잡음). 새 종목은 `SKILLS`에 기술을 꼭 넣는다

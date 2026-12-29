@@ -327,6 +327,10 @@ export interface SeteukDraft {
   important?: string[]
   /** 초안에서 뺀 근거 id */
   excluded?: string[]
+  /** 학생이 쓴 글 · 보고서에서 교사가 확인해 근거로 더한 내용 (2026-12-29) */
+  extra?: { id: string; kind: string; text: string }[]
+  /** 이 학생만의 목표 분량 (나이스 바이트). 없으면 수준 틀 */
+  bytes?: { min: number; max: number }
   /** 초안을 만들 때 근거 모양 — 근거가 바뀌면 '다시 만들기'를 알린다 */
   basisKey?: string
   confirmedText?: string

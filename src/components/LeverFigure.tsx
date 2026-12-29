@@ -1,15 +1,14 @@
 import type { ReactNode } from 'react'
 import type { MechFig } from '../data/bodyDecks'
+import { Body3d, pin, spot } from './Body3d'
 import { Arrow, Frame, T, WHITE } from './bodyFigKit'
 
-/** 지레 그림 (직접 그린 SVG). 모든 장에서 받침점 = 노란 삼각형, 힘점 = 빨간 동그라미, 작용점 = 파란 네모 */
+/** 지레 그림 (몸은 3D 해부 모형, 나머지는 직접 그린 SVG). 모든 장에서 받침점 = 노란 삼각형, 힘점 = 빨간 동그라미, 작용점 = 파란 네모 */
 type XY = [number, number]
 type P = 'F' | 'E' | 'L'
 const YEL = '#ffd60a'
 const COLOR: Record<P, string> = { F: YEL, E: '#ff6b74', L: '#6ea8ff' }
 const NAME: Record<P, string> = { F: '받침점', E: '힘점', L: '작용점' }
-const BONE = '#f3e3cf'
-const MUSCLE = '#a8434d'
 const DARK = '#12161d'
 const SUB = '#aeb6c4'
 const GREY = '#8d97a8'
@@ -29,32 +28,17 @@ interface Lever {
 }
 const UP: XY = [0, -1]
 const DOWN: XY = [0, 1]
+const HEEL = { n: 'heel', j: 'toe_r', to: [700, 548] as XY, m: 1600 } as const
+const heelAt = (j: string) => spot(HEEL, j).map(Math.round) as XY
 export const LEVERS = {
   seesaw: { cls: 1, F: [500, 380], E: [820, 330], L: [180, 330], eDir: DOWN, lDir: DOWN, at: { F: [500, 520], E: [820, 130], L: [180, 130] }, load: '들리는 쪽의 무게', title: '시소' },
   barrow: { cls: 2, F: [170, 500], E: [860, 360], L: [430, 330], eDir: UP, lDir: DOWN, at: { F: [170, 630], E: [860, 170], L: [430, 520] }, load: '짐의 무게', title: '외바퀴 손수레' },
   tweezers: { cls: 3, F: [120, 350], E: [430, 262], L: [850, 322], eDir: DOWN, lDir: UP, at: { F: [150, 470], E: [430, 170], L: [820, 90] }, load: '물건이 버티는 힘', title: '핀셋' },
   head: { cls: 1, F: [470, 420], E: [320, 380], L: [610, 300], eDir: DOWN, lDir: DOWN, at: { F: [640, 470], E: [170, 380], L: [820, 300] }, load: '머리의 무게', title: '목 신전' },
-  heel: { cls: 2, F: [770, 565], E: [250, 470], L: [420, 400], eDir: UP, lDir: DOWN, at: { F: [850, 470], E: [110, 470], L: [600, 360] }, load: '몸무게', title: '발목 저측굴곡' },
-  arm: { cls: 3, F: [300, 420], E: [390, 420], L: [790, 420], eDir: UP, lDir: DOWN, at: { F: [150, 420], E: [510, 330], L: [790, 270] }, load: '아령의 무게', title: '팔꿈치 굴곡' },
+  heel: { cls: 2, F: [700, 548], E: [heelAt('calcaneus:r')[0] - 40, heelAt('calcaneus:r')[1] - 10], L: heelAt('ankle_r'), eDir: UP, lDir: DOWN, at: { F: [850, 520], E: [200, 400], L: [730, 330] }, load: '몸무게', title: '발목 저측굴곡' },
+  arm: { cls: 3, F: [300, 420], E: [390, 420], L: [790, 420], eDir: UP, lDir: DOWN, at: { F: [150, 420], E: [510, 330], L: [790, 210] }, load: '아령의 무게', title: '팔꿈치 굴곡' },
   knee: { cls: 3, F: [440, 250], E: [525, 289], L: [650, 418], eDir: [-0.53, -0.85], lDir: DOWN, at: { F: [390, 370], E: [660, 250], L: [830, 300] }, load: '정강이와 발의 무게', title: '무릎 신전' },
 } satisfies Record<string, Lever>
-
-const Belly = ({ a, b, w }: { a: XY; b: XY; w: number }) => {
-  const len = Math.hypot(b[0] - a[0], b[1] - a[1])
-  return (
-    <g transform={`translate(${a[0]} ${a[1]}) rotate(${(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI})`}>
-      <path d={`M0 0 H${len}`} stroke="#e9edf5" strokeWidth={14} strokeLinecap="round" />
-      <path d={`M40 0 Q${len / 2} ${-w} ${len - 45} 0 Q${len / 2} ${w} 40 0Z`} fill={MUSCLE} />
-    </g>
-  )
-}
-const Bone = ({ a, b, w = 38 }: { a: XY; b: XY; w?: number }) => (
-  <g fill={BONE}>
-    <path d={`M${a[0]} ${a[1]} L${b[0]} ${b[1]}`} stroke={BONE} strokeWidth={w} strokeLinecap="round" />
-    <circle cx={a[0]} cy={a[1]} r={w * 0.68} />
-    <circle cx={b[0]} cy={b[1]} r={w * 0.68} />
-  </g>
-)
 
 /** 물건 · 뼈 (점 표시 아래에 깔린다) */
 const SCENE: Record<keyof typeof LEVERS, ReactNode> = {
@@ -79,40 +63,15 @@ const SCENE: Record<keyof typeof LEVERS, ReactNode> = {
       <circle cx={880} cy={350} r={24} fill="#5c5448" />
     </>
   ),
-  head: (
-    <>
-      <path d="M320 380 Q350 520 390 660" stroke={MUSCLE} strokeWidth={46} fill="none" strokeLinecap="round" />
-      <path d="M330 300 Q330 120 520 116 Q700 120 706 270 Q710 330 690 352 L700 420 Q690 452 610 446 L570 400 H400 Q330 384 330 300Z" fill={BONE} />
-      <circle cx={640} cy={272} r={34} fill={DARK} fillOpacity={0.55} />
-      {[455, 515, 575, 635].map((y) => <rect key={y} x={430} y={y} width={84} height={46} rx={14} fill={BONE} />)}
-    </>
-  ),
+  head: <Body3d n="neck" j="atlas:.*" to={[470, 420]} m={1950} />,
   heel: (
     <>
-      <path d="M40 600 H960" stroke={GREY} strokeWidth={8} />
-      <Belly a={[330, 60]} b={[250, 470]} w={90} />
-      <Bone a={[430, 40]} b={[420, 390]} w={54} />
-      <path d="M225 440 Q240 400 330 420 L450 408 Q600 450 700 520 L800 545 Q850 552 850 580 Q800 598 730 580 Q560 560 440 500 Q300 520 240 500 Q215 480 225 440Z" fill={BONE} />
+      <path d="M40 562 H960" stroke={GREY} strokeWidth={8} />
+      <Body3d {...HEEL} />
     </>
   ),
-  arm: (
-    <>
-      <Bone a={[300, 90]} b={[300, 420]} w={46} />
-      <Bone a={[300, 420]} b={[790, 420]} />
-      <Belly a={[340, 86]} b={[390, 420]} w={110} />
-      <circle cx={790} cy={420} r={62} fill="#3a4250" stroke={GREY} strokeWidth={8} />
-    </>
-  ),
-  knee: (
-    <>
-      <Bone a={[60, 250]} b={[440, 250]} w={50} />
-      <Bone a={[440, 250]} b={[732, 484]} w={42} />
-      <path d="M732 484 L800 410" stroke={BONE} strokeWidth={34} strokeLinecap="round" />
-      <Belly a={[70, 206]} b={[462, 186]} w={100} />
-      <path d="M462 186 L525 289" stroke="#e9edf5" strokeWidth={18} strokeLinecap="round" />
-      <circle cx={462} cy={186} r={26} fill={BONE} stroke={DARK} strokeWidth={4} />
-    </>
-  ),
+  arm: <Body3d {...pin('arm-bone', ['elbow_r', 'knuckle_r'], [[300, 420], [790, 420]])} />,
+  knee: <Body3d {...pin('knee-mid', ['knee_r', 'ankle_r'], [[440, 250], [732, 484]])} />,
 }
 
 /** 점 하나: 모양 + 힘 화살표 */
@@ -207,10 +166,8 @@ function Plane({ fig }: { fig: Extract<MechFig, { kind: 'plane' }> }) {
   return (
     <Frame title={`${p.name}과 ${p.axis}: ${p.move}`}>
       <path d={`M${a1} L${a2}`} stroke={WHITE} strokeWidth={10} strokeDasharray="22 14" />
-      {/* 몸: 머리 + 몸통 (방향만 보이는 말 모양) */}
-      <circle cx={500} cy={150} r={46} fill="#b98a78" />
-      <path d="M440 226 Q500 190 560 226 L548 400 L536 520 H464 L452 400Z" fill="#4b6ea8" />
-      <path d={`M${quad.map((x) => x.join(' ')).join(' L')}Z`} fill={YEL} fillOpacity={0.24} stroke={YEL} strokeWidth={6} />
+      <Body3d n={`plane-${fig.on}`} j="lumbar" to={[500, 318]} m={290} />
+      <path d={`M${quad.map((x) => x.join(' ')).join(' L')}Z`} fill={YEL} fillOpacity={0.16} stroke={YEL} strokeWidth={6} />
       <path d={`M${arc.map((x) => x.map(Math.round).join(' ')).join(' L')}`} fill="none" stroke="#5ff0a5" strokeWidth={12} />
       <Arrow x={e[0]} y={e[1]} r={(Math.atan2(e[1] - q[1], e[0] - q[0]) * 180) / Math.PI} c="#5ff0a5" k={2.6} />
       <T x={30} y={50} a="start" s={50} c={YEL}>{p.name}</T>
@@ -263,9 +220,7 @@ function Torque({ fig }: { fig: Extract<MechFig, { kind: 'torque' }> }) {
   )
   return (
     <Frame title={fig.on === 'bent' ? '팔을 굽히면 무게까지의 수직 거리가 짧아진다' : '힘팔과 저항팔'}>
-      <Bone a={[200, 70]} b={elbow} w={44} />
-      <Bone a={elbow} b={hand} w={34} />
-      <circle cx={hand[0]} cy={hand[1]} r={44} fill="#3a4250" stroke={GREY} strokeWidth={8} />
+      <Body3d {...pin(fig.on === 'bent' ? 'arm-60' : 'arm-bone', ['elbow_r', 'knuckle_r'], [elbow, hand])} />
       {fig.on === 'bent' && <path d={`M${hand[0]} ${hand[1]} V655`} stroke={COLOR.L} strokeWidth={5} strokeDasharray="14 10" />}
       <Mark p="F" at={elbow} k={0.7} />
       <Mark p="L" at={hand} dir={DOWN} k={0.8} />
@@ -283,21 +238,21 @@ function Torque({ fig }: { fig: Extract<MechFig, { kind: 'torque' }> }) {
 
 /** 힘은 손해, 거리 · 빠르기는 이득 (팔 길이 비율 4 : 38) */
 function Gain({ fig }: { fig: Extract<MechFig, { kind: 'gain' }> }) {
-  const elbow: XY = [150, 480]
+  const elbow: XY = [190, 480]
   const pt = (cm: number, deg: number): XY => [elbow[0] + cm * 19 * Math.cos((deg * Math.PI) / 180), elbow[1] - cm * 19 * Math.sin((deg * Math.PI) / 180)]
   const ratio = (ARM_EX.load / ARM_EX.effort).toFixed(1)
   const sweep = (cm: number) => `M${pt(cm, 0)} A${cm * 19} ${cm * 19} 0 0 0 ${pt(cm, 30)}`
   return (
     <Frame title={fig.on === 'force' ? '힘은 손해: 근육이 무게보다 훨씬 큰 힘을 낸다' : '빠르기는 이득: 조금 짧아져도 손은 크게 움직인다'}>
-      {fig.on === 'speed' && <path d={`M${elbow} L${pt(38, 30)}`} stroke={BONE} strokeOpacity={0.35} strokeWidth={34} strokeLinecap="round" />}
-      <Bone a={elbow} b={pt(38, 0)} w={34} />
+      {fig.on === 'speed' && <Body3d {...pin('arm-30', ['elbow_r', 'knuckle_r'], [elbow, pt(38, 30)])} o={0.4} />}
+      <Body3d {...pin('arm-bone', ['elbow_r', 'knuckle_r'], [elbow, pt(38, 0)])} />
       <Mark p="F" at={elbow} k={0.8} />
       {fig.on === 'force' ? (
         <>
-          <path d={`M${pt(4, 0)[0]} 470 V150`} stroke={COLOR.E} strokeWidth={34} />
-          <Arrow x={pt(4, 0)[0]} y={140} r={-90} c={COLOR.E} k={4} />
+          <path d={`M${pt(4, 0)[0] + 90} 440 V150`} stroke={COLOR.E} strokeWidth={34} />
+          <Arrow x={pt(4, 0)[0] + 90} y={140} r={-90} c={COLOR.E} k={4} />
           <Mark p="L" at={pt(38, 0)} dir={DOWN} k={0.6} />
-          <T x={300} y={200} a="start" s={44} c={COLOR.E}>근육의 큰 힘</T>
+          <T x={410} y={200} a="start" s={44} c={COLOR.E}>근육의 큰 힘</T>
           <T x={840} y={400} s={40} c={COLOR.L}>손의 무게</T>
           <T x={500} y={650} s={44} c={YEL}>힘은 손해</T>
         </>
@@ -319,22 +274,17 @@ function Gain({ fig }: { fig: Extract<MechFig, { kind: 'gain' }> }) {
 const REACH = { near: 20, far: 60, n: 20 }
 export const reachTorque = (on: 'near' | 'far') => (REACH[on] / 100) * REACH.n
 function Reach({ fig }: { fig: Extract<MechFig, { kind: 'reach' }> }) {
-  const x = 180 + REACH[fig.on] * 11
+  const x = 260 + REACH[fig.on] * 9
   const far = fig.on === 'far'
+  const me = { n: far ? 'reach-far' : 'reach-near', j: 'shoulder_r', to: [260, 300] as XY, m: 900 } as const
+  const y = spot(me, 'knuckle_r')[1]
   return (
     <Frame title={far ? '아령을 몸에서 멀리' : '아령을 몸 가까이'}>
-      <path d="M90 200 Q180 150 235 230 V620 H90Z" fill="#4b6ea8" />
-      {far ? <Bone a={[180, 270]} b={[x, 270]} /> : (
-        <>
-          <Bone a={[180, 270]} b={[230, 440]} />
-          <Bone a={[230, 440]} b={[x, 290]} />
-        </>
-      )}
-      <circle cx={x} cy={far ? 270 : 290} r={52} fill="#3a4250" stroke={GREY} strokeWidth={8} />
-      <Mark p="F" at={[180, 270]} k={0.7} />
-      <Mark p="L" at={[x, far ? 270 : 290]} dir={DOWN} k={0.9} />
-      <path d={`M180 520 H${x} M180 500 V540 M${x} 500 V540`} stroke={COLOR.L} strokeWidth={8} />
-      <T x={far ? 510 : x + 30} y={far ? 480 : 520} a={far ? 'middle' : 'start'} s={42} c={COLOR.L}>어깨에서 {REACH[fig.on]} cm</T>
+      <Body3d {...me} />
+      <Mark p="F" at={[260, 300]} k={0.6} />
+      <Mark p="L" at={[x, y]} dir={DOWN} k={0.9} />
+      <path d={`M260 520 H${x} M260 500 V540 M${x} 500 V540`} stroke={COLOR.L} strokeWidth={8} />
+      <T x={far ? 640 : x + 30} y={far ? 480 : 520} a={far ? 'middle' : 'start'} s={42} c={COLOR.L}>어깨에서 {REACH[fig.on]} cm</T>
       <T x={960} y={90} a="end" s={48} c={YEL}>돌림힘 {reachTorque(fig.on)} N·m</T>
       <T x={620} y={620} s={38}>{REACH.n} N 아령 (예시 숫자)</T>
     </Frame>

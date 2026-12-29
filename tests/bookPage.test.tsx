@@ -85,6 +85,14 @@ describe('예약 화면', () => {
     expect(db.map((r) => `${r.data.date} ${r.data.period} ${r.data.purpose}`).sort()).toEqual([`${mon} 3 3-2 배구`, `${mon} 4 3-2 배구`, `${addDays(mon, 7)} 3 3-2 배구`, `${addDays(mon, 7)} 4 3-2 배구`].sort())
     await screen.findByRole('button', { name: '월요일 3교시 김체육 예약 3-2 배구' })
   })
+  it('12교시와 토 · 일요일도 예약한다', async () => {
+    await open()
+    screen.getByRole('button', { name: '토요일 9교시 비어 있음' })
+    fireEvent.click(screen.getByRole('button', { name: '일요일 12교시 비어 있음' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '1칸 예약하기' }))
+    await screen.findByRole('button', { name: '일요일 12교시 김체육 예약' })
+    expect(db.map((r) => [r.data.date, r.data.period])).toEqual([[addDays(mon, 6), 12]])
+  })
   it('다른 선생님 칸은 보기만, 내 칸은 매주 예약을 한꺼번에 취소', async () => {
     db = [
       { id: 'a1', data: bk({ teacher: '이체육', period: 1, purpose: '2-1 농구' }), updated: 1, by: '' },

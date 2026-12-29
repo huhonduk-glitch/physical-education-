@@ -7,7 +7,7 @@ import { BOT_FAQ } from '../src/data/botFaq'
 import { bodyDeckOf, BODY_DECKS, decksOfSport, type BodyFig } from '../src/data/bodyDecks'
 import { PRINCIPLES } from '../src/data/principles'
 import { sportOf } from '../src/data/sports'
-import { bodyPptSlides } from '../src/lib/bodySlides'
+import { bodyPptSlides, MODEL_SOURCE } from '../src/lib/bodySlides'
 import { at, bestAngle, easiestShot, airTime, fall, overNet, range, shot, slowed } from '../src/lib/projectile'
 
 describe('투사체 계산', () => {
@@ -107,10 +107,15 @@ describe('제자리멀리뛰기 속 과학 원리', () => {
     // 오해는 노트의 '흔한 실수'에서만 다룬다
     expect(JSON.stringify([deck().scenes.map((s) => [s.title, s.steps]), deck().asks.map((a) => [a.q, a.why])])).not.toMatch(/45°로 뛰어야|최적 각도는/)
   })
+  it('거리 그림: 멀리뛰기는 cm까지, 야구 타구는 m까지만 적는다', () => {
+    const svg = (v: number) => renderToStaticMarkup(createElement(BodyFigure, { fig: { kind: 'paths', paths: [{ name: 'a', v, deg: 30, h: 1 }], text: '' } }))
+    expect(svg(3)).toMatch(/→ \d\.\d\d m/)
+    expect(svg(30)).toContain('→ 81 m')
+  })
   it('PPT 출처는 한 장에 8개까지, 빠지는 것 없이 나눈다', () => {
     const src = bodyPptSlides(deck()).flatMap((s) => (s.kind === 'sources' ? [s.sources] : []))
     expect(src.length).toBe(2)
-    expect(src.flat()).toEqual(deck().sources)
+    expect(src.flat()).toEqual([...deck().sources, MODEL_SOURCE])
     for (const x of src) expect(x.length).toBeLessThanOrEqual(8)
   })
   it('그림마다 글자가 30 이상(PPT 18pt)이고 화면 밖으로 나가지 않는다', () => {

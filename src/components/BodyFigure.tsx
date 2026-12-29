@@ -1,11 +1,12 @@
 import type { BodyFig, Part } from '../data/bodyDecks'
+import { bodySrc, type Pose } from './Body3d'
 import { Arrow, Frame, T, WHITE } from './bodyFigKit'
 import LeverFigure from './LeverFigure'
 import MuscleFigure from './MuscleFigure'
 import ScienceFigure from './ScienceFigure'
 
 /**
- * 운동생리학 그림 (직접 그린 SVG, 1000 × 700). 앱 슬라이드와 PPT(SVG → PNG)가 같이 쓴다.
+ * 운동생리학 그림 (3D 해부 모형 그림 + 직접 그린 SVG, 1000 × 700). 앱 슬라이드와 PPT(SVG → PNG)가 같이 쓴다.
  * 산소 많음/적음은 색 + 글자 + 화살표로 함께 나타낸다(빔이 흐리거나 색 구분이 어려운 학생).
  * 심장은 앞에서 본 모습 — 그 사람의 오른쪽이 화면 왼쪽.
  */
@@ -15,115 +16,115 @@ export const OXYGEN: Partial<Record<Part, 'low' | 'high'>> = { ra: 'low', rv: 'l
 // 밝히지 않은 곳은 투명 대신 어두운 색: 겹친 혈관이 비쳐 색이 섞이지 않게
 const color = (p: Part, on = true) => (OXYGEN[p] === 'low' ? (on ? POOR : '#23395f') : on ? RICH : '#5b2a33')
 const FAINT = '#98a2b3'
+const DARK = '#12161d'
 
-/** 혈관이 지나는 길과 화살표 자리 */
-const PIPES: { p: Part; d: string; zoom?: string; arrows: [number, number, number][]; name: string; x: number; y: number; a: 'start' | 'end' }[] = [
-  { p: 'pv', d: 'M655 105 H735 V315 H672', arrows: [[735, 168, 90]], name: '폐정맥', x: 765, y: 140, a: 'start' },
-  { p: 'vc', d: 'M335 628 H205 V315 H328', zoom: 'M200 315 H328', arrows: [[205, 540, -90], [205, 370, -90]], name: '대정맥', x: 178, y: 440, a: 'end' },
-  { p: 'pa', d: 'M474 405 V218 H285 V105 H345', arrows: [[474, 300, -90], [380, 218, 180], [285, 160, -90]], name: '폐동맥', x: 255, y: 140, a: 'end' },
-  { p: 'ao', d: 'M526 405 V230 H795 V628 H665', zoom: 'M526 405 V230 H800', arrows: [[526, 300, -90], [640, 230, 0], [795, 370, 90], [795, 540, 90]], name: '대동맥', x: 822, y: 440, a: 'start' },
+/** 심장과 폐 · 온몸을 잇는 길과 화살표 자리 (심장 그림 뒤로 들어간다) */
+const PIPES: { p: Part; d: string; arrows: [number, number, number][]; name: string; x: number; y: number; a: 'start' | 'end' }[] = [
+  { p: 'pv', d: 'M560 105 H735 V315 H545', arrows: [[735, 168, 90]], name: '폐정맥', x: 765, y: 140, a: 'start' },
+  { p: 'vc', d: 'M335 628 H205 V315 H440', arrows: [[205, 540, -90], [205, 370, -90]], name: '대정맥', x: 178, y: 440, a: 'end' },
+  { p: 'pa', d: 'M484 345 V218 H285 V105 H440', arrows: [[380, 218, 180], [285, 160, -90]], name: '폐동맥', x: 255, y: 140, a: 'end' },
+  { p: 'ao', d: 'M516 345 V230 H795 V628 H665', arrows: [[640, 230, 0], [795, 370, 90], [795, 540, 90]], name: '대동맥', x: 822, y: 440, a: 'start' },
 ]
-const ROOMS: { p: Part; d: string; name: string; x: number; y: number }[] = [
-  { p: 'ra', d: 'M345 262 H424 Q446 262 446 288 V350 Q446 376 420 376 H350 Q318 376 318 345 V292 Q318 262 345 262Z', name: '우심방', x: 382, y: 318 },
-  { p: 'la', d: 'M576 262 H655 Q682 262 682 292 V345 Q682 376 650 376 H580 Q554 376 554 350 V288 Q554 262 576 262Z', name: '좌심방', x: 618, y: 318 },
-  { p: 'rv', d: 'M332 402 H490 V480 Q492 512 512 532 Q412 520 360 462 Q334 432 332 402Z', name: '우심실', x: 414, y: 450 },
-  { p: 'lv', d: 'M516 402 H650 Q652 470 572 528 Q524 500 516 458Z', name: '좌심실', x: 584, y: 446 },
+/** 심장 그림(1100 × 770) 안의 가운데 자리 (scripts/body3d로 만든 그림에서 잰 값) */
+const SPOT: Partial<Record<Part, [number, number]>> = { ra: [428, 400], rv: [540, 500], la: [610, 330], lv: [690, 480], tv: [470, 480], puv: [578, 331], mv: [630, 455], aov: [555, 385], pa: [560, 235], ao: [500, 110] }
+const ROOMS: { p: Part; name: string; whole: [number, number]; zoom: [number, number] }[] = [
+  { p: 'ra', name: '우심방', whole: [372, 372], zoom: [215, 360] },
+  { p: 'rv', name: '우심실', whole: [372, 480], zoom: [215, 560] },
+  { p: 'la', name: '좌심방', whole: [628, 372], zoom: [785, 270] },
+  { p: 'lv', name: '좌심실', whole: [628, 480], zoom: [785, 500] },
 ]
-const VALVES: { p: Part; x: number; w: number; no: string; up: boolean }[] = [
-  { p: 'tv', x: 382, w: 62, no: '①', up: false },
-  { p: 'puv', x: 474, w: 34, no: '②', up: true },
-  { p: 'mv', x: 606, w: 62, no: '③', up: false },
-  { p: 'aov', x: 526, w: 34, no: '④', up: true },
-]
+const VALVES: Part[] = ['tv', 'puv', 'mv', 'aov']
+/** 뒤에 있는 것부터 겹친다 */
+const LAYERS: Part[] = ['vc', 'ao', 'pv', 'pa', 'la', 'ra', 'lv', 'rv', 'tv', 'puv', 'mv', 'aov']
 
 function Heart({ fig }: { fig: Extract<BodyFig, { kind: 'heart' }> }) {
   const all = !fig.on.length
   const lit = (p: Part) => all || fig.on.includes(p)
   const dim = (p: Part) => (lit(p) ? 1 : 0.4)
   const ink = (p: Part) => (lit(p) ? WHITE : FAINT)
-  const edge = (p: Part) => (!all && lit(p) ? { stroke: WHITE, strokeWidth: 6 } : {})
-  const fs = fig.zoom ? 25 : 34
   const nm = (p: Part, name: string) => (fig.ask === p ? '?' : name)
+  // 심장 그림을 화면에 놓는 크기와 자리
+  const k = fig.zoom ? 1.02 : 0.52
+  const [ox, oy] = fig.zoom ? [500 - 558 * k, 360 - 345 * k] : [500 - 558 * k, 425 - 410 * k]
+  const at = (p: Part): [number, number] => [ox + SPOT[p]![0] * k, oy + SPOT[p]![1] * k]
+  const layer = (n: Pose, o = 1) => <image key={n} href={bodySrc(n)} x={ox} y={oy} width={1100 * k} height={770 * k} opacity={o} />
   return (
-    <Frame title={fig.ask ? '심장 그림: 물음표 자리 맞히기' : '심장과 폐순환 · 체순환'} box={fig.zoom ? '215 195 570 399' : undefined}>
-      {/* 폐 */}
-      <g opacity={dim('lungs')}>
-        <path d="M485 38 V110 M515 38 V110" stroke="#8d97a8" strokeWidth={9} />
-        <path d="M478 40 Q430 0 385 60 Q340 120 350 178 Q356 200 400 186 Q470 176 478 150Z" fill="#7a4a58" {...edge('lungs')} />
-        <path d="M522 40 Q570 0 615 60 Q660 120 650 178 Q644 200 600 186 Q530 176 522 150Z" fill="#7a4a58" {...edge('lungs')} />
-        <rect x={345} y={90} width={310} height={30} rx={15} fill="url(#bf-lungs)" />
-        {!fig.still && <Arrow x={440} y={105} r={0} k={0.8} />}
-        {!fig.still && <Arrow x={560} y={105} r={0} k={0.8} />}
-        <T x={500} y={155} s={38}>폐</T>
-      </g>
-      {/* 온몸 */}
-      <g opacity={fig.zoom ? 0 : dim('body')}>
-        <rect x={335} y={582} width={330} height={92} rx={30} fill="#5c5448" {...edge('body')} />
-        <rect x={335} y={613} width={330} height={30} rx={15} fill="url(#bf-body)" />
-        {!fig.still && <Arrow x={fig.brain ? 620 : 600} y={628} r={180} k={0.8} />}
-        {!fig.still && <Arrow x={fig.brain ? 380 : 400} y={628} r={180} k={0.8} />}
-        <rect x={fig.brain ? 408 : 446} y={606} width={fig.brain ? 184 : 108} height={44} rx={16} fill="#5c5448" />
-        <T x={500} y={629} s={38}>{fig.brain ? '뇌 · 온몸' : '온몸'}</T>
-      </g>
-      <defs>
-        <linearGradient id="bf-lungs">
-          <stop offset="0.25" stopColor={POOR} />
-          <stop offset="0.75" stopColor={RICH} />
-        </linearGradient>
-        <linearGradient id="bf-body">
-          <stop offset="0.25" stopColor={POOR} />
-          <stop offset="0.75" stopColor={RICH} />
-        </linearGradient>
-      </defs>
-      {/* 심장 근육 벽: 왼심실 쪽이 두껍다 */}
-      <path d="M345 246 H655 Q700 246 700 300 V390 Q706 500 575 572 Q560 580 540 568 Q412 534 346 466 Q316 432 312 384 Q302 372 302 345 V292 Q300 246 345 246Z" fill="#7d3540" />
-      {PIPES.map(({ p, d: full, zoom, arrows }) => {
-        const d = (fig.zoom && zoom) || full
-        return (
-        <g key={p}>
-          <path d={d} fill="none" stroke="#12161d" strokeWidth={40} strokeLinejoin="round" />
-          {!all && lit(p) && <path d={d} fill="none" stroke={WHITE} strokeWidth={42} strokeLinejoin="round" />}
-          <path d={d} fill="none" stroke={color(p, lit(p))} strokeWidth={32} strokeLinejoin="round" />
-          {lit(p) && !all && !fig.still && <path className="blood-flow" d={d} fill="none" stroke={WHITE} strokeOpacity={0.75} strokeWidth={7} strokeLinecap="round" strokeDasharray="1 27" />}
-          {arrows.filter(([x]) => !fig.still && (!fig.zoom || (x > 230 && x < 770))).map(([x, y, r]) => (
-            <Arrow key={`${x}-${y}`} x={x} y={y} r={r} c={ink(p)} />
+    <Frame title={fig.ask ? '심장 그림: 물음표 자리 맞히기' : '심장과 폐순환 · 체순환'}>
+      {!fig.zoom && (
+        <>
+          <defs>
+            {['bf-lungs', 'bf-body'].map((id) => (
+              <linearGradient key={id} id={id}>
+                <stop offset="0.25" stopColor={POOR} />
+                <stop offset="0.75" stopColor={RICH} />
+              </linearGradient>
+            ))}
+          </defs>
+          {PIPES.map(({ p, d, arrows }) => (
+            <g key={p}>
+              <path d={d} fill="none" stroke="#12161d" strokeWidth={40} strokeLinejoin="round" />
+              {!all && lit(p) && <path d={d} fill="none" stroke={WHITE} strokeWidth={42} strokeLinejoin="round" />}
+              <path d={d} fill="none" stroke={color(p, lit(p))} strokeWidth={32} strokeLinejoin="round" />
+              {lit(p) && !all && !fig.still && <path className="blood-flow" d={d} fill="none" stroke={WHITE} strokeOpacity={0.75} strokeWidth={7} strokeLinecap="round" strokeDasharray="1 27" />}
+              {!fig.still && arrows.map(([x, y, r]) => <Arrow key={`${x}-${y}`} x={x} y={y} r={r} c={ink(p)} />)}
+            </g>
           ))}
+          {/* 폐 */}
+          <g opacity={dim('lungs')}>
+            <image href={bodySrc('lungs')} x={400} y={4} width={200} height={208} />
+            <rect x={425} y={90} width={150} height={30} rx={15} fill="url(#bf-lungs)" stroke={!all && lit('lungs') ? WHITE : 'none'} strokeWidth={4} />
+            {!fig.still && <Arrow x={460} y={105} r={0} k={0.8} />}
+            {!fig.still && <Arrow x={540} y={105} r={0} k={0.8} />}
+            <T x={455} y={158} s={38} c={DARK}>폐</T>
+          </g>
+        </>
+      )}
+      {/* 심장: 비치는 바탕 위에 밝힐 곳만 겹친다 */}
+      {layer('heart-base', all ? 0.75 : fig.zoom ? 0.32 : 0.4)}
+      {LAYERS.filter((p) => lit(p) && !(all && VALVES.includes(p))).map((p) => layer(`heart-${p}` as Pose))}
+      {/* 온몸 */}
+      {!fig.zoom && (
+        <g opacity={dim('body')}>
+          <rect x={335} y={582} width={330} height={92} rx={30} fill="#5c5448" stroke={!all && lit('body') ? WHITE : 'none'} strokeWidth={6} />
+          <rect x={335} y={613} width={330} height={30} rx={15} fill="url(#bf-body)" />
+          {!fig.still && <Arrow x={fig.brain ? 620 : 600} y={628} r={180} k={0.8} />}
+          {!fig.still && <Arrow x={fig.brain ? 380 : 400} y={628} r={180} k={0.8} />}
+          <rect x={fig.brain ? 408 : 446} y={606} width={fig.brain ? 184 : 108} height={44} rx={16} fill="#5c5448" />
+          <T x={500} y={629} s={38}>{fig.brain ? '뇌 · 온몸' : '온몸'}</T>
         </g>
-        )
-      })}
-      {ROOMS.map(({ p, d, name, x, y }) => (
-        <g key={p}>
-          <path d={d} fill={color(p, lit(p))} {...edge(p)} />
-          <T x={x} y={y} s={fs} c={ink(p)}>{nm(p, name)}</T>
-        </g>
-      ))}
-      {/* 판막: 가는 쪽으로 벌어진 문 두 짝 */}
-      {VALVES.map(({ p, x, w, no, up }) => {
-        const y = up ? 402 : 389
-        const s = up ? -1 : 1
-        const on = !all && lit(p)
-        // 번호는 방 이름을 가리지 않게 심방 · 심실 판막은 바깥 옆에
-        const [bx, by] = up ? [x, y - 44] : [p === 'tv' ? x - 52 : x + 52, y]
+      )}
+      {ROOMS.map(({ p, name, whole, zoom }) => {
+        const [x, y] = fig.zoom ? zoom : whole
+        const left = x < 500
+        const [px, py] = at(p)
         return (
           <g key={p}>
-            {!up && <rect x={x - w / 2} y={370} width={w} height={38} fill={color(p, lit(p) || lit(p === 'tv' ? 'rv' : 'lv'))} />}
-            <path d={`M${x - w / 2} ${y - 8 * s} L${x - 7} ${y + 10 * s} M${x + w / 2} ${y - 8 * s} L${x + 7} ${y + 10 * s}`} stroke={on ? '#ffd60a' : '#f3dcc0'} strokeWidth={on ? 9 : 5} strokeLinecap="round" />
-            {on && (
-              <>
-                <circle cx={x} cy={y} r={up ? 27 : 38} fill="none" stroke="#ffd60a" strokeWidth={5} />
-                <circle cx={bx} cy={by} r={17} fill="#ffd60a" />
-                <T x={bx} y={by} s={26} c="#12161d">{'①②③④'.indexOf(no) + 1}</T>
-              </>
-            )}
+            <path d={`M${x + (left ? 8 : -8)} ${y} L${px} ${py}`} stroke={ink(p)} strokeWidth={lit(p) ? 5 : 3} strokeOpacity={lit(p) ? 1 : 0.5} />
+            <circle cx={px} cy={py} r={fig.zoom ? 9 : 6} fill={ink(p)} />
+            <T x={x} y={y} a={left ? 'end' : 'start'} s={fig.zoom ? 46 : 34} c={ink(p)}>{nm(p, name)}</T>
           </g>
         )
       })}
+      {/* 판막 번호 ① 삼첨판 ② 폐동맥판 ③ 이첨판 ④ 대동맥판 */}
+      {!all && VALVES.map((p, i) => {
+        if (!lit(p)) return null
+        const [x, y] = at(p)
+        const r = (i % 2 ? 62 : 88) * k
+        return (
+          <g key={p}>
+            <circle cx={x} cy={y} r={r} fill="none" stroke="#ffd60a" strokeWidth={6} />
+            <circle cx={x - r * 0.75} cy={y - r * 0.75} r={fig.zoom ? 27 : 17} fill="#ffd60a" />
+            <T x={x - r * 0.75} y={y - r * 0.75} s={fig.zoom ? 38 : 26} c={DARK}>{i + 1}</T>
+          </g>
+        )
+      })}
+      {fig.zoom && !all && !fig.still && (['pa', 'ao'] as const).filter(lit).map((p) => <Arrow key={p} x={at(p)[0]} y={at(p)[1]} r={p === 'pa' ? -60 : -90} k={2.4} />)}
       {fig.wall && (
-        <g stroke="#ffd60a" strokeWidth={8} strokeLinecap="round">
-          <path d="M324 436 L338 428 M636 470 L685 487" />
+        <g stroke="#ffd60a" strokeWidth={6} strokeLinecap="round">
+          <path d={`M225 640 L${ox + 402 * k} ${oy + 545 * k} M790 620 L${ox + 752 * k} ${oy + 560 * k}`} />
           <g stroke="none">
-            <T x={292} y={452} a="end" s={25} c="#ffd60a">얇다</T>
-            <T x={704} y={500} a="start" s={25} c="#ffd60a">두껍다</T>
+            <T x={215} y={645} a="end" s={42} c="#ffd60a">벽이 얇다</T>
+            <T x={800} y={625} a="start" s={42} c="#ffd60a">두껍다</T>
           </g>
         </g>
       )}
@@ -135,17 +136,8 @@ function Heart({ fig }: { fig: Extract<BodyFig, { kind: 'heart' }> }) {
           </g>
         ))}
       {fig.tag && <T x={20} y={662} a="start" s={42} c={fig.still ? '#ff8a8f' : '#ffd60a'}>{fig.tag}</T>}
-      {fig.zoom ? (
-        <>
-          <T x={225} y={578} a="start" s={20} c="#aeb6c4">그 사람의 오른쪽</T>
-          <T x={775} y={578} a="end" s={20} c="#aeb6c4">그 사람의 왼쪽</T>
-        </>
-      ) : (
-        <>
-          <T x={20} y={34} a="start" s={30} c="#aeb6c4">그 사람의 오른쪽</T>
-          <T x={980} y={34} a="end" s={30} c="#aeb6c4">그 사람의 왼쪽</T>
-        </>
-      )}
+      <T x={20} y={34} a="start" s={30} c="#aeb6c4">그 사람의 오른쪽</T>
+      <T x={980} y={34} a="end" s={30} c="#aeb6c4">그 사람의 왼쪽</T>
     </Frame>
   )
 }
@@ -295,45 +287,39 @@ function Chest({ fig }: { fig: Extract<BodyFig, { kind: 'chest' }> }) {
 /** 앞에서 본 가슴: 누르는 자리 · 패드 자리 */
 function Front({ fig }: { fig: Extract<BodyFig, { kind: 'front' }> }) {
   const on = (k: 'hand' | 'padR' | 'padL' | 'heart') => fig.on.includes(k)
-  const bone = '#f3e3cf'
   return (
     <Frame title="앞에서 본 가슴: 누르는 자리와 패드 자리">
-      <path d="M410 40 V92 Q408 128 340 142 L225 170 Q160 188 155 262 L182 636 H818 L845 262 Q840 188 775 170 L660 142 Q592 128 590 92 V40Z" fill="#6d5148" />
-      <g stroke={bone} strokeOpacity={0.55} strokeWidth={14} fill="none" strokeLinecap="round">
-        <path d="M478 192 Q380 168 262 200 M522 192 Q620 168 738 200" />
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <path key={i} d={`M478 ${232 + i * 36} Q350 ${215 + i * 40} ${262 - i * 7} ${290 + i * 48} M522 ${232 + i * 36} Q650 ${215 + i * 40} ${738 + i * 7} ${290 + i * 48}`} />
-        ))}
-      </g>
-      <rect x={472} y={188} width={56} height={248} rx={18} fill={bone} />
+      <image href={bodySrc('chest')} width={1000} height={700} />
       {on('heart') && (
         <>
-          <path d="M392 300 L690 452" stroke="#ffd60a" strokeWidth={9} strokeDasharray="18 14" />
-          <path d="M478 300 Q600 286 618 372 Q610 452 566 462 Q486 430 470 372 Q462 320 478 300Z" fill={RICH} stroke={WHITE} strokeWidth={5} />
-          <T x={542} y={378} s={36}>심장</T>
+          <path d="M392 230 L690 420" stroke="#ffd60a" strokeWidth={9} strokeDasharray="18 14" />
+          <ellipse cx={556} cy={300} rx={98} ry={92} fill={RICH} fillOpacity={0.45} stroke={WHITE} strokeWidth={5} />
+          <T x={562} y={300} s={40}>심장</T>
         </>
       )}
       {on('hand') && (
         <>
-          <rect x={466} y={312} width={68} height={126} rx={18} fill="#ffd60a" stroke={WHITE} strokeWidth={5} />
-          <path d="M500 442 V500" stroke="#ffd60a" strokeWidth={6} />
+          <rect x={462} y={282} width={76} height={104} rx={18} fill="#ffd60a" stroke={WHITE} strokeWidth={5} />
+          <path d="M500 390 V500" stroke="#ffd60a" strokeWidth={6} />
           <rect x={310} y={500} width={380} height={64} rx={18} fill="#12161d" />
           <T x={500} y={533} s={38} c="#ffd60a">복장뼈 아래쪽 절반</T>
         </>
       )}
       {on('padR') && (
         <>
-          <rect x={268} y={228} width={130} height={104} rx={20} fill="#ffd60a" stroke={WHITE} strokeWidth={5} />
-          <T x={333} y={281} c="#12161d">패드</T>
-          <path d="M90 92 V280 H262" stroke="#ffd60a" strokeWidth={5} fill="none" />
+          <rect x={292} y={124} width={130} height={104} rx={20} fill="#ffd60a" stroke={WHITE} strokeWidth={5} />
+          <T x={357} y={177} c="#12161d">패드</T>
+          <path d="M90 92 V176 H286" stroke="#ffd60a" strokeWidth={5} fill="none" />
+          <rect x={8} y={34} width={322} height={56} rx={14} fill={DARK} />
           <T x={20} y={62} a="start">오른쪽 빗장뼈 아래</T>
         </>
       )}
       {on('padL') && (
         <>
-          <rect x={690} y={410} width={124} height={118} rx={20} fill="#ffd60a" stroke={WHITE} strokeWidth={5} />
-          <T x={752} y={470} c="#12161d">패드</T>
-          <path d="M910 92 V470 H820" stroke="#ffd60a" strokeWidth={5} fill="none" />
+          <rect x={676} y={372} width={124} height={118} rx={20} fill="#ffd60a" stroke={WHITE} strokeWidth={5} />
+          <T x={738} y={432} c="#12161d">패드</T>
+          <path d="M910 92 V432 H806" stroke="#ffd60a" strokeWidth={5} fill="none" />
+          <rect x={700} y={34} width={292} height={56} rx={14} fill={DARK} />
           <T x={980} y={62} a="end">왼쪽 젖꼭지 아래</T>
         </>
       )}

@@ -54,7 +54,7 @@ export async function downloadBodyPptx(d: BodyDeck): Promise<void> {
       slide.addNotes(open ? `${ask.why} [${ask.ref}]` : '먼저 학생에게 묻고, 다음 장에서 답을 보여 주세요.')
     } else if (s.kind === 'sources') {
       text(s.title, 0.6, 0.4, 12, 0.8, 30)
-      slide.addText([...s.sources.map((x) => ({ text: `${x.label} (${x.edition})\n${x.url}`, options: { bullet: true, breakLine: true } })), { text: s.note ?? '', options: {} }], { x: 0.6, y: 1.3, w: 12.1, h: 5.6, fontFace: FONT, fontSize: 14, color: WHITE, valign: 'top', paraSpaceAfter: 8 })
+      slide.addText([...s.sources.map((x) => ({ text: `${x.label} (${x.edition})\n${x.url}`, options: { bullet: true, breakLine: true } })), { text: s.note ?? '', options: {} }], { x: 0.6, y: 1.3, w: 12.1, h: 5.6, fontFace: FONT, fontSize: 14, color: WHITE, valign: 'top', paraSpaceAfter: 6 })
     }
   }
   await pptx.writeFile({ fileName: `${d.name} 수업자료.pptx` })

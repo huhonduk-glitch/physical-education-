@@ -13,6 +13,8 @@ import { SPORT_KEYS } from '../../data/sportKeys'
 import { TACTIC_PRESETS, tacticSectionOf } from '../../data/tacticPresets'
 import { tacticPresetLink } from '../../lib/teamExport'
 import { useApp } from '../../state/AppContext'
+import { teachesOf } from '../../data/sportSkills'
+import { TeachPanels } from '../../components/TeachFigure'
 import { FigureView, KeyImageGrid, KeyVisual } from './SlideView'
 
 /** 종목 한 개: 공식 규칙서를 줄인 요약. 줄마다 조항, 맨 아래 출처(규칙서 판) */
@@ -116,6 +118,15 @@ export default function SportGuidePage() {
                 </li>
               ))}
             </ul>
+            {teachesOf(s.id, sec.title).map((t) => (
+              <Collapse key={t.title + (t.part ?? '')} title={<b className="text-ink">{t.title}{t.part ? ` (${t.part})` : ''}</b>} className="mx-2 mb-2 rounded-2xl bg-fill px-1">
+                <div className="space-y-2 px-2 pb-3">
+                  <p className="leading-relaxed">{t.line}</p>
+                  <TeachPanels fig={t.fig} title={t.title} className={`grid gap-2 overflow-hidden rounded-2xl bg-black p-2 ${'pics' in t.fig ? 'sm:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-3'}`} />
+                  {t.tip && <p className="text-sm leading-relaxed font-bold text-ink-2">{t.tip}</p>}
+                </div>
+              </Collapse>
+            ))}
             {sec.title === tacticSectionOf(s.id) && TACTIC_PRESETS[s.id] && (
               <div className="mx-2 mb-3 space-y-1.5">
                 <p className="text-sm font-bold text-ink-2">전술보드에서 보기 · 수업용 예시 (▶ 재생으로 움직임을 보여 줘요)</p>

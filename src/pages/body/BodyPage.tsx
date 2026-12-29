@@ -5,15 +5,22 @@ import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'
 import standards from '../../data/achievement-standards.json'
 import { BODY_DECKS, bodyDeckOf, deckPath } from '../../data/bodyDecks'
-import { buildBodySlides } from '../../lib/bodySlides'
+import { buildBodySlides, MODEL_SOURCE } from '../../lib/bodySlides'
+import { STANDALONE } from '../../lib/standalone'
+import PoseHeader from '../tools/pose/PoseHeader'
 import { SlideShow } from '../sports/SlidesPage'
 import ProjectileLab from './ProjectileLab'
+
+/** 따로 연 페이지(/motion/)는 학생 자료를 읽는 앱 메뉴 없이 간단한 머리만 */
+function Header({ title, sub, home }: { title: string; sub: string; home?: string }) {
+  return STANDALONE ? <PoseHeader title={title} sub={sub} home={home} /> : <PageHeader title={title} sub={sub} />
+}
 
 /** 운동생리학 · 운동역학 수업자료 고르기 */
 export default function BodyPage({ field }: { field?: '운동역학' }) {
   return (
     <>
-      <PageHeader title={field ?? '운동생리학'} sub="그림 슬라이드 · PPT" />
+      <Header title={field ?? '운동생리학'} sub="그림 슬라이드 · PPT" />
       <div className="page space-y-3 pb-10">
         {[false, true].map((sport) => {
           const decks = BODY_DECKS.filter((d) => d.field === field && !!d.sport === sport)
@@ -48,7 +55,7 @@ export function BodyDeckPage() {
   if (!d) return <Navigate to="/body" replace />
   return (
     <>
-      <PageHeader title={d.name} sub={d.summary} />
+      <Header title={d.name} sub={d.summary} home={d.field ? '/mechanics' : '/body'} />
       <div className="page space-y-4 pb-10">
         <Link to={`${deckPath(d)}/slides`} className="btn btn-primary w-full text-lg">
           <Icon name="play" /> 슬라이드 열기 · PPT 받기
@@ -92,7 +99,7 @@ export function BodyDeckPage() {
         </section>
         <section className="card space-y-1">
           <h2 className="card-title">출처</h2>
-          {d.sources.map((s) => (
+          {[...d.sources, MODEL_SOURCE].map((s) => (
             <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="block text-sm font-semibold text-brand underline">
               {s.label}
             </a>
