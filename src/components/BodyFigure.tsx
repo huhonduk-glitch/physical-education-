@@ -75,7 +75,7 @@ function Heart({ fig }: { fig: Extract<BodyFig, { kind: 'heart' }> }) {
             <rect x={425} y={90} width={150} height={30} rx={15} fill="url(#bf-lungs)" stroke={!all && lit('lungs') ? WHITE : 'none'} strokeWidth={4} />
             {!fig.still && <Arrow x={460} y={105} r={0} k={0.8} />}
             {!fig.still && <Arrow x={540} y={105} r={0} k={0.8} />}
-            <T x={500} y={158} s={38} c={DARK}>폐</T>
+            <T x={455} y={158} s={38} c={DARK}>폐</T>
           </g>
         </>
       )}
