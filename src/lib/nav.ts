@@ -16,7 +16,7 @@ import { featureOn } from './features'
 export type SectionId = 'home' | 'class' | 'paps' | 'eval' | 'work' | 'settings'
 
 /** 생기부 입력 전 점검 앱(따로 만든 앱). 학생 글은 넘기지 않고 열기만 한다 */
-export const FINAL_CHECK_URL = 'https://huhonduk-glitch.github.io/saenggibu/'
+export const FINAL_CHECK_URL = 'https://huhonduk-glitch.github.io/saenggibu-open/'
 /** 바깥 주소는 새 탭으로 */
 export const linkTarget = (to: string) => (to.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})
 
@@ -213,7 +213,7 @@ export const NAV: NavSection[] = [
           { to: '/seteuk/write', label: '세특 쓰기', icon: 'edit', desc: '수준 · 초안 · 검사 · AI', feature: 'seteuk' },
           { to: '/seteuk/survey', label: '설문 · 자기평가', icon: 'clipboard', desc: '구글 설문 결과 넣기 · 세특 참고', feature: 'seteuk' },
           { to: '/more/keywords', label: '세특 키워드', icon: 'tag', desc: '근거 모아보기 · 사전', feature: 'seteuk' },
-          { to: FINAL_CHECK_URL, label: '생기부 최종 점검', icon: 'search', desc: '나이스에 넣기 전 창체 · 행특까지 (새 탭)', feature: 'seteuk' },
+          { to: FINAL_CHECK_URL, label: '생기부 최종 점검', icon: 'search', desc: '창체 · 행특 · 결석한 날의 봉사까지 (새 탭)', feature: 'seteuk' },
         ],
       },
     ],

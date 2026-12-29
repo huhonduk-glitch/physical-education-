@@ -40,7 +40,7 @@ describe('메뉴 · 서식 바로가기', () => {
   it('평가 메뉴의 생기부 묶음에 최종 점검(새 탭)', () => {
     const g = NAV.find((s) => s.id === 'eval')!.groups.find((x) => x.title === '생기부')!
     expect(g.items.map((i) => i.label)).toEqual(['세특 쓰기', '설문 · 자기평가', '세특 키워드', '생기부 최종 점검'])
-    expect(g.items.at(-1)!.to).toBe('https://huhonduk-glitch.github.io/saenggibu/')
+    expect(g.items.at(-1)!.to).toBe('https://huhonduk-glitch.github.io/saenggibu-open/')
   })
   it('서식 주소: 업무 폴더가 없으면 모음 주소, 둘 다 없으면 없음(버튼 숨김)', () => {
     expect(formsUrl('team', { all: '', team: '' })).toBe('')

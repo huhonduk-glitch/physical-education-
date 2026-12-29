@@ -1275,6 +1275,7 @@ attendance      { id, schoolYear, groupId, studentId, date, period?, status: 'ab
 - 책 제목 안은 `maskBooks`로 가려 보지 않음(기재요령 157쪽). 교육부와 소속기관 6곳 · 교육청은 쓸 수 있음(19쪽). 엔터 1바이트(208쪽), 문단 줄바꿈 가능(30쪽). 쪽수는 인쇄 쪽수
 - 조사 규칙은 낱말 빈도표 없이 확실한 것만(`checkTyposAndJosa`). 엑셀 · VR · AR은 참고(info)
 - **v1.44.1 (2026-12-28 교사 「둘다 합치고 배포해」, 브랜치 `seteuk-check-schoolboard`)**: 다른 점검 도구와 견주어 빠진 종류를 더함(코드 · 낱말표는 옮기지 않고 기재요령에서 근거를 찾아 직접 씀). 확정을 막는 새 규칙은 개인정보 · 교외체험학습뿐, 나머지는 확인(warn) · 참고(info). `tests/fixtures/seteuk-cases.json`은 점검 앱 `test/seteuk-cases.json`과 똑같은 파일이라 고치면 양쪽에 복사
+- **결석한 날의 봉사 (2026-12-30 교사 요청)**: 봉사활동 기록은 PE LOG에 없으므로 점검 코드는 점검 앱(`saenggibu-check`의 `parseDaily` · `absentVol`)에만 두고, PE LOG는 [생기부 최종 점검]으로 연결하고 안내만 한다(두 벌이 되면 결과가 달라짐). 연결 주소는 공개판 `saenggibu-open`(여러 학교 선생님이 쓰므로, 2026-12-30 교사 결정)
 
 ### 6-52. 세특 · 누가기록 화면 새로 짜기 (2026-12-28 지시서, v1.46.0 배포 · v1.47.0 브랜치 `records-workspace`, 배포는 교사 허락 뒤)
 - PC에서는 화면 높이를 `useFillHeight`(`src/state/useFillHeight.ts`)로 채우고 칸마다 따로 스크롤한다. `PageHeader wide="full"`은 PC에서 고정(sticky)을 끈다(겹쳐서 내용을 가림)

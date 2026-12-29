@@ -554,6 +554,7 @@ export default function SeteukWritePage() {
             </a>
             <p className="hint">확정한 글을 복사해 붙여 넣거나, 엑셀로 받은 파일을 점검 앱에서 열어 주세요. 글은 자동으로 넘어가지 않아요.</p>
             <p className="hint">이 화면은 쓰는 중인 세특을, 점검 앱은 나이스에 넣기 전 생기부 전체(창체 · 행특 · 봉사까지)를 봐요.</p>
+            <p className="hint">점검 앱에 생기부 PDF(또는 봉사활동 엑셀)와 나이스 [월별 출결 현황] 엑셀을 함께 넣으면, 결석 · 지각 · 조퇴한 날에 들어간 봉사도 찾아요.</p>
           </div>
         </BottomSheet>
       )}
