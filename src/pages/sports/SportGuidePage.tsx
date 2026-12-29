@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { BODY_DECKS, deckPath } from '../../data/bodyDecks'
+import { decksOfSport, deckPath } from '../../data/bodyDecks'
 import Collapse from '../../components/Collapse'
 import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'
@@ -35,7 +35,7 @@ export default function SportGuidePage() {
           </span>
           <Icon name="chevronRight" />
         </Link>
-        {BODY_DECKS.filter((d) => d.sport === s.id).map((d) => (
+        {decksOfSport(s.id).map((d) => (
           <Link key={d.id} to={deckPath(d)} className="flex min-h-[56px] items-center gap-3 rounded-3xl bg-white px-5 shadow-[var(--shadow-card)] active:scale-[0.99]">
             <Icon name="bolt" className="text-brand" />
             <span className="min-w-0 flex-1">

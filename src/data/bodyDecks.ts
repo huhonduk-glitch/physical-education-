@@ -4,6 +4,7 @@ import { BASKETBALL_SHOT } from './basketballDeck'
 import { BADMINTON_SMASH, TABLE_TENNIS_DRIVE } from './racketDecks'
 import { SPRINT_RUN } from './sprintDeck'
 import { GYMNASTICS_TURN } from './gymDeck'
+import { BASEBALL_BATTING, HANDBALL_SHOT, TENNIS_SERVE } from './swingDecks'
 import { SOCCER_KICK } from './soccerDeck'
 import { VOLLEYBALL_SKILLS } from './volleyballDeck'
 import { STANDING_LONG_JUMP } from './sljDeck'
@@ -120,6 +121,8 @@ export interface BodyDeck {
   field?: '운동역학'
   /** 종목별 과학 원리: 이 종목 안내 화면에서도 연다 */
   sport?: string
+  /** 같은 자료를 함께 보여 줄 다른 종목 */
+  also?: string[]
   /** 투사체를 직접 밀어 보는 칸 */
   lab?: boolean
   name: string
@@ -521,9 +524,10 @@ const CPR: BodyDeck = {
   ],
 }
 
-export const BODY_DECKS: BodyDeck[] = [CIRCULATION, CPR, MUSCLE, LEVER_DECK, STANDING_LONG_JUMP, BASKETBALL_SHOT, VOLLEYBALL_SKILLS, SOCCER_KICK, BADMINTON_SMASH, TABLE_TENNIS_DRIVE, SPRINT_RUN, GYMNASTICS_TURN]
+export const BODY_DECKS: BodyDeck[] = [CIRCULATION, CPR, MUSCLE, LEVER_DECK, STANDING_LONG_JUMP, BASKETBALL_SHOT, VOLLEYBALL_SKILLS, SOCCER_KICK, BADMINTON_SMASH, TABLE_TENNIS_DRIVE, SPRINT_RUN, GYMNASTICS_TURN, BASEBALL_BATTING, HANDBALL_SHOT, TENNIS_SERVE]
 /** 운동생리학은 /body, 운동역학은 /mechanics */
 export const deckPath = (d: BodyDeck) => `/${d.field ? 'mechanics' : 'body'}/${d.id}`
 /** 답을 보일 때: 물음표를 이름으로 */
 export const solved = (f: BodyFig): BodyFig => ('ask' in f ? { ...f, ask: undefined } : f)
 export const bodyDeckOf = (id: string) => BODY_DECKS.find((d) => d.id === id)
+export const decksOfSport = (id: string) => BODY_DECKS.filter((d) => d.sport === id || d.also?.includes(id))
