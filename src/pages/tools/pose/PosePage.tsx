@@ -10,6 +10,7 @@ import { findPhases, measure } from '../../../lib/sljump'
 import { metricIds, REP_KINDS, targetKey, type RepKind } from '../../../lib/reps'
 import { guessKind, KIND_NAME, type AutoKind } from '../../../lib/motionAuto'
 import PoseHeader from './PoseHeader'
+import Body3dLinks from './Body3dLinks'
 import GeneralResult from './GeneralResult'
 import ShuttleResult from './ShuttleResult'
 import { useWakeLock } from '../../../lib/wakeLock'
@@ -436,6 +437,7 @@ export default function PosePage() {
             )}
           </>
         )}
+        {(mode === 'ready' || mode === 'result') && <Body3dLinks />}
       </div>
       {targetsOpen && (
         !isRep(tKind) ? tKind === 'sljump' && (
