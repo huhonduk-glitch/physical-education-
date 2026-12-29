@@ -7,6 +7,8 @@ import { sportOf, type Figure } from '../../data/sports'
 import { solved, type BodyFig } from '../../data/bodyDecks'
 import { PHOTOS, photoCredit } from '../../data/sportPhotos'
 import { SPORT_KEYS, type KeyRule } from '../../data/sportKeys'
+import { bodySrc } from '../../components/Body3d'
+import { TeachFigure, TeachPanels } from '../../components/TeachFigure'
 import { teachImage, type Slide } from '../../lib/sportSlides'
 
 const BASE = import.meta.env.BASE_URL
@@ -216,6 +218,22 @@ export default function SlideView({ slide, step = 99 }: { slide: Slide; step?: n
       </div>
     )
 
+  if (slide.kind === 'teach') {
+    const { title, part, line, tip, fig } = slide.teach
+    return (
+      <div className="flex h-full flex-col justify-center overflow-y-auto bg-black p-[3%] tall:justify-start tall:p-[5%] tall:pt-[7cqh]">
+        <Eyebrow n={slide.chapter} label={`${slide.label}${part ? ` · ${part}` : ''}`} />
+        <h2 className="text-[clamp(1.5rem,3.4vw,2.8rem)] leading-tight font-black text-white">{title}</h2>
+        <p className="mt-1 text-[clamp(1rem,1.9vw,1.55rem)] leading-snug font-bold text-white [word-break:keep-all]">{line}</p>
+        <div className="mt-[1.5%] tall:hidden">
+          <TeachFigure fig={fig} title={title} />
+        </div>
+        <TeachPanels fig={fig} title={title} className="hidden tall:mt-3 tall:grid tall:gap-2" />
+        {tip && <p className="mt-[1.5%] text-[clamp(0.95rem,1.8vw,1.45rem)] leading-snug font-bold text-[#ffd60a] [word-break:keep-all]">{tip}</p>}
+      </div>
+    )
+  }
+
   if (slide.kind === 'quiz') {
     const open = step >= 1
     return (
@@ -408,7 +426,7 @@ function SectionSlide({ slide, step }: { slide: Extract<Slide, { kind: 'section'
     <div className="relative h-full overflow-hidden bg-black">
       {photo && <PhotoBleed photo={photo.photo} caption={photo.caption} />}
       <div
-        className={`relative grid h-full gap-[3%] p-[3.5%] tall:overflow-y-auto tall:p-[5%] ${photo ? 'ml-[46%] tall:ml-0 tall:pt-[38cqh]' : ill && PHOTOS[ill.photo].ai ? 'md:grid-cols-[1fr_2.2fr] tall:grid-cols-1! tall:content-start' : court || ill ? 'md:grid-cols-[1fr_1.1fr] tall:grid-cols-1! tall:content-start' : ''}`}
+        className={`relative grid h-full gap-[3%] p-[3.5%] tall:overflow-y-auto tall:p-[5%] ${photo ? 'ml-[46%] tall:ml-0 tall:pt-[38cqh]' : ill && PHOTOS[ill.photo].ai ? 'md:grid-cols-[1fr_2.2fr] tall:grid-cols-1! tall:content-start' : court || ill ? 'md:grid-cols-[1fr_1.1fr] tall:grid-cols-1! tall:content-start' : slide.pose ? 'md:grid-cols-[1.7fr_1fr] tall:grid-cols-1! tall:content-start' : ''}`}
       >
         <div ref={col} className="flex min-h-0 flex-col">
           <Eyebrow n={slide.chapter} label={slide.part ? `${slide.title} · ${slide.part}` : slide.title} />
@@ -435,6 +453,7 @@ function SectionSlide({ slide, step }: { slide: Extract<Slide, { kind: 'section'
             ))}
           </ul>
         </div>
+        {slide.pose && <img src={bodySrc(slide.pose)} alt="" className="m-auto hidden max-h-[80cqh] min-h-0 max-w-full object-contain md:block tall:block tall:max-h-[34cqh]" />}
         {court && (
           <figure className="flex min-h-0 flex-col justify-center tall:order-first">
             <div className="overflow-hidden rounded-2xl">

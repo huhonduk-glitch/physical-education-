@@ -4,6 +4,9 @@ import { SPORT_GROUPS } from '../data/sports'
 import { SPORT_KEYS, type KeyRule, type Quiz } from '../data/sportKeys'
 import { PHOTOS, type SportPhoto } from '../data/sportPhotos'
 import { SPORT_POSTERS, type Poster } from '../data/sportPosters'
+import type { Pose } from '../components/Body3d'
+import { SKILLS, teachesOf, type Teach } from '../data/sportSkills'
+import { MODEL_SOURCE } from './bodySlides'
 import { SLIDE_TEACH, slidePoints } from '../data/slidePoints'
 
 /**
@@ -17,7 +20,9 @@ export type Slide =
   | { kind: 'poster'; title: string; sportId: string; poster?: Poster }
   | { kind: 'key'; no: number; total: number; key: KeyRule }
   /** notes: 키워드 장일 때 원래 문장(선생님 대본, PPT 발표자 노트) — items는 키워드 */
-  | { kind: 'section'; chapter: number; title: string; part?: string; lead?: string; items: GuideItem[]; specs?: Spec[]; figure?: Figure; notes?: GuideItem[] }
+  | { kind: 'section'; chapter: number; title: string; part?: string; lead?: string; items: GuideItem[]; specs?: Spec[]; figure?: Figure; notes?: GuideItem[]; /** 글만 있는 장 오른쪽에 세우는 동작 그림 */ pose?: Pose }
+  /** 기술 하나 · 전술 하나에 그림 한 장 (sportSkills.ts) */
+  | { kind: 'teach'; chapter: number; label: string; teach: Teach }
   | { kind: 'quiz'; no: number; total: number; quiz: Quiz }
   | { kind: 'sources'; title: string; sources: GuideSource[]; photos: SportPhoto[]; posters: Poster[]; note?: string }
   /** 운동생리학(bodySlides.ts): 그림이 단계마다 바뀌는 장 · 고르기/순서 문제 */
@@ -60,7 +65,7 @@ export function buildSlides(g: SportGuide): Slide[] {
     out.push({ kind: 'poster', title: `핵심 규칙 ${keys.length}가지 한 장`, sportId: g.id })
     keys.forEach((key, i) => out.push({ kind: 'key', no: i + 1, total: keys.length, key }))
   }
-  g.sections.forEach((s, si) => {
+  const section = (s: SportGuide['sections'][number], si: number) => {
     const pts = slidePoints(g.id, s)
     if (pts) {
       // 키워드 장: 한 장에 키워드만, 문장은 대본(notes)으로
@@ -82,17 +87,26 @@ export function buildSlides(g: SportGuide): Slide[] {
         chapter: si + 1,
         title: s.title,
         part: chunks.length > 1 ? `${i + 1}/${chunks.length}` : undefined,
-        lead: i === 0 ? s.lead : undefined,
+        // '수업 지도 내용이에요(규칙서 조항이 아니에요)'가 큰 제목이 되지 않게 — 종목 화면에는 그대로 보인다
+        lead: i === 0 && !s.lead?.startsWith('수업 지도 내용') ? s.lead : undefined,
         items,
         // 규격 표 · 그림은 첫 장에만
         specs: i === 0 ? s.specs : undefined,
         figure: i === 0 ? s.figure : undefined,
       }),
     )
+  }
+  g.sections.forEach((s, si) => {
+    section(s, si)
+    for (const teach of teachesOf(g.id, s.title)) out.push({ kind: 'teach', chapter: si + 1, label: 'scenes' in teach.fig ? '전술' : s.title, teach })
   })
+  // 그림도 규격 칸도 없는 장이 휑하지 않게 그 종목 동작을 하나씩 돌아가며
+  const poses = [...new Set((SKILLS[g.id] ?? []).flatMap(([, list]) => list.flatMap((x) => x.pics.map((p) => p[0]))))]
+  let at = 0
+  for (const s of out) if (poses.length && s.kind === 'section' && !s.figure && !s.specs?.length) s.pose = poses[at++ % poses.length]
   const quiz = k?.quiz ?? []
   quiz.forEach((q, i) => out.push({ kind: 'quiz', no: i + 1, total: quiz.length, quiz: q }))
   const used = new Set<string>([...(g.cover ? [g.cover] : []), ...g.sections.flatMap((s) => (s.figure?.kind === 'photo' ? [s.figure.photo] : []))])
-  out.push({ kind: 'sources', title: '출처', sources: g.sources, photos: [...used].map((x) => PHOTOS[x]).filter(Boolean), posters: SPORT_POSTERS[g.id] ?? [] })
+  out.push({ kind: 'sources', title: '출처', sources: [...g.sources, MODEL_SOURCE], photos: [...used].map((x) => PHOTOS[x]).filter(Boolean), posters: SPORT_POSTERS[g.id] ?? [] })
   return out
 }

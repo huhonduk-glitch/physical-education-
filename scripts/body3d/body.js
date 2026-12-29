@@ -220,7 +220,7 @@ function setPose(pose) {
   root.multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z)).premultiply(new THREE.Matrix4().makeTranslation(c.x, c.y, c.z))
   for (const [s, k] of Object.entries(pose.ik ?? {})) {
     const grip = (h) => J[`wrist_${h}`].clone().lerp(J[`knuckle_${h}`], 0.95).add(new V(0, 0, 0.022))
-    const goal = Array.isArray(k) ? new V(...k) : carry(`wrist_${k.to}`, grip(k.to).add(new V(...k.off)))
+    const goal = Array.isArray(k) ? new V(...k) : carry(`wrist_${k.to}`, grip(k.to).add(new V(...(k.off ?? [0, 0, 0])))).add(new V(...(k.out ?? [0, 0, 0])))
     reach(pose, s, goal, grip(s))
   }
   now = rotations(pose)
@@ -354,6 +354,8 @@ function prop(o) {
   } else if (o.kind === 'bat') g.add(rod(0.35, 0.014, '#c99a5b', -0.05), rod(0.5, 0.016, '#d9ae6c', 0.3, 0.033))
   else if (o.kind === 'disc') { const k = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.137, 0.028, 48), mat(o.color ?? '#f4f6fa', 0.4)); g.add(k) }
   else if (o.kind === 'floor') { const k = new THREE.Mesh(new THREE.BoxGeometry(o.w ?? 2, 0.02, o.d ?? 0.8), mat(o.color ?? '#2a3342', 0.9)); k.position.y = -0.012; g.add(k) }
+  else if (o.kind === 'stick') { const b = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.08, 0.25), mat('#ffd60a')); b.position.set(0, 0.95, 0.1); g.add(rod(0.92, 0.013, '#dfe5ee'), rod(0.25, 0.017, '#30343c'), b) }
+  else if (o.kind === 'tee') g.add(rod(0.72, 0.02, '#6d7687'), rod(0.02, 0.14, '#6d7687'))
   else if (o.kind === 'baton') g.add(rod(0.29, 0.018, '#ffd60a', -0.1))
   else if (o.kind === 'rope') {
     const at = (s) => carry(`wrist_${s}`, J[`wrist_${s}`].clone().lerp(J[`knuckle_${s}`], 0.95).add(new V(0, 0, 0.022)))
@@ -368,7 +370,7 @@ function prop(o) {
     const s = o.at.at(-1), j = o.at.startsWith('hand') ? `wrist_${s}` : o.at
     const h = o.at.startsWith('hand') ? J[`wrist_${s}`].clone().lerp(J[`knuckle_${s}`], 0.95).add(new V(0, 0, 0.022)) : J[j].clone()
     h.add(new V(...(o.off ?? [0, 0, 0])))
-    g.position.copy(carry(j, h))
+    g.position.copy(carry(j, h)).add(new V(...(o.out ?? [0, 0, 0]))) // out = 바깥 방향으로 더 옮기기(m)
     if (o.aim) g.quaternion.premultiply(new Q().setFromUnitVectors(Y, new V(...o.aim).normalize())) // 도구가 향할 쪽 (몸 기준이 아니라 바깥 방향)
     else g.quaternion.premultiply(turnOf(j))
   } else g.position.set(...(o.pos ?? [0, 0, 0]))
@@ -416,9 +418,10 @@ window.save = async (name, shot, long = 880) => {
 }
 window.ready = true
 document.title = 'ready'
+const shots = async () => ({ ...(await import(`/shots.js?${Date.now()}`)).SHOTS, ...(await import(`/moves.js?${Date.now()}`)).MOVES })
 // 이름을 고르면 그 그림만, 없으면 모두 그려 한 장에 모아 본다: sheet(['serve-hit'])
 window.sheet = async (names, cols = 7) => {
-  const { SHOTS } = await import(`/shots.js?${Date.now()}`)
+  const SHOTS = await shots()
   const list = names ?? Object.keys(SHOTS)
   const out = document.createElement('canvas'), w = 300, h = 210
   out.width = cols * w; out.height = Math.ceil(list.length / cols) * h
@@ -434,7 +437,7 @@ window.sheet = async (names, cols = 7) => {
 }
 /** 모두 그려 저장하고 크기 · 관절 위치 표를 만든다 */
 window.saveAll = async () => {
-  const { SHOTS } = await import(`/shots.js?${Date.now()}`)
+  const SHOTS = await shots()
   const all = {}
   let kb = 0
   for (const [n, s] of Object.entries(SHOTS)) { const { kb: b, ...o } = await save(n, s, s.long); all[n] = o; kb += b }

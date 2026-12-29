@@ -1286,3 +1286,8 @@ attendance      { id, schoolYear, groupId, studentId, date, period?, status: 'ab
 - 그림 `public/body3d/*.webp`(104장) · 크기와 관절 자리 `src/data/body3d.json`은 **손으로 고치지 않고** 도구로 만든다: `node scripts/body3d/serve.mjs` → `http://localhost:4180/`을 열고 콘솔에서 `saveAll()`(약 40초, 저장까지 함). 자세 · 밝힐 근육 · 도구는 `scripts/body3d/shots.js`. 3D 모형은 옆 폴더 `../body-viewer/public/*.glb`를 읽기만 한다(그 폴더가 없으면 못 만듦)
 - 앱에서는 `src/components/Body3d.tsx`(`Body3d` 관절을 정한 자리에 놓기 · `spot` 관절 자리 계산), 세 줄 카드의 동작 그림 짝은 `src/data/rowPics.ts`(설명 글이 열쇠라 글을 고치면 같이 고침, 시험 `tests/rowPics.test.ts`)
 - PPT는 `sportPptx.ts` `withImages`가 SVG 속 그림을 data 주소로 바꿔 넣는다. 출처 `MODEL_SOURCE`(BodyParts3D, CC BY 4.0)는 지우지 않는다
+
+### 6-55. 종목 기술 · 전술 그림 장 (2026-12-30 교사 「전체 종목을 다시 교과서 PPT 자료들 참고해서 다 고치라고 했었잖아」, 브랜치 `sports-moves`, v1.63.0, 배포는 교사 허락 뒤)
+- 교과서 PPT 81개는 **어떤 기술을 다루는지 확인하는 데만** 썼다(문장 · 그림은 옮기지 않음). 글 · 짝은 `src/data/sportSkills.ts`(`SKILLS` 종목 → [붙일 절, 기술들], `PLAYS` 전술), 자세는 `scripts/body3d/moves.js`(고친 뒤 6-54처럼 `saveAll()`), 그림 부품 `src/components/TeachFigure.tsx`(앱 · PPT · 종목 화면이 같이 씀, `xmlns`가 없으면 PPT가 안 만들어짐)
+- 전술 좌표 `src/data/tacticPlays.json`은 손으로 고치지 않고 `node scripts/tactic-plays.mjs`로 만든다(옆 폴더 k-tacticboard를 읽기만). 장면이 4개 이하인 전술만 슬라이드에, 한 장에 두 장면. 테니스 · 피클볼 · 얼티미트는 `sportSkills.ts`에 직접 적음
+- 절 이름을 바꾸면 `SKILLS`의 절 이름도 같이(시험 `tests/sportSkills.test.ts`가 잡음). 새 종목은 `SKILLS`에 기술을 꼭 넣는다
