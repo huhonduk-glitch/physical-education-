@@ -492,6 +492,44 @@ function Lean({ fig }: { fig: Extract<SciFig, { kind: 'lean' }> }) {
   )
 }
 
+/* ───────── 회전: 편 몸과 모은 몸 (막대와 뭉치) ───────── */
+function Tuck({ fig }: { fig: Extract<SciFig, { kind: 'tuck' }> }) {
+  const open = fig.on === 'open'
+  const c: XY = [400, 310]
+  const r = open ? 262 : 190
+  // 화살표 호: 편 몸은 짧게 하나, 모은 몸은 길게 셋
+  const arc = (from: number, to: number) => {
+    const p = (d: number): XY => [c[0] + Math.cos((d * Math.PI) / 180) * r, c[1] + Math.sin((d * Math.PI) / 180) * r]
+    const [a, b] = [p(from), p(to)]
+    return (
+      <g key={from}>
+        <path d={`M${a[0]} ${a[1]} A${r} ${r} 0 0 1 ${b[0]} ${b[1]}`} fill="none" stroke={YEL} strokeWidth={13} />
+        <Arrow x={b[0]} y={b[1]} r={to + 90} c={YEL} k={2.4} />
+      </g>
+    )
+  }
+  return (
+    <Frame title={`${fig.text}: ${open ? '느리게' : '빠르게'} 돈다`}>
+      {open ? (
+        <>
+          <Line a={[210, 310]} b={[590, 310]} c={BONE} w={62} />
+          {[240, 320, 480, 560].map((x) => <circle key={x} cx={x} cy={310} r={16} fill={RED} />)}
+        </>
+      ) : (
+        <>
+          <circle cx={400} cy={310} r={112} fill={BONE} />
+          {[[350, 270], [450, 270], [350, 350], [450, 350]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r={16} fill={RED} />)}
+        </>
+      )}
+      <Com p={c} />
+      {open ? arc(-75, -35) : [arc(-80, 0), arc(40, 120), arc(160, 240)]}
+      <T x={970} y={250} a="end" s={36} c={RED}>{open ? '무게가 멀리' : '무게가 가까이'}</T>
+      <T x={970} y={350} a="end" s={48} c={YEL}>{open ? '느리게 돈다' : '빠르게 돈다'}</T>
+      <T x={500} y={655} s={42}>{fig.text}</T>
+    </Frame>
+  )
+}
+
 /* ───────── 공기 저항 ───────── */
 function Slow({ fig }: { fig: Extract<SciFig, { kind: 'slow' }> }) {
   const xy = (x: number, v: number): XY => [120 + x * 80, 560 - v * 8.6]
@@ -725,6 +763,8 @@ export default function ScienceFigure({ fig }: { fig: SciFig }) {
       return <Wobble fig={fig} />
     case 'net':
       return <Net fig={fig} />
+    case 'tuck':
+      return <Tuck fig={fig} />
     case 'lean':
       return <Lean fig={fig} />
     case 'slow':

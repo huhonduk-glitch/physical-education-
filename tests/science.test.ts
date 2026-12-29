@@ -243,3 +243,19 @@ describe('달리기 속 과학 원리', () => {
     expect(high).toContain('앞으로 174 N')
   })
 })
+
+describe('체조 속 과학 원리', () => {
+  it('체조 화면에서 열고 원리 카드를 가져다 쓴다', () => {
+    const d = bodyDeckOf('gymnastics-turn')!
+    expect(d).toMatchObject({ field: '운동역학', sport: 'gymnastics' })
+    for (const s of [...PRINCIPLES.rotation.scenes, PRINCIPLES.balance.scenes[0], PRINCIPLES.impulse.scenes[1]]) expect(d.scenes, s.title).toContain(s)
+  })
+  it('몸을 모으면 느린 회전이 빨라진다: 관성 × 회전수는 그대로', () => {
+    const svg = (fig: BodyFig) => renderToStaticMarkup(createElement(BodyFigure, { fig }))
+    expect(svg({ kind: 'tuck', on: 'open', text: '' })).toContain('느리게 돈다')
+    expect(svg({ kind: 'tuck', on: 'tuck', text: '' })).toContain('빠르게 돈다')
+    const calc = PRINCIPLES.rotation.scenes[0].steps.map((s) => s.fig).find((f) => f.kind === 'calc')!
+    expect(JSON.stringify(calc)).toContain('12 × 1 = 12')
+    expect(JSON.stringify(calc)).toContain('12 ÷ 4 = 3')
+  })
+})
