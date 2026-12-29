@@ -5,6 +5,7 @@ import { BADMINTON_SMASH, TABLE_TENNIS_DRIVE } from './racketDecks'
 import { SPRINT_RUN } from './sprintDeck'
 import { GYMNASTICS_TURN } from './gymDeck'
 import { BASEBALL_BATTING, HANDBALL_SHOT, TENNIS_SERVE } from './swingDecks'
+import { FLYING_DISC, JUMP_ROPE } from './restDecks'
 import { SOCCER_KICK } from './soccerDeck'
 import { VOLLEYBALL_SKILLS } from './volleyballDeck'
 import { STANDING_LONG_JUMP } from './sljDeck'
@@ -78,6 +79,8 @@ export type SciFig =
   | { kind: 'lean'; deg: number; n: number; text: string }
   /** 편 몸과 모은 몸의 회전 */
   | { kind: 'tuck'; on: 'open' | 'tuck'; text: string }
+  /** 옆에서 본 원반: 뜨는 힘 · 안 돌 때 · 돌 때 */
+  | { kind: 'disc'; on: 'lift' | 'flip' | 'spin'; text: string }
   /** 셔틀콕이 거리에 따라 느려지는 그래프. air = 저항이 있는 선도 그린다 */
   | { kind: 'slow'; v: number; air?: boolean; marks?: readonly number[]; text: string }
   /** 셔틀콕이 맞은 뒤 돌아서는 모습 */
@@ -524,7 +527,7 @@ const CPR: BodyDeck = {
   ],
 }
 
-export const BODY_DECKS: BodyDeck[] = [CIRCULATION, CPR, MUSCLE, LEVER_DECK, STANDING_LONG_JUMP, BASKETBALL_SHOT, VOLLEYBALL_SKILLS, SOCCER_KICK, BADMINTON_SMASH, TABLE_TENNIS_DRIVE, SPRINT_RUN, GYMNASTICS_TURN, BASEBALL_BATTING, HANDBALL_SHOT, TENNIS_SERVE]
+export const BODY_DECKS: BodyDeck[] = [CIRCULATION, CPR, MUSCLE, LEVER_DECK, STANDING_LONG_JUMP, BASKETBALL_SHOT, VOLLEYBALL_SKILLS, SOCCER_KICK, BADMINTON_SMASH, TABLE_TENNIS_DRIVE, SPRINT_RUN, GYMNASTICS_TURN, BASEBALL_BATTING, HANDBALL_SHOT, TENNIS_SERVE, JUMP_ROPE, FLYING_DISC]
 /** 운동생리학은 /body, 운동역학은 /mechanics */
 export const deckPath = (d: BodyDeck) => `/${d.field ? 'mechanics' : 'body'}/${d.id}`
 /** 답을 보일 때: 물음표를 이름으로 */

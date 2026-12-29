@@ -530,6 +530,50 @@ function Tuck({ fig }: { fig: Extract<SciFig, { kind: 'tuck' }> }) {
   )
 }
 
+/* ───────── 원반 ───────── */
+function Disc({ fig }: { fig: Extract<SciFig, { kind: 'disc' }> }) {
+  const flip = fig.on === 'flip'
+  return (
+    <Frame title={fig.text}>
+      {fig.on === 'lift' && [150, 205, 420, 475].map((y) => (
+        <g key={y}>
+          <path d={`M940 ${y} H640 Q400 ${y} 130 ${y + 90}`} fill="none" stroke={BLUE} strokeWidth={6} />
+          <Arrow x={134} y={y + 88} r={161} c={BLUE} k={1.5} />
+        </g>
+      ))}
+      <g transform={`rotate(${flip ? -48 : -6} 480 320)`}>
+        <path d="M290 340 Q300 285 480 280 Q660 285 670 340 L648 340 Q640 316 480 314 Q320 316 312 340Z" fill="#ff9d5c" stroke={DARK} strokeWidth={5} strokeLinejoin="round" />
+      </g>
+      {fig.on === 'lift' && (
+        <>
+          <Force a={[540, 275]} b={[540, 70]} c={YEL} w={20} />
+          <T x={575} y={90} a="start" s={38} c={YEL}>위로 미는 힘</T>
+          <T x={940} y={540} a="end" s={34} c={BLUE}>공기를 아래로 꺾는다</T>
+        </>
+      )}
+      {flip && (
+        <>
+          <Force a={[620, 300]} b={[620, 110]} c={RED} />
+          <T x={655} y={130} a="start" s={36} c={RED}>앞쪽이 밀린다</T>
+          <T x={500} y={560} s={50} c={RED}>뒤집힌다</T>
+        </>
+      )}
+      {fig.on === 'spin' && (
+        <>
+          <path d="M300 240 A190 46 0 0 1 660 240" fill="none" stroke={YEL} strokeWidth={13} />
+          <Arrow x={664} y={246} r={62} c={YEL} k={2.4} />
+          <path d="M660 402 A190 46 0 0 1 300 402" fill="none" stroke={YEL} strokeWidth={13} />
+          <Arrow x={296} y={396} r={-118} c={YEL} k={2.4} />
+          <T x={500} y={560} s={50} c={GREEN}>기울지 않는다</T>
+        </>
+      )}
+      {fig.on !== 'lift' && <Force a={[740, 320]} b={[930, 320]} c={WHITE} />}
+      {fig.on !== 'lift' && <T x={835} y={385} s={34}>가는 방향</T>}
+      <T x={500} y={655} s={42}>{fig.text}</T>
+    </Frame>
+  )
+}
+
 /* ───────── 공기 저항 ───────── */
 function Slow({ fig }: { fig: Extract<SciFig, { kind: 'slow' }> }) {
   const xy = (x: number, v: number): XY => [120 + x * 80, 560 - v * 8.6]
@@ -765,6 +809,8 @@ export default function ScienceFigure({ fig }: { fig: SciFig }) {
       return <Net fig={fig} />
     case 'tuck':
       return <Tuck fig={fig} />
+    case 'disc':
+      return <Disc fig={fig} />
     case 'lean':
       return <Lean fig={fig} />
     case 'slow':

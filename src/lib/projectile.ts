@@ -31,3 +31,5 @@ export const overNet = (d: number, h: number, net: number): number => (d * net) 
 export const slowed = (v: number, x: number, len: number): number => v * Math.exp(-x / len)
 /** 셔틀콕의 공기역학 길이 (m) */
 export const SHUTTLE = 4.6
+/** 제자리에서 h(m) 뛰어올랐다 내려올 때까지 떠 있는 시간(초) */
+export const airTime = (h: number): number => 2 * Math.sqrt((2 * h) / G)

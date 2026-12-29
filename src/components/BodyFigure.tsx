@@ -513,6 +513,7 @@ export default function BodyFigure({ fig }: { fig: BodyFig }) {
     case 'net':
     case 'lean':
     case 'tuck':
+    case 'disc':
     case 'slow':
     case 'shuttle':
     case 'base':

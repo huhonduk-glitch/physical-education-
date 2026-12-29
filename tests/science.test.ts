@@ -8,7 +8,7 @@ import { bodyDeckOf, BODY_DECKS, decksOfSport, type BodyFig } from '../src/data/
 import { PRINCIPLES } from '../src/data/principles'
 import { sportOf } from '../src/data/sports'
 import { bodyPptSlides } from '../src/lib/bodySlides'
-import { at, bestAngle, easiestShot, fall, overNet, range, shot, slowed } from '../src/lib/projectile'
+import { at, bestAngle, easiestShot, airTime, fall, overNet, range, shot, slowed } from '../src/lib/projectile'
 
 describe('투사체 계산', () => {
   it('교재 예제와 같다 (OpenStax College Physics 2e 3.4: 25 m/s · 35° · 20 m 아래 → 3.96초)', () => {
@@ -278,5 +278,24 @@ describe('야구 · 핸드볼 · 테니스 속 과학 원리', () => {
     expect(overNet(11.885, 2.61, 0.914)).toBeCloseTo(6.4, 1)
     expect(overNet(11.885, 2.5, 0.914)).toBeGreaterThan(6.4)
     expect(overNet(11.885, 2.8, 0.914)).toBeLessThan(6.4)
+  })
+})
+
+describe('줄넘기 · 플라잉디스크 속 과학 원리', () => {
+  const svg = (fig: BodyFig) => renderToStaticMarkup(createElement(BodyFigure, { fig }))
+  it('종목 화면에서 열고 원리 카드를 가져다 쓴다', () => {
+    expect(bodyDeckOf('jump-rope')!.sport).toBe('jumprope')
+    expect(bodyDeckOf('jump-rope')!.scenes).toContain(PRINCIPLES.ssc.scenes[1])
+    expect(bodyDeckOf('flying-disc')!.sport).toBe('discgolf')
+    expect(decksOfSport('ultimate').map((d) => d.id)).toEqual(['flying-disc'])
+  })
+  it('떠 있는 시간: 4배 높이 뛰어야 2배 오래 뜬다', () => {
+    expect(airTime(0.03)).toBeCloseTo(0.156, 3)
+    expect(airTime(0.12) / airTime(0.03)).toBeCloseTo(2, 9)
+  })
+  it('원반 그림: 돌면 수평, 안 돌면 뒤집힌다', () => {
+    expect(svg({ kind: 'disc', on: 'spin', text: '' })).toContain('기울지 않는다')
+    expect(svg({ kind: 'disc', on: 'flip', text: '' })).toContain('뒤집힌다')
+    expect(svg({ kind: 'disc', on: 'lift', text: '' })).toContain('위로 미는 힘')
   })
 })
