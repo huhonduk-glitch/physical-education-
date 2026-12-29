@@ -12,3 +12,16 @@ export const range = (v: number, deg: number, h = 0): number => v * Math.cos(rad
 export const bestAngle = (v: number, h = 0): number => (Math.atan(v / Math.sqrt(v * v + 2 * G * h)) * 180) / Math.PI
 /** t초 뒤 자리 (땅 = 0) */
 export const at = (v: number, deg: number, h: number, t: number): [number, number] => [v * Math.cos(rad(deg)) * t, h + v * Math.sin(rad(deg)) * t - (G * t * t) / 2]
+
+/** 앞으로 d(m), 위로 up(m) 떨어진 곳을 deg 각도로 맞히려면: 놓는 속도와 들어가는 각도(수평에서 아래로) */
+export function shot(d: number, up: number, deg: number): { v: number; entry: number } {
+  const tan = Math.tan(rad(deg))
+  const v = Math.sqrt((G * d * d) / (2 * Math.cos(rad(deg)) ** 2 * (d * tan - up)))
+  return { v, entry: (Math.atan((d * tan - 2 * up) / d) * 180) / Math.PI }
+}
+/** 가장 느린 속도로 닿는 각도 */
+export const easiestShot = (d: number, up: number): number => 45 + (Math.atan2(up, d) * 180) / Math.PI / 2
+/** FIBA 2026: 링 안지름 450 mm 이상 · 높이 3.05 m, 7호 공 둘레 750~770 mm(지름 약 24.2 cm) */
+export const RING = { height: 3.05, cm: 45, ball: 24.2 }
+/** 자유투 선에서 링 중심까지 5.8 − 1.575 m. release = 놓는 높이(예시) */
+export const FREE_THROW = { d: 4.225, release: 2.1 }

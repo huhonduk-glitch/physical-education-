@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { SciFig } from '../data/bodyDecks'
-import { at, fall, range } from '../lib/projectile'
+import { at, fall, FREE_THROW, range, RING, shot } from '../lib/projectile'
 import { Arrow, Frame, T, WHITE } from './bodyFigKit'
 
 /** 종목 속 과학 원리 그림. 사람 모습은 그리지 않고 다리뼈 · 무게중심 · 힘 · 길만 보여 준다 */
@@ -246,6 +246,149 @@ export function Paths({ fig }: { fig: Extract<SciFig, { kind: 'paths' }> }) {
   )
 }
 
+/* ───────── 농구 슛 ───────── */
+function Shot({ fig }: { fig: Extract<SciFig, { kind: 'shot' }> }) {
+  const k = 125
+  const xy = ([x, y]: readonly [number, number]): XY => [120 + x * k, 600 - y * k]
+  const shots = fig.shots.map((s, i) => {
+    const h = s.h ?? FREE_THROW.release
+    const { v } = shot(FREE_THROW.d, RING.height - h, s.deg)
+    const t = FREE_THROW.d / (v * Math.cos((s.deg * Math.PI) / 180))
+    return { ...s, h, v, c: TONES[s.tone ?? i], pts: Array.from({ length: 41 }, (_, j) => at(v, s.deg, h, (t * j) / 40)) }
+  })
+  const [rx, ry] = xy([FREE_THROW.d, RING.height])
+  const board = rx + 0.375 * k // 링 중심에서 백보드 앞면까지 (끝줄에서 1.575 m, 백보드 1.2 m)
+  return (
+    <Frame title={`${fig.text}. ${shots.map((s) => `${s.name}: ${s.v.toFixed(1)} m/s`).join(', ')}`}>
+      <Ground y={604} />
+      <Line a={[board + 60, 600]} b={[board + 60, ry]} c="#4b5565" w={14} />
+      <Line a={[board + 60, ry]} b={[board, ry]} c="#4b5565" w={14} />
+      <Line a={[board, ry + 0.15 * k]} b={[board, ry - 0.9 * k]} w={10} />
+      <Line a={[rx - (RING.cm / 200) * k, ry]} b={[rx + (RING.cm / 200) * k, ry]} c="#ff8a3d" w={12} />
+      {shots.map((s, i) => (
+        <g key={s.name}>
+          <path d={`M${s.pts.map((q) => xy(q).join(' ')).join(' L')}`} fill="none" stroke={s.c} strokeWidth={9} />
+          <circle cx={xy([0, s.h])[0]} cy={xy([0, s.h])[1]} r={15} fill={s.c} />
+          <circle cx={250} cy={440 + i * 52} r={13} fill={s.c} />
+          <T x={276} y={441 + i * 52} a="start" s={36} c={s.c}>{`${s.name} → ${s.v.toFixed(1)} m/s`}</T>
+        </g>
+      ))}
+      <T x={500} y={658} s={40} c={YEL}>{fig.text}</T>
+    </Frame>
+  )
+}
+/** 링을 옆에서: 공이 오는 쪽에서 본 폭 = 안지름 × sin(각도) */
+function Ring({ fig }: { fig: Extract<SciFig, { kind: 'ring' }> }) {
+  const k = 11
+  const r = (fig.deg * Math.PI) / 180
+  const wide = RING.cm * Math.sin(r)
+  const y = 450
+  const [a, b] = [500 - (RING.cm / 2) * k, 500 + (RING.cm / 2) * k]
+  const back = (x: number, len: number): XY => [x - Math.cos(r) * len, y - Math.sin(r) * len]
+  // 공이 들어올 통로의 폭: 두 점선 사이를 수직으로 잰다
+  const near = back(b, RING.cm * k * Math.cos(r))
+  const ball = back(500, 270)
+  return (
+    <Frame title={`${fig.text}: 보이는 폭 ${wide.toFixed(1)} cm, 공 ${RING.ball} cm`}>
+      <path d={`M${a} ${y} L${back(a, 420).join(' ')} L${back(b, 420 + RING.cm * k * Math.cos(r)).join(' ')} L${b} ${y}Z`} fill={BLUE} fillOpacity={0.16} />
+      <Line a={[a, y]} b={back(a, 420)} c={BLUE} w={5} dash />
+      <Line a={[b, y]} b={back(b, 420 + RING.cm * k * Math.cos(r))} c={BLUE} w={5} dash />
+      <circle cx={ball[0]} cy={ball[1]} r={(RING.ball / 2) * k} fill="#ff8a3d" stroke={DARK} strokeWidth={6} />
+      <Force a={ball} b={back(500, 60)} c={WHITE} w={12} />
+      <Line a={[a, y]} b={near} c={YEL} w={8} />
+      <Line a={[a, y]} b={[b, y]} c="#ff8a3d" w={8} />
+      {[a, b].map((x) => <circle key={x} cx={x} cy={y} r={16} fill="#ff8a3d" stroke={WHITE} strokeWidth={4} />)}
+      <T x={970} y={50} a="end" s={42}>{fig.text}</T>
+      <T x={500} y={540} s={54} c={YEL}>{`보이는 폭 ${wide.toFixed(1)} cm`}</T>
+      <T x={500} y={610} s={36}>{`농구공 지름 약 ${RING.ball} cm`}</T>
+      <T x={500} y={660} s={32} c={SUB}>공이 오는 쪽에서 본 링</T>
+    </Frame>
+  )
+}
+
+/* ───────── 회전 ───────── */
+/** 공과 도는 방향. back = 윗면이 뒤(왼쪽)로 */
+function Ball({ c, r, back }: { c: XY; r: number; back: boolean }) {
+  const q = r * 0.68
+  const arc = (s: 1 | -1) => {
+    // 윗면 · 아랫면의 화살표
+    const dir = back ? -s : s
+    const x = c[0] + dir * q * 0.8
+    const y = c[1] - s * q * 0.6
+    return (
+      <g key={s}>
+        <path d={`M${c[0] - dir * q * 0.8} ${y} A${q} ${q} 0 0 ${back ? 0 : 1} ${x} ${y}`} fill="none" stroke={DARK} strokeWidth={r / 9} strokeLinecap="round" />
+        <Arrow x={x} y={y} r={(s * dir > 0 ? 50 : 130) * s} c={DARK} k={r / 48} />
+      </g>
+    )
+  }
+  return (
+    <g>
+      <circle cx={c[0]} cy={c[1]} r={r} fill="#ff9d5c" stroke={DARK} strokeWidth={5} />
+      {([1, -1] as const).map(arc)}
+    </g>
+  )
+}
+function Spin({ fig }: { fig: Extract<SciFig, { kind: 'spin' }> }) {
+  const back = fig.dir === 'back'
+  let body: ReactNode
+  if (fig.on === 'turn') {
+    body = (
+      <>
+        <Ball c={[420, 330]} r={170} back={back} />
+        <Force a={[640, 330]} b={[900, 330]} c={WHITE} />
+        <T x={770} y={270} s={38}>가는 방향</T>
+        <T x={420} y={115} s={38} c={BLUE}>{back ? '윗면은 뒤로' : '윗면은 앞으로'}</T>
+        <T x={420} y={550} s={38} c={GREEN}>{back ? '밑면은 앞으로' : '밑면은 뒤로'}</T>
+      </>
+    )
+  } else if (fig.on !== 'board') {
+    const p: XY = [420, 560]
+    const out: XY = back ? [560, 170] : [880, 330]
+    body = (
+      <>
+        {fig.on === 'floor' ? <Ground y={564} /> : (
+          <>
+            <Line a={[p[0], 566]} b={[p[0] + 390, 566]} c="#ff8a3d" w={14} />
+            <circle cx={p[0]} cy={566} r={18} fill="#ff8a3d" stroke={WHITE} strokeWidth={4} />
+            <T x={p[0] + 420} y={566} a="start" s={36} c="#ff8a3d">링</T>
+          </>
+        )}
+        <path d={`M90 150 Q330 210 ${p[0]} ${p[1] - 105}`} fill="none" stroke={SUB} strokeWidth={8} strokeDasharray="16 12" />
+        <Line a={[p[0], p[1] - 105]} b={[720, 230]} c={SUB} w={6} dash />
+        <T x={740} y={200} a="start" s={34} c={SUB}>회전 없음</T>
+        <Force a={[p[0], p[1] - 105]} b={out} c={YEL} />
+        <Ball c={[p[0], p[1] - 105]} r={105} back={back} />
+        <Force a={back ? [p[0] - 10, 596] : [p[0] + 10, 596]} b={back ? [p[0] - 200, 596] : [p[0] + 200, 596]} c={RED} w={14} />
+        <T x={back ? 200 : 640} y={596} a={back ? 'end' : 'start'} s={36} c={RED}>마찰</T>
+      </>
+    )
+  } else {
+    const c: XY = [640, 250]
+    body = (
+      <>
+        <Line a={[754, 60]} b={[754, 470]} w={16} />
+        <Line a={[480, 520]} b={[716, 520]} c="#ff8a3d" w={14} />
+        <T x={460} y={522} a="end" s={36} c="#ff8a3d">링</T>
+        <T x={790} y={90} a="start" s={36}>백보드</T>
+        <path d={`M110 330 Q380 130 ${c[0]} ${c[1]}`} fill="none" stroke={SUB} strokeWidth={8} strokeDasharray="16 12" />
+        <Line a={c} b={[330, 400]} c={SUB} w={6} dash />
+        <T x={300} y={420} a="end" s={34} c={SUB}>회전 없음</T>
+        <Force a={c} b={[590, 490]} c={YEL} />
+        <Ball c={c} r={105} back={back} />
+        <Force a={[800, 200]} b={[800, 400]} c={RED} w={14} />
+        <T x={830} y={300} a="start" s={36} c={RED}>마찰</T>
+      </>
+    )
+  }
+  return (
+    <Frame title={fig.text}>
+      {body}
+      <T x={500} y={655} s={42} c={YEL}>{fig.text}</T>
+    </Frame>
+  )
+}
+
 /* ───────── 멀리뛰기: 무게중심의 길과 발 ───────── */
 const LINE_X = 170
 const COM0: XY = [300, 300]
@@ -331,6 +474,12 @@ export default function ScienceFigure({ fig }: { fig: SciFig }) {
       return <Area fig={fig} />
     case 'paths':
       return <Paths fig={fig} />
+    case 'shot':
+      return <Shot fig={fig} />
+    case 'ring':
+      return <Ring fig={fig} />
+    case 'spin':
+      return <Spin fig={fig} />
     case 'jump':
       return <Jump fig={fig} />
   }
