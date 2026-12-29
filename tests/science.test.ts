@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest'
 import changelog from '../public/changelog.json'
 import BodyFigure from '../src/components/BodyFigure'
 import { BOT_FAQ } from '../src/data/botFaq'
-import { bodyDeckOf, BODY_DECKS } from '../src/data/bodyDecks'
+import { bodyDeckOf, BODY_DECKS, type BodyFig } from '../src/data/bodyDecks'
 import { PRINCIPLES } from '../src/data/principles'
 import { sportOf } from '../src/data/sports'
 import { bodyPptSlides } from '../src/lib/bodySlides'
-import { at, bestAngle, easiestShot, fall, range, shot } from '../src/lib/projectile'
+import { at, bestAngle, easiestShot, fall, overNet, range, shot } from '../src/lib/projectile'
 
 describe('투사체 계산', () => {
   it('교재 예제와 같다 (OpenStax College Physics 2e 3.4: 25 m/s · 35° · 20 m 아래 → 3.96초)', () => {
@@ -67,6 +67,7 @@ describe('종목 자료 모두', () => {
   it('PPT 제목이 낱말 가운데에서 끊기지 않게 짧다', () => {
     // 36pt 한글 8자 폭 (띄어쓰기 · 숫자 · 기호는 반 칸)
     const width = (t: string) => [...t].reduce((n, c) => n + (/[가-힣]/.test(c) ? 1 : 0.55), 0)
+    for (const d of sports) for (const s of d.scenes) expect(width(s.title), `${d.id} ${s.title}`).toBeLessThanOrEqual(12.3) // 20pt 장 제목 한 줄
     for (const d of sports) for (const s of d.scenes) for (const x of s.steps) expect(width(x.k), `${d.id} ${x.k}`).toBeLessThanOrEqual(7.8)
   })
   it('사람들이 많이 쓰는 동작 이름은 운동학 용어로', () => {
@@ -163,4 +164,27 @@ it('땅콩이와 업데이트 소식의 바로가기는 앱 주소(/로 시작)�
     const deck = /^\/(?:mechanics|body)\/([^/?]+)$/.exec(to)
     if (deck) expect(bodyDeckOf(deck[1]), to).toBeTruthy()
   }
+})
+
+describe('배구 속 과학 원리', () => {
+  const deck = () => bodyDeckOf('volleyball-skills')!
+  const svg = (fig: BodyFig) => renderToStaticMarkup(createElement(BodyFigure, { fig }))
+  it('배구 화면에서 열고 원리 카드를 가져다 쓴다', () => {
+    expect(deck()).toMatchObject({ field: '운동역학', sport: 'volleyball' })
+    for (const s of [PRINCIPLES.ssc.scenes[1], ...PRINCIPLES.air.scenes, PRINCIPLES.impulse.scenes[1]]) expect(deck().scenes, s.title).toContain(s)
+  })
+  it('네트를 넘는 곧은 길: 높이 칠수록 가까이 떨어진다', () => {
+    const near = overNet(1, 3, 2.24)
+    expect(near).toBeCloseTo(2.947, 2)
+    // 때린 곳 · 네트 위 · 떨어진 곳이 한 직선
+    expect(3 - ((3 - 0) / (1 + near)) * 1).toBeCloseTo(2.24, 9)
+    expect(overNet(1, 2.6, 2.24)).toBeGreaterThan(near)
+  })
+  it('톱스핀은 아래로, 백스핀은 위로 힘을 받는다 (같은 시간 → 같은 길이라는 틀린 설명은 쓰지 않는다)', () => {
+    expect(svg({ kind: 'spin', dir: 'top', on: 'air', text: '' })).toContain('아래로 미는 힘')
+    expect(svg({ kind: 'spin', dir: 'back', on: 'air', text: '' })).toContain('위로 미는 힘')
+    const notes = PRINCIPLES.air.scenes.flatMap((s) => s.notes).join()
+    expect(notes).toContain('반대쪽으로')
+    expect(notes).toMatch(/동시에 만나.*사실이 아니/)
+  })
 })
