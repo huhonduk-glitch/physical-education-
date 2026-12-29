@@ -264,8 +264,8 @@ describe('야구 · 핸드볼 · 테니스 속 과학 원리', () => {
   it('종목 화면에서 열고 원리 카드를 가져다 쓴다', () => {
     const [b, h, t] = ['baseball-batting', 'handball-shot', 'tennis-serve'].map((x) => bodyDeckOf(x)!)
     expect([b.sport, h.sport, t.sport]).toEqual(['baseball', 'handball', 'tennis'])
-    expect(b.scenes).toContain(PRINCIPLES.rotation.scenes[0])
-    expect(h.scenes).toContain(PRINCIPLES.impulse.scenes[0])
+    expect(b.scenes.map((s) => s.steps)).toContain(PRINCIPLES.rotation.scenes[0].steps)
+    expect(h.scenes.flatMap((s) => s.steps)).toContain(PRINCIPLES.impulse.scenes[0].steps[1])
     expect(t.scenes).toContain(PRINCIPLES.air.scenes[0])
   })
   it('야구 타격은 소프트볼 · 티볼 화면에서도 열린다', () => {
@@ -285,7 +285,7 @@ describe('줄넘기 · 플라잉디스크 속 과학 원리', () => {
   const svg = (fig: BodyFig) => renderToStaticMarkup(createElement(BodyFigure, { fig }))
   it('종목 화면에서 열고 원리 카드를 가져다 쓴다', () => {
     expect(bodyDeckOf('jump-rope')!.sport).toBe('jumprope')
-    expect(bodyDeckOf('jump-rope')!.scenes).toContain(PRINCIPLES.ssc.scenes[1])
+    expect(bodyDeckOf('jump-rope')!.scenes).toContain(PRINCIPLES.ssc.scenes[2])
     expect(bodyDeckOf('flying-disc')!.sport).toBe('discgolf')
     expect(decksOfSport('ultimate').map((d) => d.id)).toEqual(['flying-disc'])
   })
@@ -297,5 +297,38 @@ describe('줄넘기 · 플라잉디스크 속 과학 원리', () => {
     expect(svg({ kind: 'disc', on: 'spin', text: '' })).toContain('기울지 않는다')
     expect(svg({ kind: 'disc', on: 'flip', text: '' })).toContain('뒤집힌다')
     expect(svg({ kind: 'disc', on: 'lift', text: '' })).toContain('위로 미는 힘')
+  })
+})
+
+it('줄넘기 연구 숫자는 원문 그대로: 닿은 시간 0.28초, 떠 있는 시간 여 0.21 · 남 0.25초', () => {
+  const s = JSON.stringify(bodyDeckOf('jump-rope'))
+  expect(s).toContain('여 0.21 · 남 0.25초')
+  expect(s).not.toContain('0.20초')
+})
+
+describe('공통 장면을 가져다 쓴 자료에 다른 종목 말이 남지 않는다', () => {
+  const WRONG: Record<string, string[]> = {
+    'baseball-batting': ['1.28 m', '3.3 m/s', '["공의 질량","0.4 kg"]', '공중에서 힘을 주면'],
+    'handball-shot': ['기록이 늘어요', '["몸의 질량"'],
+    'flying-disc': ['자전거', '클리어', '높은 서브'],
+    'sprint-run': ['멀리뛰기에는', '팔을 흔들기'],
+    'soccer-kick': ['코트 안', '같은 서브도'],
+    'badminton-smash': ['부딪칠 때'],
+    'jump-rope': ['앉으며 버틴다', '앞에서 배운'],
+    'basketball-shot': ['멀리 못 갈까요'],
+  }
+  it.each(Object.entries(WRONG))('%s', (id, words) => {
+    const s = JSON.stringify(bodyDeckOf(id))
+    for (const w of words) expect(s.includes(w), w).toBe(false)
+  })
+  it('회전 계산은 축구공 · 농구공 예시라고 적는다', () => {
+    const s = JSON.stringify(PRINCIPLES.air.scenes[0])
+    expect(s).toContain('["축구공의 질량","0.4 kg"]')
+    expect(JSON.stringify(PRINCIPLES.spin.scenes[0].notes)).toContain('농구공만 한')
+  })
+  it('야구 타구는 야구 속도로 계산하고 공기를 뺐다고 화면에 적는다', () => {
+    const s = bodyDeckOf('baseball-batting')!.scenes.find((x) => x.title === '타구의 속도와 각도')!
+    for (const st of s.steps) expect((st.fig as { text: string }).text).toContain('공기를 뺀')
+    expect(s.notes.join()).toContain(`${range(40, 30, 1).toFixed(0)} m`)
   })
 })

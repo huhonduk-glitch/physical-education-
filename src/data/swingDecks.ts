@@ -1,4 +1,4 @@
-import { overNet } from '../lib/projectile'
+import { overNet, range } from '../lib/projectile'
 import type { BodyDeck } from './bodyDecks'
 import { PRINCIPLES as P, rowSteps, step } from './principles'
 
@@ -16,6 +16,11 @@ const PHYSICS = (parts: string, page: string) => ({ label: `OpenStax, College Ph
 /** 타격 예시: 공 0.145 kg이 30 m/s로 와서 40 m/s로 나감, 0.0007초 */
 const HIT = { kg: 0.145, inn: 30, out: 40, t: 0.0007 }
 const hitJ = HIT.kg * (HIT.inn + HIT.out)
+/** 타구 예시: 1 m 높이에서 맞아 나감, 공기 저항 없음 */
+const FLY = { v: 40, deg: 30, h: 1 }
+const flyMax = [range(FLY.v, 45, FLY.h), 42] as const
+const fly = (name: string, v: number, deg: number) => ({ name, v, deg, h: FLY.h })
+const far = (v: number, deg: number) => `${range(v, deg, FLY.h).toFixed(0)} m`
 const B_THREE = [
   ['앞발', '땅을 세게 딛고 버틴다'],
   ['몸통과 팔', '골반 → 어깨 → 배트로 잇는다'],
@@ -82,7 +87,14 @@ export const BASEBALL_BATTING: BodyDeck = {
       ],
       ref: WELCH,
     },
-    P.rotation.scenes[0],
+    {
+      ...P.rotation.scenes[0],
+      notes: [
+        ...P.rotation.scenes[0].notes.slice(0, 3),
+        '타격은 발이 땅에 붙어 있어 돌리는 힘을 계속 줄 수 있어요. 그래서 위의 계산과 똑같이 3배가 되지는 않아요. 손과 배트를 몸 가까이 둘 때 돌리기 쉽다는 점은 같아요.',
+        '그림의 붉은 점은 무게를 나눠 표시한 것이에요. 크기와 자리는 단순하게 그렸어요.',
+      ],
+    },
     {
       title: '모았다가 뻗는다',
       steps: [
@@ -109,7 +121,20 @@ export const BASEBALL_BATTING: BodyDeck = {
       ],
       ref: `${BATS} · OpenStax 물리 8.2`,
     },
-    P.projectile.scenes[1],
+    {
+      title: '타구의 속도와 각도',
+      steps: [
+        step('속도', '빠를수록 멀리', { kind: 'paths', max: flyMax, paths: [fly('30 m/s', 30, FLY.deg), fly('35 m/s', 35, FLY.deg), fly('40 m/s', 40, FLY.deg)], text: '공기를 뺀 계산 · 실제는 훨씬 짧다' }),
+        step('각도', '너무 낮으면 짧다', { kind: 'paths', max: flyMax, paths: [fly('15°', FLY.v, 15), fly('30°', FLY.v, 30), fly('45°', FLY.v, 45)], text: '공기를 뺀 계산 · 실제는 훨씬 짧다' }),
+      ],
+      notes: [
+        `계산: 1 m 높이에서 30°로 맞은 공이 공기가 없는 곳을 날면 30 m/s일 때 ${far(30, 30)}, 40 m/s일 때 ${far(40, 30)}를 가요. 속도가 거리를 가장 크게 바꿔요. 모두 계산을 위한 예시 숫자예요.`,
+        `같은 40 m/s에서 각도가 15°면 ${far(40, 15)}, 30°면 ${far(40, 30)}, 45°면 ${far(40, 45)}예요.`,
+        '실제 타구는 공기 저항 때문에 이보다 훨씬 짧게 가요. 저항은 속도의 제곱에 비례해서 빠른 타구일수록 많이 줄어요. 백스핀이 걸리면 조금 더 오래 떠 있어요. 그래서 45°가 가장 멀리 간다고 말할 수 없어요.',
+        '티볼에서는 공이 느리고 수비가 있으니, 높이 띄우는 것보다 빠르고 낮은 타구가 유리할 때가 많아요.',
+      ],
+      ref: 'OpenStax 물리 3.4의 식으로 계산 (숫자는 예시) · 5.2',
+    },
     P.air.scenes[0],
     {
       title: '직접 해 보기',
@@ -134,7 +159,7 @@ export const BASEBALL_BATTING: BodyDeck = {
     { label: 'Welch CM 외. Hitting a baseball: a biomechanical description (초록)', edition: '1995', url: 'https://doi.org/10.2519/jospt.1995.22.5.193' },
     { label: 'Penn State, D. Russell. Physics and Acoustics of Baseball & Softball Bats', edition: '웹', url: 'https://www.acs.psu.edu/drussell/bats/impulse.html' },
     { label: 'NASA Glenn Research Center. Lift of a Baseball', edition: '웹', url: 'https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/lift-of-a-baseball/' },
-    PHYSICS('3.4 · 6.1 · 8.2 · 10.5', '8-2-impulse'),
+    PHYSICS('3.4 · 5.2 · 6.1 · 8.2 · 10.5', '8-2-impulse'),
   ],
 }
 
@@ -195,7 +220,20 @@ export const HANDBALL_SHOT: BodyDeck = {
       ],
       ref: `${WAGNER} · ${WAGNER3}`,
     },
-    P.impulse.scenes[0],
+    {
+      title: '심화 · 충격량과 운동량',
+      steps: [
+        ...P.impulse.scenes[0].steps.slice(0, 2),
+        step('계산해 보기', '공이 얼마나 빨라질까', { kind: 'calc', rows: [['짧게 밀면', '40 N × 0.1초 = 4'], ['길게 밀면', '40 N × 0.2초 = 8'], ['공의 질량', '0.4 kg']], ans: '10 m/s와 20 m/s' }),
+      ],
+      notes: [
+        '질문: 귀 옆에서 바로 던질 때와 공을 뒤로 뺐다가 던질 때, 같은 힘이라면 어느 쪽이 빠를까요?',
+        '충격량은 힘과 시간을 곱한 값, 운동량은 질량과 속도를 곱한 값이에요. 충격량만큼 운동량이 바뀌어요. 교육과정에 그대로 나오는 말은 아니어서 심화로 표시했어요.',
+        '계산: 0.4 kg인 공을 40 N으로 0.1초 밀면 4 ÷ 0.4 = 10 m/s, 0.2초 밀면 8 ÷ 0.4 = 20 m/s예요. 계산을 위한 예시 숫자예요.',
+        '실제로는 천천히 오래 미는 것이 아니라, 미는 거리를 길게 해서 세게 미는 시간을 버는 것이에요.',
+      ],
+      ref: 'OpenStax 물리 8.1 · 8.2',
+    },
     {
       title: '슛에 넣어 보면',
       steps: rowSteps(H_USE, ['팔꿈치 높이', '뒤로 빼기', '숙이기'], ['어깨만큼', '길게 민다', '나중에']),
@@ -217,7 +255,7 @@ export const HANDBALL_SHOT: BodyDeck = {
         '공격수는 골 에어리어 선을 밟을 수 없지만, 선 밖에서 뛰어 공중에서 던지는 것은 괜찮아요. 땅에 닿기 전에 공을 놓아야 해요.',
         '계산: 공이 20 m/s라면 6 m는 0.30초, 5 m는 0.25초예요. 뛰어 나간 거리와 공의 속도는 계산을 위한 예시 숫자이고, 공이 느려지는 것은 뺐어요.',
         '사람이 보고 움직이기 시작하는 데에도 시간이 걸려요. 그래서 골키퍼는 공이 떠난 뒤가 아니라 몸통과 팔을 보고 미리 준비해요.',
-        '공중에서는 나아가는 길을 바꿀 수 없으니, 뛰기 전에 방향을 정하고 공중에서는 던지는 때와 손목만 바꿔요.',
+        '공중에서는 나아가는 길을 바꿀 수 없으니, 뛰기 전에 방향을 정하고 공중에서는 던지는 때와 손목만 바꿔요. 팔을 앞으로 휘두르면 나머지 몸은 뒤로 조금 밀리지만, 무게중심이 가는 길은 그대로예요.',
       ],
       ref: 'IHF 규칙 1:4 · 6:1 (골 에어리어)의 거리로 계산',
     },
