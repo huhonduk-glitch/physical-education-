@@ -1,4 +1,4 @@
-import { bestAngle, range } from '../lib/projectile'
+import { bestAngle, range, SHUTTLE, slowed } from '../lib/projectile'
 import type { BodyAsk, BodyFig, BodyScene, BodyStep } from './bodyDecks'
 
 /**
@@ -471,7 +471,7 @@ const balance: Principle = {
       title: '균형 쓰는 법',
       steps: rowSteps(BASE_USE, ['넓게', '낮게', '넘기기'], ['버틸 때', '부딪칠 때', '출발할 때']),
       notes: [
-        '쓰는 법: 버텨야 할 때는 발을 벌리고 낮춰요. 빨리 움직여야 할 때는 무게중심을 가려는 쪽 발 가까이에 두어 쉽게 벗어나게 해요. 고관절은 엉덩관절이라고도 해요.',
+        '쓰는 법: 버텨야 할 때는 발을 벌리고 낮춰요. 빨리 움직여야 할 때는 무게중심을 가려는 쪽 발 가까이에 두어 쉽게 벗어나게 해요. 낮출 때는 무릎과 고관절(엉덩관절)을 함께 굽혀요.',
         '흔한 실수: 너무 넓고 낮게 서서 다음 움직임이 늦어지기, 상체만 숙이고 무릎은 편 채 버티기.',
         '안정과 빠른 출발은 서로 반대예요. 상황에 맞게 골라요.',
       ],
@@ -481,4 +481,44 @@ const balance: Principle = {
   asks: [{ q: '친구가 밀어도 잘 버티려면?', options: ['발을 붙이고 곧게 선다', '발을 벌리고 낮춘다', '한 발로 선다'], answer: 1, why: '기저면이 넓고 무게중심이 낮을수록 버틴다', ref: 'OpenStax 물리 9.3' }],
 }
 
-export const PRINCIPLES = { ssc, force, impulse, chain, projectile, com, spin, air, balance }
+const DRAG_USE: RowsFig = [
+  ['몸을 낮추기', '앞에서 본 넓이가 줄어든다'],
+  ['느려질 것을 셈하기', '멀리 보낼수록 더 세게'],
+  ['일부러 쓰기', '높이 띄워 시간을 번다'],
+]
+const COHEN = 'Cohen 외 2015, New J Phys'
+const smash = 50
+const drag: Principle = {
+  name: '공기 저항',
+  scenes: [
+    {
+      title: '빠를수록 더 막힌다',
+      steps: [
+        step('2배 빠르면', '저항은 4배', { kind: 'calc', rows: [['속도 1배', '저항 1배'], ['속도 2배', '2 × 2 = 4배'], ['속도 3배', '3 × 3 = 9배']], ans: '속도를 두 번 곱한 만큼' }),
+        step('공기가 없다면', '그대로 간다', { kind: 'slow', v: smash, text: '속도가 줄지 않는다' }),
+        step('셔틀콕은', '금세 느려진다', { kind: 'slow', v: smash, air: true, marks: [5, 10], text: '빠를 때 가장 많이 줄어든다' }),
+        step('계산해 보기', `4.6 m마다 약 37%`, { kind: 'calc', rows: [['칠 때', `${smash} m/s`], ['5 m 뒤', `${slowed(smash, 5, SHUTTLE).toFixed(0)} m/s`], ['10 m 뒤', `${slowed(smash, 10, SHUTTLE).toFixed(0)} m/s`]], ans: '10 m 뒤에는 약 9분의 1' }),
+      ],
+      notes: [
+        '질문: 세게 친 셔틀콕은 왜 뒤쪽에서 갑자기 느려질까요? 같은 힘으로 공을 치면 어떨까요?',
+        '왜: 움직이는 물체는 앞의 공기를 밀어내야 해요. 빠를수록 1초에 만나는 공기가 많고 더 세게 밀어야 해서, 저항은 속도의 제곱에 비례해 커져요. 가볍고 넓은 물체일수록 많이 느려져요.',
+        'Cohen 등(2015)은 풍동 실험으로 셔틀콕의 저항을 쟀어요. 저항만 생각하면 약 4.6 m를 갈 때마다 속도가 37%쯤으로 줄어요. 곧장 떨어질 때도 약 6.7 m/s보다 빨라지지 않아요.',
+        `계산: ${smash} m/s로 친 셔틀콕은 5 m 뒤 ${slowed(smash, 5, SHUTTLE).toFixed(0)} m/s, 10 m 뒤 ${slowed(smash, 10, SHUTTLE).toFixed(0)} m/s예요. 처음 속도는 계산을 위한 예시 숫자이고, 중력은 뺐어요.`,
+      ],
+      ref: `${PHY} 5.2 · ${COHEN}`,
+    },
+    {
+      title: '저항을 다루는 법',
+      steps: rowSteps(DRAG_USE, ['낮추기', '셈하기', '이용하기'], ['달리기 · 자전거', '클리어 · 던지기', '높은 서브']),
+      notes: [
+        '쓰는 법: 빨리 가고 싶으면 앞에서 본 넓이를 줄이고, 시간을 벌고 싶으면 높이 띄워 저항으로 느려지게 해요.',
+        '흔한 실수: 가까운 거리에서 하던 힘 그대로 멀리 보내기. 저항 때문에 거리가 두 배면 힘은 두 배보다 훨씬 더 필요해요.',
+        '바람이 불면 공기에 대한 속도가 달라져요. 맞바람에서는 저항이 커지고 뒷바람에서는 작아져요.',
+      ],
+      ref: `${PHY} 5.2`,
+    },
+  ],
+  asks: [{ q: '속도가 2배가 되면 공기 저항은 약 몇 배?', options: ['2배', '4배', '그대로'], answer: 1, why: '저항은 속도의 제곱에 비례한다', ref: `${PHY} 5.2` }],
+}
+
+export const PRINCIPLES = { ssc, force, impulse, chain, projectile, com, spin, air, balance, drag }

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { SciFig } from '../data/bodyDecks'
-import { at, fall, FREE_THROW, overNet, range, RING, shot } from '../lib/projectile'
+import { at, fall, FREE_THROW, overNet, range, SHUTTLE, slowed, RING, shot } from '../lib/projectile'
 import { Arrow, Frame, T, WHITE } from './bodyFigKit'
 
 /** 종목 속 과학 원리 그림. 사람 모습은 그리지 않고 다리뼈 · 무게중심 · 힘 · 길만 보여 준다 */
@@ -352,6 +352,24 @@ function Spin({ fig }: { fig: Extract<SciFig, { kind: 'spin' }> }) {
         <T x={970} y={34} a="end" s={32} c={BLUE}>{fig.above ? '공기 · 위에서 본 모습' : '공기 · 옆에서 본 모습'}</T>
       </>
     )
+  } else if (fig.on === 'racket') {
+    // 오른쪽으로 와서 라켓에 닿는다. 앞면이 위로 돌면(백스핀) 마찰은 아래로, 톱스핀은 반대
+    const s = back ? 1 : -1
+    const c: XY = [640, 320]
+    body = (
+      <>
+        <Line a={[754, 170]} b={[754, 470]} c={RED} w={26} />
+        <Line a={[754, 470]} b={[754, 570]} c="#c98b4b" w={26} />
+        <T x={790} y={545} a="start" s={36}>라켓</T>
+        <Line a={[110, 320]} b={[520, 320]} c={SUB} w={8} dash />
+        <T x={110} y={270} a="start" s={36} c={SUB}>오는 공</T>
+        <Force a={c} b={[300, 320 + s * 210]} c={YEL} />
+        <Ball c={c} r={105} back={back} />
+        <Force a={[810, 320 - s * 90]} b={[810, 320 + s * 90]} c={GREEN} w={14} />
+        <T x={840} y={320} a="start" s={36} c={GREEN}>마찰</T>
+        <T x={280} y={320 + s * 210 + (back ? 40 : -40)} a="end" s={42} c={YEL}>{back ? '아래로 튄다' : '위로 튄다'}</T>
+      </>
+    )
   } else if (fig.on === 'turn') {
     body = (
       <>
@@ -443,6 +461,68 @@ function Net({ fig }: { fig: Extract<SciFig, { kind: 'net' }> }) {
       ))}
       <T x={225} y={xy(0, fig.net)[1] - 24} a="start" s={32}>{`네트 ${fig.net.toFixed(2)} m`}</T>
       <T x={500} y={655} s={40} c={YEL}>{fig.text}</T>
+    </Frame>
+  )
+}
+
+/* ───────── 공기 저항 ───────── */
+function Slow({ fig }: { fig: Extract<SciFig, { kind: 'slow' }> }) {
+  const xy = (x: number, v: number): XY => [120 + x * 80, 560 - v * 8.6]
+  const pts = Array.from({ length: 51 }, (_, i) => xy(i / 5, slowed(fig.v, i / 5, SHUTTLE)).join(' '))
+  return (
+    <Frame title={fig.text}>
+      <Line a={[120, 70]} b={[120, 560]} w={6} />
+      <Line a={[120, 560]} b={[960, 560]} w={6} />
+      <T x={120} y={36} s={34}>속도</T>
+      <T x={960} y={598} a="end" s={34}>간 거리</T>
+      <Line a={xy(0, fig.v)} b={xy(10, fig.v)} c={SUB} w={8} dash />
+      <T x={940} y={92} a="end" s={36} c={SUB}>공기가 없다면</T>
+      {fig.air && <path d={`M${pts.join(' L')}`} fill="none" stroke={YEL} strokeWidth={11} strokeLinecap="round" />}
+      {fig.marks?.map((m) => {
+        const p = xy(m, slowed(fig.v, m, SHUTTLE))
+        return (
+          <g key={m}>
+            <circle cx={p[0]} cy={p[1]} r={17} fill={GREEN} stroke={DARK} strokeWidth={4} />
+            <T x={Math.min(p[0] + 20, 960)} y={p[1] - (m > 8 ? 96 : 46)} a={m > 8 ? 'end' : 'start'} s={36} c={GREEN}>{`${m} m · ${slowed(fig.v, m, SHUTTLE).toFixed(0)} m/s`}</T>
+          </g>
+        )
+      })}
+      <T x={500} y={655} s={42} c={YEL}>{fig.text}</T>
+    </Frame>
+  )
+}
+/** 콕이 원점, 깃털이 +x 쪽으로 뻗은 셔틀콕 */
+function Cock({ x, y, r, faint }: { x: number; y: number; r: number; faint?: boolean }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${r})`} opacity={faint ? 0.3 : 1}>
+      <path d="M10 -26 L190 -86 L190 86 L10 26Z" fill="#dfe6ee" stroke={DARK} strokeWidth={5} strokeLinejoin="round" />
+      {[-50, 0, 50].map((d) => <path key={d} d={`M14 ${d * 0.35} L190 ${d}`} stroke="#8b97a6" strokeWidth={4} />)}
+      <path d="M82 -50 V50 M132 -66 V66" stroke="#8b97a6" strokeWidth={5} />
+      <circle r={34} fill="#c98b4b" stroke={DARK} strokeWidth={5} />
+    </g>
+  )
+}
+function Shuttle({ fig }: { fig: Extract<SciFig, { kind: 'shuttle' }> }) {
+  const drag = (a: XY, b: XY) => (
+    <>
+      <Force a={a} b={b} c={BLUE} />
+      <T x={(a[0] + b[0]) / 2} y={a[1] + 62} s={36} c={BLUE}>공기 저항</T>
+    </>
+  )
+  return (
+    <Frame title={fig.text}>
+      <Line a={[70, 190]} b={[70, 450]} c={RED} w={18} />
+      <T x={40} y={500} a="start" s={34} c={RED}>라켓</T>
+      <Cock x={150} y={320} r={0} faint={fig.on !== 'hit'} />
+      {fig.on === 'hit' && <T x={250} y={180} s={36}>콕이 뒤에 있다</T>}
+      {fig.on !== 'hit' && <Cock x={500} y={390} r={-90} faint={fig.on === 'fly'} />}
+      {fig.on === 'turn' && drag([720, 230], [600, 230])}
+      {fig.on === 'turn' && <T x={500} y={480} s={36}>깃털이 뒤로 밀린다</T>}
+      {fig.on === 'fly' && <Cock x={900} y={320} r={180} />}
+      {fig.on === 'fly' && <T x={810} y={180} s={36}>콕이 앞에 있다</T>}
+      <Force a={[330, 570]} b={[690, 570]} c={WHITE} w={14} />
+      <T x={300} y={570} a="end" s={36}>가는 방향</T>
+      <T x={500} y={655} s={42} c={YEL}>{fig.text}</T>
     </Frame>
   )
 }
@@ -615,6 +695,10 @@ export default function ScienceFigure({ fig }: { fig: SciFig }) {
       return <Wobble fig={fig} />
     case 'net':
       return <Net fig={fig} />
+    case 'slow':
+      return <Slow fig={fig} />
+    case 'shuttle':
+      return <Shuttle fig={fig} />
     case 'base':
       return <Base fig={fig} />
     case 'kick':
