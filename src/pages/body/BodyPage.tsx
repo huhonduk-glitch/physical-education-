@@ -5,7 +5,7 @@ import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'
 import standards from '../../data/achievement-standards.json'
 import { BODY_DECKS, bodyDeckOf, deckPath } from '../../data/bodyDecks'
-import { buildBodySlides } from '../../lib/bodySlides'
+import { buildBodySlides, MODEL_SOURCE } from '../../lib/bodySlides'
 import { STANDALONE } from '../../lib/standalone'
 import PoseHeader from '../tools/pose/PoseHeader'
 import { SlideShow } from '../sports/SlidesPage'
@@ -99,7 +99,7 @@ export function BodyDeckPage() {
         </section>
         <section className="card space-y-1">
           <h2 className="card-title">출처</h2>
-          {d.sources.map((s) => (
+          {[...d.sources, MODEL_SOURCE].map((s) => (
             <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="block text-sm font-semibold text-brand underline">
               {s.label}
             </a>

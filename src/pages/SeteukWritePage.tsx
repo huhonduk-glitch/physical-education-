@@ -10,7 +10,7 @@ import { db } from '../db/db'
 import { loadGroupBasis } from '../db/seteukLevelRepo'
 import { applyAi } from '../db/seteukRepo'
 import type { SeteukDraft } from '../db/types'
-import { AiError, draftPrompt, runAi } from '../lib/aiPolish'
+import { AiError, draftPrompt, maskFree, runFitted } from '../lib/aiPolish'
 import { copyText, saveXlsx } from '../lib/download'
 import { memberNo, readLastGroup } from '../lib/groups'
 import { FINAL_CHECK_URL } from '../lib/nav'
@@ -27,7 +27,8 @@ import GuidelineGuideSheet from './seteuk/GuidelineGuideSheet'
 import LevelSheet from './seteuk/LevelSheet'
 import SeteukEditor from './seteuk/SeteukEditor'
 import ObservePasteSheet from './seteuk/ObservePasteSheet'
-import { aiEvidence, basisKeyFor, LEVEL_TONE, rosterBadge } from './seteuk/seteukShared'
+import SourceChips from './seteuk/SourceChips'
+import { aiEvidence, aiStandards, basisKeyFor, frameWith, LEVEL_TONE, rosterBadge } from './seteuk/seteukShared'
 
 /**
  * 세특 쓰기 (6-5 ③ + 6-7 수준별): ① 수준 나누기(수행평가 · 칭찬·관찰 · PAPS · 지도) → ② 학생마다 수준 틀로 초안
@@ -67,8 +68,8 @@ export default function SeteukWritePage() {
   const drafts = useLiveQuery(() => (group ? db.seteukDrafts.where('groupId').equals(group.id).toArray() : []), [group?.id])
   const byStudent = useMemo(() => new Map((drafts ?? []).map((d) => [d.studentId, d])), [drafts])
   const basis = useLiveQuery(
-    () => (group ? loadGroupBasis(db, group, members, { schoolYear: settings.schoolYear, standards, schoolLevel: settings.schoolLevel, flexMode: settings.papsFlexMode }) : []),
-    [group?.id, members, settings.schoolYear, standards, settings.schoolLevel, settings.papsFlexMode],
+    () => (group ? loadGroupBasis(db, group, members, { schoolYear: settings.schoolYear, standards, schoolLevel: settings.schoolLevel, flexMode: settings.papsFlexMode, off: settings.seteukOff }) : []),
+    [group?.id, members, settings.schoolYear, standards, settings.schoolLevel, settings.papsFlexMode, settings.seteukOff],
   )
   const count = settings.seteukLevelCount
   const scoreList = useMemo(() => levelScores((basis ?? []).map((b) => b.signals), settings.seteukWeights), [basis, settings.seteukWeights])
@@ -76,6 +77,8 @@ export default function SeteukWritePage() {
   const auto = useMemo(() => assignLevels(scoreList, count), [scoreList, count])
   const levelOf = (id: string) => Math.min(count, byStudent.get(id)?.level ?? auto.get(id) ?? 1)
   const names = useMemo(() => members.map((s) => s.name), [members])
+  const allNames = useLiveQuery(() => db.students.toArray((l) => l.map((s) => s.name)), [])
+  const extraOf = (d?: SeteukDraft) => (settings.seteukOff.includes('student') ? [] : (d?.extra ?? []))
 
   const [openId, setOpenId] = useState<string | null>(null)
   const [levelSheet, setLevelSheet] = useState(false)
@@ -107,7 +110,7 @@ export default function SeteukWritePage() {
     for (const s of members) {
       const t = byStudent.get(s.id)?.text ?? ''
       if (!t.trim()) continue
-      const f = frameFor(levelOf(s.id), count, settings.seteukFrames)
+      const f = frameWith(frameFor(levelOf(s.id), count, settings.seteukFrames), byStudent.get(s.id))
       map.set(
         s.id,
         runLocalReview(t, {
@@ -188,7 +191,7 @@ export default function SeteukWritePage() {
   const [batch, setBatch] = useState<{ done: number; total: number; fail: number } | null>(null)
   const stop = useRef(false)
   const runBatch = async () => {
-    if (!group || !basis) return
+    if (!group || !basis || !allNames) return
     const list = basis.filter((b) => pick.has(b.student.id))
     stop.current = false
     let fail = 0
@@ -196,11 +199,12 @@ export default function SeteukWritePage() {
     for (const [i, b] of list.entries()) {
       if (stop.current) break
       const d = byStudent.get(b.student.id)
-      const ev = aiEvidence(b, { important: d?.important ?? [], excluded: d?.excluded ?? [], names })
+      const ev = aiEvidence(b, { important: d?.important ?? [], excluded: d?.excluded ?? [], names, extra: extraOf(d) })
       if (ev.length) {
         try {
-          const r = await runAi(ai$, draftPrompt({ evidence: ev, subject: group.subject || undefined, styleExamples: ai$.styleExamples, frame: frameInstruction(frameFor(levelOf(b.student.id), count, settings.seteukFrames)), request: batchReq }))
-          await applyAi(db, { schoolYear: settings.schoolYear, groupId: group.id, studentId: b.student.id }, r.text, basisKeyFor(b, d?.excluded ?? []))
+          const f = frameWith(frameFor(levelOf(b.student.id), count, settings.seteukFrames), d)
+          const r = await runFitted(ai$, draftPrompt({ evidence: ev, standards: aiStandards(b, d?.excluded ?? []), subject: group.subject || undefined, styleExamples: maskFree(ai$.styleExamples, names, allNames), frame: frameInstruction(f), request: maskFree(batchReq, names, allNames) }), f)
+          await applyAi(db, { schoolYear: settings.schoolYear, groupId: group.id, studentId: b.student.id }, r.text, basisKeyFor(b, d?.excluded ?? [], extraOf(d)))
         } catch (e) {
           fail++
           if (e instanceof AiError && /키|크레딧|권한/.test(e.message)) {
@@ -318,7 +322,7 @@ export default function SeteukWritePage() {
           const badge = rosterBadge(d, {
             errors: issues.filter((i) => i.severity === 'error').length,
             warns: issues.filter((i) => i.severity === 'warn').length,
-            stale: !!(d?.basisKey && openBasisKey(basis, s.id, d) !== d.basisKey),
+            stale: !!(d?.basisKey && openBasisKey(basis, s.id, d, extraOf(d)) !== d.basisKey),
             sim: similarity.byStudent.get(s.id)?.[0]?.score,
             thin: !!scores.get(s.id)?.thin,
           })
@@ -386,7 +390,7 @@ export default function SeteukWritePage() {
     </section>
   )
 
-  const editor = activeBasis && group && (
+  const editor = activeBasis && group && allNames && (
     <SeteukEditor
       key={activeBasis.student.id}
       inline={isDesktop}
@@ -396,8 +400,9 @@ export default function SeteukWritePage() {
       level={levelOf(activeBasis.student.id)}
       autoLevel={auto.get(activeBasis.student.id) ?? 1}
       levelCount={count}
-      frame={frameFor(levelOf(activeBasis.student.id), count, settings.seteukFrames)}
+      frame={frameWith(frameFor(levelOf(activeBasis.student.id), count, settings.seteukFrames), byStudent.get(activeBasis.student.id))}
       names={names}
+      allNames={allNames}
       onPrev={goPrev}
       onNext={goNext}
       positionLabel={posLabel}
@@ -412,6 +417,11 @@ export default function SeteukWritePage() {
       <FirstTip id="seteuk" manual="seteuk">
         학생을 고르고 → 초안을 [최종안으로 옮기기] → 선생님 문장으로 고쳐 [확정]하면 끝이에요.
       </FirstTip>
+      <section className="card space-y-3">
+        <p className="card-title">세특에 반영할 것</p>
+        <SourceChips />
+        <p className="hint">끄면 초안과 AI 요청에서 빠져요. 기록은 지워지지 않고, 수준 계산도 그대로예요.</p>
+      </section>
       {group && (
         <section className="card space-y-3">
           <p className="card-title">수준</p>
@@ -619,7 +629,7 @@ export default function SeteukWritePage() {
   )
 }
 
-function openBasisKey(basis: Awaited<ReturnType<typeof loadGroupBasis>> | undefined, id: string, d: SeteukDraft): string | undefined {
+function openBasisKey(basis: Awaited<ReturnType<typeof loadGroupBasis>> | undefined, id: string, d: SeteukDraft, extra: SeteukDraft['extra']): string | undefined {
   const b = basis?.find((x) => x.student.id === id)
-  return b ? basisKeyFor(b, d.excluded ?? []) : d.basisKey
+  return b ? basisKeyFor(b, d.excluded ?? [], extra) : d.basisKey
 }

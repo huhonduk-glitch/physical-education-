@@ -44,6 +44,21 @@ export function setLevel(db: PeDatabase, key: { schoolYear: number; groupId: str
   return upsert(db, key, { level })
 }
 
+/** 이 학생만의 목표 분량 (undefined = 수준 틀을 따름) */
+export function setBytes(db: PeDatabase, key: { schoolYear: number; groupId: string; studentId: string }, bytes: { min: number; max: number } | undefined) {
+  return upsert(db, key, { bytes })
+}
+
+/** 교사가 확인한 내용을 근거로 더하기 · 빼기 (자기평가서 · 보고서 등) */
+export async function addExtra(db: PeDatabase, key: { schoolYear: number; groupId: string; studentId: string }, kind: string, text: string) {
+  const cur = await getDraft(db, key.groupId, key.studentId)
+  return upsert(db, key, { extra: [...(cur?.extra ?? []), { id: newId(), kind, text: text.trim() }] })
+}
+export async function removeExtra(db: PeDatabase, key: { schoolYear: number; groupId: string; studentId: string }, id: string) {
+  const cur = await getDraft(db, key.groupId, key.studentId)
+  return upsert(db, key, { extra: (cur?.extra ?? []).filter((x) => x.id !== id) })
+}
+
 /** 근거 표시: 중요 · 빼기 (id 하나를 켜고 끔) */
 export async function toggleMark(db: PeDatabase, key: { schoolYear: number; groupId: string; studentId: string }, field: 'important' | 'excluded', id: string) {
   const cur = await getDraft(db, key.groupId, key.studentId)

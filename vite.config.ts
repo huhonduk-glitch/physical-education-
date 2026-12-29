@@ -44,7 +44,11 @@ export default defineConfig({
         // 자세 분석 인식 파일(약 30 MB)은 미리 받지 않고, 처음 쓸 때 받아 이 기기에 둔다
         // 자세 분석만 따로 여는 페이지(motion/)도 앱 화면으로 바꿔치지 않는다
         globIgnores: ['manual/**', 'privacy/**', 'pose/**', 'motion/**'],
-        runtimeCaching: [{ urlPattern: /\/pose\//, handler: 'CacheFirst', options: { cacheName: 'pose-assets' } }],
+        runtimeCaching: [
+          // 수업자료 3D 그림: 미리 받지 않고 한 번 본 것은 이 기기에 둔다
+          { urlPattern: /\/body3d\//, handler: 'CacheFirst', options: { cacheName: 'body3d', expiration: { maxAgeSeconds: 60 * 60 * 24 * 60 } } },
+          { urlPattern: /\/pose\//, handler: 'CacheFirst', options: { cacheName: 'pose-assets' } },
+        ],
         navigateFallback: `${BASE}index.html`,
         navigateFallbackDenylist: [/\/manual\//, /\/privacy\//, /\/motion\//],
       },

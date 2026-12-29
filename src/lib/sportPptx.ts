@@ -5,6 +5,8 @@ import { rulePosterSvg } from '../components/RulePoster'
 import RuleVisual, { type Visual } from '../components/RuleVisual'
 import type { SportGuide } from '../data/sports'
 import { PHOTOS, photoCredit } from '../data/sportPhotos'
+import { bodySrc } from '../components/Body3d'
+import { TeachFigure } from '../components/TeachFigure'
 import { buildSlides, teachImage } from './sportSlides'
 import { textWidth } from './rulePoster'
 import { SPORT_KEYS } from '../data/sportKeys'
@@ -74,7 +76,21 @@ function fadePng(hex: string): string {
   return c.toDataURL('image/png')
 }
 
-export const svgPng = (svg: string, w: number) => toPng(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace('<svg ', `<svg width="${w}" `))}`, w)
+/** SVG를 그림으로 바꿀 때는 바깥 그림을 못 읽으므로 3D 해부 그림(webp)을 글자로 바꿔 안에 넣는다 */
+const inline = new Map<string, Promise<string>>()
+const dataUri = (src: string) => {
+  if (!inline.has(src)) inline.set(src, fetch(src).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(src)))).then((b) => new Promise<string>((ok, fail) => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.onerror = fail; f.readAsDataURL(b) })))
+  return inline.get(src)!
+}
+async function withImages(svg: string): Promise<string> {
+  const srcs = [...new Set([...svg.matchAll(/href="([^"]+\.webp)"/g)].map((m) => m[1]))]
+  const data = await Promise.all(srcs.map(dataUri))
+  return srcs.reduce((s, src, i) => s.replaceAll(`href="${src}"`, `href="${data[i]}"`), svg)
+}
+export const svgPng = async (raw: string, w: number, bg?: string) => {
+  const svg = await withImages(raw)
+  return toPng(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace('<svg ', `<svg width="${w}" `))}`, w, bg)
+}
 const visualPng = (v: Visual) => svgPng(renderToStaticMarkup(createElement(RuleVisual, { v })), 1200)
 const courtPng = (court: CourtId) => svgPng(renderToStaticMarkup(createElement(CourtDiagram, { court })), 1600)
 
@@ -170,6 +186,16 @@ export async function downloadSportPptx(g: SportGuide): Promise<void> {
       slide.addText(`[${s.key.ref}]`, { x: 7.6, y: 6.2, w: 5.3, h: 0.4, fontFace: FONT, fontSize: 13, bold: true, color: DIM })
       continue
     }
+    if (s.kind === 'teach') {
+      const { title, part, line, tip, fig } = s.teach
+      eyebrow(slide, String(s.chapter), `${s.label}${part ? ` · ${part}` : ''}`, 0.5, 0.25, 12.3)
+      heading(slide, title, 0.5, 0.65, 12.3, 0.7, 32)
+      slide.addText(line, { x: 0.5, y: 1.35, w: 12.3, h: 0.75, fontFace: FONT, fontSize: 18, bold: true, color: WHITE, valign: 'top' })
+      slide.addImage(fit(await svgPng(renderToStaticMarkup(createElement(TeachFigure, { fig, title })), 1800, `#${T.bg}`), 0.5, 2.1, 12.33, 4.6))
+      if (tip) slide.addText(tip, { x: 0.5, y: 6.72, w: 12.3, h: 0.7, fontFace: FONT, fontSize: 18, bold: true, color: 'FFD60A', valign: 'top' })
+      if ('scenes' in fig) slide.addNotes(fig.scenes.map((x, i) => `${(fig.from ?? 0) + i + 1}. ${x.label} — ${x.note}`).join('\n'))
+      continue
+    }
     if (s.kind === 'quiz') {
       eyebrow(slide, `Q${s.no}`, `O / X 퀴즈 · ${s.total}문제`, 0.8, 0.8, 11.7)
       slide.addText(s.quiz.q, { x: 0.8, y: 1.4, w: 11.7, h: 1.8, fontFace: FONT, fontSize: 34, bold: true, color: WHITE, align: 'center', valign: 'middle', fit: 'shrink' })
@@ -189,7 +215,7 @@ export async function downloadSportPptx(g: SportGuide): Promise<void> {
         ...s.photos.filter((p) => !p.ai).map((p) => ({ text: `${photoCredit(p)} · ${p.url}`, options: { bullet: true, breakLine: true } })),
         ...s.posters.map((p) => ({ text: `그림: ${p.title} — ${p.credit}`, options: { bullet: true, breakLine: true } })),
         ...(keyImgs || s.photos.some((p) => p.ai) ? [{ text: '장면 그림: AI 생성(Google Gemini) — 규칙과 맞는지 PE LOG가 한 장씩 확인한 참고 그림', options: { bullet: true, breakLine: true } }] : []),
-        { text: '경기장 · 핵심 규칙 그림은 규칙서 내용으로 PE LOG가 직접 그림. 규칙 요약은 규칙서를 읽고 쉬운 말로 줄인 것(원문 아님).', options: { breakLine: true } },
+        { text: '경기장 · 핵심 규칙 그림은 규칙서 내용으로 PE LOG가 직접 그림. 규칙 요약은 규칙서를 읽고 쉬운 말로 줄인 것(원문 아님). 기술 · 전술은 규칙서 조항이 아니라 수업 지도 내용.', options: { breakLine: true } },
       ]
       slide.addText(lines, { x: 0.6, y: 1.3, w: 12.1, h: 5.8, fontFace: FONT, fontSize: 13, color: WHITE, valign: 'top', paraSpaceAfter: 6 })
       continue
@@ -254,6 +280,10 @@ export async function downloadSportPptx(g: SportGuide): Promise<void> {
       const box = fit(img, 6.8, 1.2, 6, 5.4)
       slide.addImage(box)
       slide.addText(court.caption, { x: 6.8, y: box.y + box.h + 0.05, w: 6, h: 0.5, fontFace: FONT, fontSize: 18, color: MUTED, align: 'center', fit: 'shrink' })
+    }
+    if (s.pose) {
+      w = 7.8
+      slide.addImage(fit(await toPng(bodySrc(s.pose), 1000, `#${T.bg}`), 8.7, 0.7, 4.2, 6.3))
     }
     eyebrow(slide, String(s.chapter), s.part ? `${s.title} · ${s.part}` : s.title, x, 0.35, w)
     // 파워포인트는 '자동 줄이기'를 파일을 열 때 바로 하지 않는다 → 줄 수를 어림해 칸 높이 · 넘침을 정한다 (20pt ≈ 0.34 in 한 줄)
