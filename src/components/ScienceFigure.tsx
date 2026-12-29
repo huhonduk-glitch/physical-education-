@@ -202,6 +202,9 @@ function Area({ fig }: { fig: Extract<SciFig, { kind: 'area' }> }) {
 }
 
 /* ───────── 투사체 ───────── */
+/** 멀리뛰기는 cm까지, 타구처럼 먼 거리는 m까지만 (예시 계산이라 더 자세하면 정확한 값처럼 보임) */
+const far = (d: number) => d.toFixed(d < 20 ? 2 : 0)
+
 export function Paths({ fig }: { fig: Extract<SciFig, { kind: 'paths' }> }) {
   const paths = fig.paths.map((p) => {
     const t = fall(p.v, p.deg, p.h)
@@ -213,7 +216,7 @@ export function Paths({ fig }: { fig: Extract<SciFig, { kind: 'paths' }> }) {
   const x0 = 90
   const xy = ([x, y]: [number, number]): XY => [x0 + x * k, 590 - y * k]
   return (
-    <Frame title={paths.map((p) => `${p.name}: ${p.d.toFixed(2)} m`).join(', ')}>
+    <Frame title={paths.map((p) => `${p.name}: ${far(p.d)} m`).join(', ')}>
       <Ground y={594} />
       {paths[0].h > 0 && <rect x={x0 - 60} y={590 - paths[0].h * k} width={66} height={paths[0].h * k} fill="#3a4250" />}
       {paths.map((p, i) => {
@@ -223,7 +226,7 @@ export function Paths({ fig }: { fig: Extract<SciFig, { kind: 'paths' }> }) {
             <path d={`M${p.pts.map((q) => xy(q).join(' ')).join(' L')}`} fill="none" stroke={c} strokeWidth={10} strokeDasharray={p.faint ? '14 12' : undefined} opacity={p.faint ? 0.6 : 1} />
             {!fig.split && <circle cx={xy(p.pts[40])[0]} cy={590} r={16} fill={c} />}
             <circle cx={60} cy={44 + i * 54} r={14} fill={c} />
-            <T x={90} y={45 + i * 54} a="start" s={38} c={c}>{fig.split ? p.name : `${p.name} → ${p.d.toFixed(2)} m`}</T>
+            <T x={90} y={45 + i * 54} a="start" s={38} c={c}>{fig.split ? p.name : `${p.name} → ${far(p.d)} m`}</T>
           </g>
         )
       })}

@@ -144,12 +144,12 @@ export async function bookMany(c: SpaceConn, wanted: readonly Booking[]): Promis
   return { done, taken: wanted.filter((w) => !ok.has(`${w.date}|${w.period}`)) }
 }
 
-/** 그 주 월~금 날짜 */
+/** 그 주 월~일 날짜 (주말 예약도 받는다) */
 export function weekDates(anyDate: string): string[] {
   const d = new Date(anyDate)
   const mon = new Date(d)
   mon.setDate(d.getDate() - ((d.getDay() + 6) % 7))
-  return Array.from({ length: 5 }, (_, i) => {
+  return Array.from({ length: 7 }, (_, i) => {
     const x = new Date(mon)
     x.setDate(mon.getDate() + i)
     return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`

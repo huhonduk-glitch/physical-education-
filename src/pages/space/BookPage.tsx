@@ -10,7 +10,9 @@ import { useApp } from '../../state/AppContext'
 import { useGroups } from '../../state/useGroups'
 import { useSpace } from '../../state/useSpace'
 
-const DAY = ['월', '화', '수', '목', '금']
+const DAY = ['월', '화', '수', '목', '금', '토', '일']
+/** 야간 · 방과후 수업까지 늘 보이는 교시 수 (2026-12-29 교사 요청) */
+const PERIODS = 12
 const DEFAULT_PLACES = ['체육관', '운동장']
 const REPEATS = [1, 2, 4, 8, 16]
 /** 서버 한도(공간 하나 3000줄)에 닿기 전에 지난 예약을 지우라고 알린다 */
@@ -40,7 +42,7 @@ export default function BookPage() {
   const rows = useMemo(() => book.rows ?? [], [book.rows])
   const places = useMemo(() => [...new Set([...DEFAULT_PLACES, ...rows.map((r) => r.data.place), place])], [rows, place])
   const clashes = useMemo(() => new Set(bookingClashes(rows)), [rows])
-  const slots = bookSlots(Math.max(7, settings.periodStarts?.length ?? 0))
+  const slots = bookSlots(Math.max(PERIODS, settings.periodStarts?.length ?? 0))
   const days = weekDates(anchor)
 
   if (!conn)
@@ -105,7 +107,7 @@ export default function BookPage() {
     return (
       <button
         type="button"
-        className={`flex h-full min-h-12 w-full flex-col items-center justify-center rounded-md px-0.5 text-xs leading-tight font-bold ${
+        className={`flex h-full min-h-12 w-full flex-col items-center justify-center rounded-md px-0.5 text-xs leading-tight font-bold max-sm:px-0 max-sm:text-[11px] max-sm:tracking-tighter ${
           clash ? 'bg-danger text-white' : b ? (mine ? 'bg-brand text-white' : 'bg-fill-2 text-ink') : lesson ? 'bg-brand-light/60 text-brand hover:bg-brand-light' : 'hover:bg-fill'
         }`}
         aria-label={`${label} ${slotLabel(c.period)} ${b ? `${b.data.teacher} 예약${b.data.purpose ? ` ${b.data.purpose}` : ''}` : '비어 있음'}`}
@@ -167,7 +169,7 @@ export default function BookPage() {
             ◀
           </button>
           <button type="button" className="font-extrabold" aria-label="오늘로" onClick={() => setAnchor(today)}>
-            {view === 'week' ? `${days[0].slice(5).replace('-', '/')} ~ ${days[4].slice(5).replace('-', '/')} · ${place}` : `${shortDateLabel(anchor)}${anchor === today ? ' · 오늘' : ''}`}
+            {view === 'week' ? `${days[0].slice(5).replace('-', '/')} ~ ${days[6].slice(5).replace('-', '/')} · ${place}` : `${shortDateLabel(anchor)}${anchor === today ? ' · 오늘' : ''}`}
           </button>
           <button type="button" className="btn btn-soft h-12 min-h-0 px-3" aria-label={view === 'week' ? '다음 주' : '다음 날'} onClick={() => move(1)}>
             ▶
@@ -184,7 +186,7 @@ export default function BookPage() {
           </p>
         )}
         <div className="card overflow-x-auto p-0">
-          <table className="w-full table-fixed border-collapse text-sm" style={{ minWidth: heads.length > 5 ? `${heads.length * 4.5}rem` : undefined }}>
+          <table className="w-full table-fixed border-collapse text-sm" style={{ minWidth: view === 'day' && heads.length > 5 ? `${heads.length * 4.5}rem` : undefined }}>
             <thead>
               <tr className="bg-fill text-ink-2">
                 <th className="w-11 border-b border-line py-2" />
