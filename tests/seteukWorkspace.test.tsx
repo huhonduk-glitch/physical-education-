@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { useLiveQuery } from 'dexie-react-hooks'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { formsUrl } from '../src/data/formLinks'
+import { FORM_LINKS, formsUrl } from '../src/data/formLinks'
 import { db } from '../src/db/db'
 import { defaultSettings } from '../src/db/settings'
 import { getDraft } from '../src/db/seteukRepo'
@@ -47,6 +47,7 @@ describe('메뉴 · 서식 바로가기', () => {
     expect(formsUrl('team', { all: 'https://a', team: '' })).toBe('https://a')
     expect(formsUrl('team', { all: 'https://a', team: 'https://b' })).toBe('https://b')
     expect(formsUrl(undefined, { all: 'https://a' })).toBe('https://a')
+    for (const u of Object.values(FORM_LINKS)) expect(u).toMatch(/^(|https:\/\/drive\.google\.com\/drive\/folders\/[\w-]+)$/)
   })
 })
 
