@@ -45,8 +45,10 @@ export interface Lend {
 export interface Booking {
   place: string
   date: string
+  /** 1~n교시, 0 = 아침, 4.5 = 점심, 20 = 방과후 (bookSlots) */
   period: number
   teacher: string
+  /** 반 · 내용 (예: 3-2 배구). 학생 이름은 적지 않는다 */
   purpose?: string
 }
 
@@ -110,6 +112,36 @@ export function bookingClashes(list: readonly SpaceRow<Booking>[]): string[] {
     seen.set(k, (seen.get(k) ?? 0) + 1)
   }
   return [...seen].filter(([, n]) => n > 1).map(([k]) => k)
+}
+
+/** 예약표 줄: 아침 · 1~4교시 · 점심 · 5~n교시 · 방과후. 숫자 순서가 곧 시간 순서 */
+export const bookSlots = (periods: number): number[] => [0, ...Array.from({ length: periods }, (_, i) => i + 1), 4.5, 20].sort((a, b) => a - b)
+export const slotLabel = (p: number) => (p === 0 ? '아침' : p === 4.5 ? '점심' : p === 20 ? '방과후' : `${p}교시`)
+
+/** 같은 칸에 나보다 먼저 들어온 예약 (서버 시각이 이른 것, 같으면 id 순) */
+export function earlierBooking(list: readonly SpaceRow<Booking>[], mine: SpaceRow<Booking>): SpaceRow<Booking> | undefined {
+  const { place, date, period } = mine.data
+  return list.find((b) => b.id !== mine.id && b.data.place === place && b.data.date === date && b.data.period === period && (b.updated < mine.updated || (b.updated === mine.updated && b.id < mine.id)))
+}
+
+/** 여러 칸 예약: 이미 찬 칸은 건너뛰고, 동시에 눌러 늦게 들어간 내 예약은 도로 뺀다(먼저 온 사람이 임자) */
+export async function bookMany(c: SpaceConn, wanted: readonly Booking[]): Promise<{ done: Booking[]; taken: Booking[] }> {
+  const before = await listItems<Booking>(c, 'book')
+  const free = wanted.filter((w) => !bookingAt(before, w.place, w.date, w.period))
+  const ids = new Set<string>()
+  for (const w of free) {
+    const id = rowId()
+    await putItem<Booking>(c, 'book', id, w)
+    ids.add(id)
+  }
+  const after = ids.size ? await listItems<Booking>(c, 'book') : before
+  const done: Booking[] = []
+  for (const r of after.filter((x) => ids.has(x.id))) {
+    if (earlierBooking(after, r)) await deleteItem(c, 'book', r.id)
+    else done.push(r.data)
+  }
+  const ok = new Set(done.map((d) => `${d.date}|${d.period}`))
+  return { done, taken: wanted.filter((w) => !ok.has(`${w.date}|${w.period}`)) }
 }
 
 /** 그 주 월~금 날짜 */
