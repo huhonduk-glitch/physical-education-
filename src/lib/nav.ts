@@ -16,7 +16,7 @@ import { featureOn } from './features'
 export type SectionId = 'home' | 'class' | 'paps' | 'eval' | 'work' | 'settings'
 
 /** 생기부 입력 전 점검 앱(따로 만든 앱). 학생 글은 넘기지 않고 열기만 한다 */
-export const FINAL_CHECK_URL = 'https://huhonduk-glitch.github.io/saenggibu/'
+export const FINAL_CHECK_URL = 'https://huhonduk-glitch.github.io/saenggibu-open/'
 /** 바깥 주소는 새 탭으로 */
 export const linkTarget = (to: string) => (to.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})
 
