@@ -10,10 +10,10 @@ interface Principle {
   scenes: BodyScene[]
   asks: BodyAsk[]
 }
-const step = (k: string, line: string, fig: BodyFig): BodyStep => ({ k, line, fig })
+export const step = (k: string, line: string, fig: BodyFig): BodyStep => ({ k, line, fig })
 type RowsFig = readonly (readonly [string, string])[]
 /** 세 줄을 하나씩 밝히는 단계 */
-const rowSteps = (rows: RowsFig, ks: string[], lines: string[]): BodyStep[] => rows.map((_, i) => step(ks[i], lines[i], { kind: 'rows', rows, on: i + 1 }))
+export const rowSteps = (rows: RowsFig, ks: string[], lines: string[]): BodyStep[] => rows.map((_, i) => step(ks[i], lines[i], { kind: 'rows', rows, on: i + 1 }))
 const PHY = 'OpenStax 물리'
 
 /** 예시 숫자 (한 사람 60 kg으로 통일) */
@@ -442,4 +442,43 @@ const air: Principle = {
   asks: [{ q: '톱스핀이 걸린 공은 공기에서 어떤 힘을 받을까요?', options: ['위로 미는 힘', '아래로 미는 힘', '힘을 받지 않는다'], answer: 1, why: '공기를 위로 꺾으니 공은 아래로 밀린다', ref: NASA }],
 }
 
-export const PRINCIPLES = { ssc, force, impulse, chain, projectile, com, spin, air }
+const BASE_USE: RowsFig = [
+  ['넓게 서기', '발 사이를 벌린다'],
+  ['낮추기', '무릎 · 고관절을 굽힌다'],
+  ['일부러 넘기기', '움직이려면 기저면을 벗어난다'],
+]
+const tilt = (half: number, h: number) => `${((Math.atan(half / h) * 180) / Math.PI).toFixed(0)}°`
+const balance: Principle = {
+  name: '안정성: 기저면과 무게중심',
+  scenes: [
+    {
+      title: '균형은 발 사이에서',
+      steps: [
+        step('기저면 안', '버틴다', { kind: 'base', half: 0.15, com: [0, 0.9], text: '무게중심이 발 사이 위에 있다' }),
+        step('기저면 밖', '넘어간다', { kind: 'base', half: 0.15, com: [0.28, 0.88], text: '무게중심이 발 밖으로 나갔다' }),
+        step('넓고 낮게', '더 잘 버틴다', { kind: 'base', half: 0.3, com: [0.2, 0.7], text: '많이 기울어도 아직 안쪽' }),
+        step('계산해 보기', '얼마나 기울어도 될까', { kind: 'calc', rows: [['좁고 높게', `15 cm ÷ 90 cm → ${tilt(0.15, 0.9)}`], ['넓고 낮게', `30 cm ÷ 70 cm → ${tilt(0.3, 0.7)}`]], ans: '넓고 낮으면 더 버틴다' }),
+      ],
+      notes: [
+        '질문: 두 발을 붙이고 설 때와 벌리고 설 때, 친구가 옆에서 살짝 밀면 어느 쪽이 더 잘 버틸까요?',
+        '기저면은 바닥을 딛고 있는 발과 발 사이의 넓이예요. 무게중심에서 바닥으로 곧게 내린 선이 기저면 안에 있으면 버티고, 밖으로 나가면 넘어가기 시작해요.',
+        '왜: 선이 안에 있으면 몸무게가 몸을 제자리로 되돌리는 쪽으로 돌리고, 밖에 있으면 더 넘어뜨리는 쪽으로 돌려요.',
+        `계산: 무게중심에서 발끝까지 옆으로 15 cm, 높이 90 cm면 약 ${tilt(0.15, 0.9)}, 옆으로 30 cm, 높이 70 cm면 약 ${tilt(0.3, 0.7)}까지 기울어도 돼요. 계산을 위한 예시 숫자예요. 실제 몸은 근육으로 버티기 때문에 막대처럼 넘어지지는 않아요.`,
+      ],
+      ref: 'OpenStax 물리 9.3',
+    },
+    {
+      title: '균형 쓰는 법',
+      steps: rowSteps(BASE_USE, ['넓게', '낮게', '넘기기'], ['버틸 때', '부딪칠 때', '출발할 때']),
+      notes: [
+        '쓰는 법: 버텨야 할 때는 발을 벌리고 낮춰요. 빨리 움직여야 할 때는 무게중심을 가려는 쪽 발 가까이에 두어 쉽게 벗어나게 해요. 고관절은 엉덩관절이라고도 해요.',
+        '흔한 실수: 너무 넓고 낮게 서서 다음 움직임이 늦어지기, 상체만 숙이고 무릎은 편 채 버티기.',
+        '안정과 빠른 출발은 서로 반대예요. 상황에 맞게 골라요.',
+      ],
+      ref: 'OpenStax 물리 9.3',
+    },
+  ],
+  asks: [{ q: '친구가 밀어도 잘 버티려면?', options: ['발을 붙이고 곧게 선다', '발을 벌리고 낮춘다', '한 발로 선다'], answer: 1, why: '기저면이 넓고 무게중심이 낮을수록 버틴다', ref: 'OpenStax 물리 9.3' }],
+}
+
+export const PRINCIPLES = { ssc, force, impulse, chain, projectile, com, spin, air, balance }

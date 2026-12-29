@@ -188,3 +188,21 @@ describe('배구 속 과학 원리', () => {
     expect(notes).toMatch(/동시에 만나.*사실이 아니/)
   })
 })
+
+describe('축구 킥 속 과학 원리', () => {
+  const deck = () => bodyDeckOf('soccer-kick')!
+  const svg = (fig: BodyFig) => renderToStaticMarkup(createElement(BodyFigure, { fig }))
+  it('축구 화면에서 열고 원리 카드를 가져다 쓴다', () => {
+    expect(deck()).toMatchObject({ field: '운동역학', sport: 'football' })
+    for (const s of [...PRINCIPLES.balance.scenes, PRINCIPLES.air.scenes[0]]) expect(deck().scenes, s.title).toContain(s)
+  })
+  it('무게중심이 기저면 안이면 버티고 밖이면 넘어진다', () => {
+    expect(svg({ kind: 'base', half: 0.15, com: [0.05, 0.9], text: '' })).toContain('버틴다')
+    expect(svg({ kind: 'base', half: 0.15, com: [0.25, 0.9], text: '' })).toContain('넘어간다')
+  })
+  it('공의 오른쪽을 차면 왼쪽으로 휜다 (위에서 본 회전과 힘의 방향이 같다)', () => {
+    expect(svg({ kind: 'strike', at: 'right', text: '' })).toContain('왼쪽으로 휜다')
+    expect(svg({ kind: 'strike', at: 'left', text: '' })).toContain('오른쪽으로 휜다')
+    expect(svg({ kind: 'strike', at: 'mid', text: '' })).toContain('돌지 않는다')
+  })
+})

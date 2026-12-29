@@ -1,10 +1,8 @@
 import { overNet } from '../lib/projectile'
-import type { BodyDeck, BodyFig, BodyStep } from './bodyDecks'
-import { PRINCIPLES as P } from './principles'
+import type { BodyDeck } from './bodyDecks'
+import { PRINCIPLES as P, rowSteps, step } from './principles'
 
 /** 배구 기술 속 과학 원리 (2026-12-29): 스파이크 점프 → 스윙 → 서브의 공기 → 리시브와 착지 */
-const step = (k: string, line: string, fig: BodyFig): BodyStep => ({ k, line, fig })
-const rows = (r: readonly (readonly [string, string])[], ks: string[], lines: string[]) => r.map((_, i) => step(ks[i], lines[i], { kind: 'rows', rows: r, on: i + 1 }))
 const GILLEN = 'Gillen 외 2022, J Strength Cond Res'
 const FORT = 'Forthomme 외 2005, Am J Sports Med'
 const NET = 2.24 // FIVB 2.1.1 여자
@@ -45,7 +43,7 @@ export const VOLLEYBALL_SKILLS: BodyDeck = {
   scenes: [
     {
       title: '세 기술, 세 원리',
-      steps: rows(THREE, ['스파이크', '서브', '리시브'], ['높이, 빠르게', '공기를 쓴다', '부드럽게']),
+      steps: rowSteps(THREE, ['스파이크', '서브', '리시브'], ['높이, 빠르게', '공기를 쓴다', '부드럽게']),
       notes: [
         '질문: 스파이크는 세게 치는데 리시브는 왜 힘을 빼라고 할까요? 서브는 왜 어떤 것은 뚝 떨어지고 어떤 것은 흔들릴까요?',
         '오늘은 스파이크 → 서브 → 리시브 순서로, 기술마다 숨은 원리를 하나씩 봐요.',
@@ -70,7 +68,7 @@ export const VOLLEYBALL_SKILLS: BodyDeck = {
     {
       title: '몸통에서 손끝까지',
       flow: true,
-      steps: rows(ARM, ['몸통 돌림', '어깨 내회전', '마지막은 손'], ['큰 것부터', '이어받는다', '팔꿈치 · 손목']),
+      steps: rowSteps(ARM, ['몸통 돌림', '어깨 내회전', '마지막은 손'], ['큰 것부터', '이어받는다', '팔꿈치 · 손목']),
       notes: [
         '운동 사슬은 팔에서도 똑같아요. 몸통이 먼저 돌고, 어깨 내회전(위팔이 안쪽으로 도는 움직임), 팔꿈치 신전(팔 펴기), 손목 굴곡(손바닥 쪽으로 굽히기)이 이어져요.',
         '왜: 무거운 몸통이 만든 속도를 가벼운 팔과 손이 이어받으면 더 빨라져요. 팔만 휘두르면 이어받을 속도가 없어요.',
@@ -111,7 +109,7 @@ export const VOLLEYBALL_SKILLS: BodyDeck = {
     },
     {
       title: '리시브 쓰는 법',
-      steps: rows(RECEIVE, ['먼저 가기', '무릎으로', '팔은 그대로'], ['공 뒤에 선다', '온몸으로 받는다', '면을 만든다']),
+      steps: rowSteps(RECEIVE, ['먼저 가기', '무릎으로', '팔은 그대로'], ['공 뒤에 선다', '온몸으로 받는다', '면을 만든다']),
       notes: [
         '쓰는 법: 세게 온 공은 팔을 휘두르지 않고, 무릎과 고관절을 살짝 굽히며 팔 면으로 받아요. 약하게 온 공은 반대로 무릎 신전으로 밀어 올려요.',
         '흔한 실수: 팔꿈치를 굽혀 공을 치기, 공을 보고 늦게 움직이기, 두 팔 사이가 벌어지기.',
@@ -121,7 +119,7 @@ export const VOLLEYBALL_SKILLS: BodyDeck = {
     P.impulse.scenes[1],
     {
       title: '직접 해 보기',
-      steps: rows(TRY, ['점프 비교', '서브 비교', '까닭 쓰기'], ['세 번씩 평균', '떨어진 곳 표시', '원리와 잇기']),
+      steps: rowSteps(TRY, ['점프 비교', '서브 비교', '까닭 쓰기'], ['세 번씩 평균', '떨어진 곳 표시', '원리와 잇기']),
       notes: [
         '활동지: ① 벽에 닿은 높이로 멈췄다 뛰기 · 반동 · 반동 + 팔을 세 번씩 재서 평균을 적어요. ② 같은 자리에서 톱스핀 · 백스핀 · 무회전 서브를 다섯 번씩 넣고 떨어진 곳을 표시해요. ③ 차이가 난 까닭을 한 문장씩 써요.',
         '반의 절반은 순서를 바꿔서 해요. 지친 뒤에 한 것이 낮게 나올 수 있어서예요. 번호로만 적고 순위를 매기지 않아요.',

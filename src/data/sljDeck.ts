@@ -1,8 +1,7 @@
-import type { BodyDeck, BodyFig, BodyStep } from './bodyDecks'
-import { PRINCIPLES as P } from './principles'
+import type { BodyDeck } from './bodyDecks'
+import { PRINCIPLES as P, step } from './principles'
 
 /** 제자리멀리뛰기 속 과학 원리 (2026-12-28). 동작 순서대로 원리 카드를 이어 붙인다 */
-const step = (k: string, line: string, fig: BodyFig): BodyStep => ({ k, line, fig })
 const ASHBY = 'Ashby · Heegaard 2002, J Biomech 35:1631–1637'
 const WAKAI = 'Wakai · Linthorne 2005, Hum Mov Sci 24:81–96'
 const ARM_WHY = [
