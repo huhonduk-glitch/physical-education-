@@ -1,5 +1,6 @@
 import { LEVER_DECK } from './leverDeck'
 import { MUSCLE } from './muscleDeck'
+import { BASKETBALL_SHOT } from './basketballDeck'
 import { STANDING_LONG_JUMP } from './sljDeck'
 import type { GuideSource } from './sports'
 
@@ -57,6 +58,12 @@ export type SciFig =
   | { kind: 'bars'; title: string; unit: string; bars: readonly (readonly [string, number])[]; note: string }
   | { kind: 'area'; x: string; areas: readonly { name: string; pts: readonly (readonly [number, number])[]; at: readonly [number, number, ('start' | 'end')?]; tone?: number }[]; text: string }
   | { kind: 'paths'; paths: readonly { name: string; v: number; deg: number; h: number; tone?: number; faint?: boolean }[]; split?: 'x' | 'y'; max?: readonly [number, number]; text: string }
+  /** 자유투 거리에서 링까지. h = 놓는 높이(m) */
+  | { kind: 'shot'; shots: readonly { name: string; deg: number; h?: number; tone?: number }[]; text: string }
+  /** 링을 옆에서 본 그림. deg = 공이 들어가는 각도(수평에서) */
+  | { kind: 'ring'; deg: number; text: string }
+  /** 오른쪽으로 가는 공의 회전 */
+  | { kind: 'spin'; dir: 'back' | 'top'; on: 'turn' | 'floor' | 'rim' | 'board'; text: string }
   | { kind: 'jump'; on: 'all' | 'takeoff' | 'flight' | 'landing' | 'air-back' | 'air-front' | 'reach' | 'sit'; text: string }
 
 export interface BodyStep {
@@ -491,7 +498,7 @@ const CPR: BodyDeck = {
   ],
 }
 
-export const BODY_DECKS: BodyDeck[] = [CIRCULATION, CPR, MUSCLE, LEVER_DECK, STANDING_LONG_JUMP]
+export const BODY_DECKS: BodyDeck[] = [CIRCULATION, CPR, MUSCLE, LEVER_DECK, STANDING_LONG_JUMP, BASKETBALL_SHOT]
 /** 운동생리학은 /body, 운동역학은 /mechanics */
 export const deckPath = (d: BodyDeck) => `/${d.field ? 'mechanics' : 'body'}/${d.id}`
 /** 답을 보일 때: 물음표를 이름으로 */

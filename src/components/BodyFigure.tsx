@@ -506,6 +506,9 @@ export default function BodyFigure({ fig }: { fig: BodyFig }) {
     case 'area':
     case 'paths':
     case 'jump':
+    case 'shot':
+    case 'ring':
+    case 'spin':
       return <ScienceFigure fig={fig} />
     default:
       return <MuscleFigure fig={fig} />

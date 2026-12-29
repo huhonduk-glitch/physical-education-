@@ -1,11 +1,14 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import changelog from '../public/changelog.json'
 import BodyFigure from '../src/components/BodyFigure'
+import { BOT_FAQ } from '../src/data/botFaq'
 import { bodyDeckOf, BODY_DECKS } from '../src/data/bodyDecks'
 import { PRINCIPLES } from '../src/data/principles'
+import { sportOf } from '../src/data/sports'
 import { bodyPptSlides } from '../src/lib/bodySlides'
-import { bestAngle, fall, range } from '../src/lib/projectile'
+import { at, bestAngle, easiestShot, fall, range, shot } from '../src/lib/projectile'
 
 describe('투사체 계산', () => {
   it('교재 예제와 같다 (OpenStax College Physics 2e 3.4: 25 m/s · 35° · 20 m 아래 → 3.96초)', () => {
@@ -24,6 +27,50 @@ describe('투사체 계산', () => {
     const a = bestAngle(3.3, 0.2)
     expect(a).toBeLessThan(45)
     for (const d of [-1, 1]) expect(range(3.3, a, 0.2)).toBeGreaterThan(range(3.3, a + d, 0.2))
+  })
+})
+
+describe('슛 계산', () => {
+  it('그 속도로 던지면 정말 링 가운데를 지난다', () => {
+    for (const deg of [40, 52, 65]) {
+      const { v, entry } = shot(4.225, 0.95, deg)
+      const t = 4.225 / (v * Math.cos((deg * Math.PI) / 180))
+      expect(at(v, deg, 0, t)[1]).toBeCloseTo(0.95, 6)
+      const [a, b] = [at(v, deg, 0, t - 1e-5), at(v, deg, 0, t)]
+      expect((Math.atan2(a[1] - b[1], b[0] - a[0]) * 180) / Math.PI).toBeCloseTo(entry, 1)
+    }
+  })
+  it('가장 느린 속도로 닿는 각도 앞뒤로는 더 빨라야 한다', () => {
+    const e = easiestShot(4.225, 0.95)
+    for (const d of [-2, 2]) expect(shot(4.225, 0.95, e + d).v).toBeGreaterThan(shot(4.225, 0.95, e).v)
+    expect(e).toBeGreaterThan(45)
+  })
+})
+
+describe('종목 자료 모두', () => {
+  const sports = BODY_DECKS.filter((d) => d.sport)
+  it('종목마다 실제 종목 화면이 있고, 활동과 출처 · 성취기준이 있다', () => {
+    for (const d of sports) {
+      expect(sportOf(d.sport!), d.id).toBeTruthy()
+      expect(d.scenes.at(-1)!.title, d.id).toBe('직접 해 보기')
+      expect(d.field).toBe('운동역학')
+    }
+  })
+  it('만든 숫자에는 예시라고, 연구 인원은 노트에 적는다', () => {
+    for (const d of sports)
+      for (const s of d.scenes)
+        for (const { k, fig } of s.steps) {
+          if (fig.kind === 'calc' && !fig.study) expect(renderToStaticMarkup(createElement(BodyFigure, { fig })), k).toContain('예시 숫자')
+          if ((fig.kind === 'calc' && fig.study) || fig.kind === 'bars') expect(s.notes.join(), `${d.id} ${s.title}`).toMatch(/\d+명|시뮬레이션|규칙/)
+        }
+  })
+  it('PPT 제목이 낱말 가운데에서 끊기지 않게 짧다', () => {
+    // 36pt 한글 8자 폭 (띄어쓰기 · 숫자 · 기호는 반 칸)
+    const width = (t: string) => [...t].reduce((n, c) => n + (/[가-힣]/.test(c) ? 1 : 0.55), 0)
+    for (const d of sports) for (const s of d.scenes) for (const x of s.steps) expect(width(x.k), `${d.id} ${x.k}`).toBeLessThanOrEqual(7.8)
+  })
+  it('사람들이 많이 쓰는 동작 이름은 운동학 용어로', () => {
+    for (const d of sports) expect(JSON.stringify(d.scenes.map((s) => [s.title, s.steps])), d.id).not.toMatch(/무릎 펴기|팔꿈치 펴기|손목 꺾기|발목 펴기/)
   })
 })
 
@@ -77,4 +124,43 @@ describe('제자리멀리뛰기 속 과학 원리', () => {
           }
         }
   })
+})
+
+describe('농구 슛 속 과학 원리', () => {
+  const deck = () => bodyDeckOf('basketball-shot')!
+  it('농구 화면에서 열고 원리 카드를 가져다 쓴다', () => {
+    expect(deck()).toMatchObject({ field: '운동역학', sport: 'basketball' })
+    for (const s of [PRINCIPLES.projectile.scenes[0], PRINCIPLES.chain.scenes[0], ...PRINCIPLES.spin.scenes]) expect(deck().scenes, s.title).toContain(s)
+  })
+  it('링이 보이는 폭은 규칙 치수로 계산한 값이다 (FIBA 장비 1.2.1: 안지름 450 mm)', () => {
+    const svg = (deg: number) => renderToStaticMarkup(createElement(BodyFigure, { fig: { kind: 'ring', deg, text: '' } }))
+    expect(svg(90)).toContain('45.0 cm')
+    expect(svg(45)).toContain('31.8 cm')
+    expect(svg(35)).toContain('25.8 cm')
+  })
+})
+
+describe('연구를 부풀려 읽지 않게', () => {
+  it('SSC 연구는 수직 점프 높이라고 화면 · 문제 · 노트에 모두 적는다', () => {
+    const s = PRINCIPLES.ssc.scenes[0]
+    expect(renderToStaticMarkup(createElement(BodyFigure, { fig: s.steps[2].fig }))).toContain('수직 점프')
+    expect(s.notes.join()).toContain('멀리뛰기 거리를 잰 연구가 아니')
+    expect(PRINCIPLES.ssc.asks[0].q).toContain('수직 점프')
+    expect(PRINCIPLES.ssc.asks[0].q).not.toContain('기록')
+  })
+  it('고관절은 처음 나올 때 엉덩관절과 함께 적는다', () => {
+    for (const d of BODY_DECKS) {
+      const text = d.scenes.flatMap((s) => [...s.steps.flatMap((x) => [x.k, x.line]), ...s.notes]).join('\n')
+      if (text.includes('고관절')) expect(text, d.id).toContain('고관절(엉덩관절)')
+    }
+  })
+})
+
+it('땅콩이와 업데이트 소식의 바로가기는 앱 주소(/로 시작)이고, 과학 원리 자료는 실제로 있다', () => {
+  const links = [...BOT_FAQ.flatMap((f) => f.links ?? []), ...changelog.entries.flatMap((e) => e.items as { to?: string }[])].flatMap((l) => (l.to ? [l.to] : []))
+  for (const to of links) {
+    expect(to).toMatch(/^\//)
+    const deck = /^\/(?:mechanics|body)\/([^/?]+)$/.exec(to)
+    if (deck) expect(bodyDeckOf(deck[1]), to).toBeTruthy()
+  }
 })
