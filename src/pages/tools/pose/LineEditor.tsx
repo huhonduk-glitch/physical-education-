@@ -1,27 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Pt } from '../../../lib/motion'
-import type { CourseLines } from '../../../lib/runTimer'
+import type { FloorLine } from '../../../lib/runTimer'
 
-const POINTS = [
-  { line: 'start', end: 'near', label: '출발선 가까운 점' },
-  { line: 'start', end: 'far', label: '출발선 먼 점' },
-  { line: 'turn', end: 'near', label: '반환선 가까운 점' },
-  { line: 'turn', end: 'far', label: '반환선 먼 점' },
-] as const
+export interface LineDef<K extends string> { key: K; label: string; color: string }
 export const LINE_COLOR = { start: '#2fd3f0', turn: '#ff4f9a' } as const
+export const RUN_LINES = [
+  { key: 'start', label: '출발선', color: LINE_COLOR.start },
+  { key: 'turn', label: '반환선', color: LINE_COLOR.turn },
+] as const
 const STEP = 0.001
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 
 /**
- * 출발선 · 반환선 맞추기. 손가락이 점을 가리지 않게 그림 아무 데나 끌면 고른 점이 같은 만큼 움직이고,
+ * 바닥 선 맞추기 (왕복달리기 2개 · 사이드스텝 3개). 손가락이 점을 가리지 않게 그림 아무 데나 끌면 고른 점이 같은 만큼 움직이고,
  * 확대 창과 화살표로 조금씩 맞춘다 (폰에서 몇 픽셀 = 바닥 십몇 cm라 기록이 달라진다).
  */
-export default function LineEditor({ url, aspect, lines, onChange }: { url: string; aspect: number; lines: CourseLines; onChange: (l: CourseLines) => void }) {
+export default function LineEditor<K extends string>({ url, aspect, defs, lines, onChange }: { url: string; aspect: number; defs: readonly LineDef<K>[]; lines: Record<K, FloorLine>; onChange: (l: Record<K, FloorLine>) => void }) {
+  const POINTS = defs.flatMap((d) => [{ line: d.key, end: 'near' as const, color: d.color, label: `${d.label} 가까운 점` }, { line: d.key, end: 'far' as const, color: d.color, label: `${d.label} 먼 점` }])
   const [sel, setSel] = useState(0)
   const video = useRef<HTMLVideoElement>(null)
   const loupe = useRef<HTMLCanvasElement>(null)
   const drag = useRef<{ x: number; y: number; p: Pt } | null>(null)
-  const { line, end } = POINTS[sel]
+  const { line, end, color } = POINTS[sel]
   const pt = lines[line][end]
   const move = (p: Pt) => onChange({ ...lines, [line]: { ...lines[line], [end]: { x: clamp(p.x), y: clamp(p.y) } } })
 
@@ -34,7 +34,7 @@ export default function LineEditor({ url, aspect, lines, onChange }: { url: stri
     ctx.fillStyle = '#000'
     ctx.fillRect(0, 0, c.width, c.height)
     ctx.drawImage(v, pt.x * v.videoWidth - w / 2, pt.y * v.videoHeight - w / 2, w, w, 0, 0, c.width, c.height)
-    ctx.strokeStyle = LINE_COLOR[line]
+    ctx.strokeStyle = color
     ctx.lineWidth = 2
     ctx.beginPath()
     ctx.moveTo(c.width / 2, 0)
@@ -77,11 +77,11 @@ export default function LineEditor({ url, aspect, lines, onChange }: { url: stri
       >
         <video ref={video} src={url} className="absolute inset-0 h-full w-full" playsInline muted preload="auto" onLoadedData={(e) => (e.currentTarget.currentTime = 0.05)} onSeeked={paint} />
         <svg viewBox={`0 0 ${1000 * aspect} 1000`} className="absolute inset-0 h-full w-full" aria-hidden>
-          {(['start', 'turn'] as const).map((l) => (
-            <line key={l} x1={lines[l].near.x * 1000 * aspect} y1={lines[l].near.y * 1000} x2={lines[l].far.x * 1000 * aspect} y2={lines[l].far.y * 1000} stroke={LINE_COLOR[l]} strokeWidth={6} />
+          {defs.map(({ key: l, color: c }) => (
+            <line key={l} x1={lines[l].near.x * 1000 * aspect} y1={lines[l].near.y * 1000} x2={lines[l].far.x * 1000 * aspect} y2={lines[l].far.y * 1000} stroke={c} strokeWidth={6} />
           ))}
           {POINTS.map((p, k) => (
-            <circle key={p.label} cx={lines[p.line][p.end].x * 1000 * aspect} cy={lines[p.line][p.end].y * 1000} r={sel === k ? 30 : 20} fill="none" stroke={sel === k ? '#fff' : LINE_COLOR[p.line]} strokeWidth={6} />
+            <circle key={p.label} cx={lines[p.line][p.end].x * 1000 * aspect} cy={lines[p.line][p.end].y * 1000} r={sel === k ? 30 : 20} fill="none" stroke={sel === k ? '#fff' : p.color} strokeWidth={6} />
           ))}
         </svg>
       </div>

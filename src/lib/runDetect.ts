@@ -44,8 +44,8 @@ export function motionPeak(a: Uint8Array, b: Uint8Array, w: number, h: number, b
 const SMALL_W = 320
 const CROP = 384
 
-/** analyzeVideo에 넘길 장면 읽기: 따라가던 사람 둘레 + 움직임이 가장 큰 곳. lm은 IMAGE 방식이어야 한다(자르는 자리가 장면마다 바뀜) */
-export function runnerDetector(lm: PoseLandmarker, lines: CourseLines, aspect: number, legM: number): (v: HTMLVideoElement, t: number) => PoseFrame {
+/** analyzeVideo에 넘길 장면 읽기: 따라가던 사람 둘레 + 움직임이 가장 큰 곳. lm은 IMAGE 방식이어야 한다(자르는 자리가 장면마다 바뀜). firstX = 처음 서 있는 자리(없으면 출발선 1m 뒤) */
+export function runnerDetector(lm: PoseLandmarker, lines: CourseLines, aspect: number, legM: number, firstX?: number): (v: HTMLVideoElement, t: number) => PoseFrame {
   const box = courseBox(lines, aspect, legM)
   const smallH = Math.round(SMALL_W / aspect)
   const mk = (w: number, h: number) => {
@@ -86,7 +86,7 @@ export function runnerDetector(lm: PoseLandmarker, lines: CourseLines, aspect: n
     past.push({ t, g })
 
     const people: LmPt[][] = []
-    const centers = [last ?? moving ?? sx - m]
+    const centers = [last ?? moving ?? firstX ?? sx - m]
     // 따라가던 사람은 가만히 있고 다른 곳이 움직이면 그쪽도 본다 (누가 달렸는지는 pickJumper가 고름)
     if (moving !== null && Math.abs(moving - centers[0]) > half * 0.6) centers.push(moving)
     let next: number | null = null
