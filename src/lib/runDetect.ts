@@ -6,7 +6,7 @@
 import type { PoseLandmarker } from '@mediapipe/tasks-vision'
 import { LM, type LmPt, type PoseFrame } from './poseSeries'
 import type { CourseLines } from './runTimer'
-import type { ZigLines } from './zigzag'
+import { ZIG, type ZigForm, type ZigLines } from './zigzag'
 
 /** person = 사람 키, side = 자를 정사각형 한 변, y = 가운데 높이 (모두 화면 높이에 대한 비율), ground = 바닥 높이 */
 export function courseBox(l: CourseLines, aspect: number, legM: number): { person: number; side: number; y: number; ground: number } {
@@ -114,14 +114,15 @@ export function runnerDetector(lm: PoseLandmarker, lines: CourseLines, aspect: n
 }
 
 /** 지그재그런: 뛰는 사람이 멀어지면 작아지므로, 지금 선 바닥 높이에 맞춰 자르는 크기를 바꿔 가며 따라간다 */
-export function zigDetector(lm: PoseLandmarker, lines: ZigLines, aspect: number, person: (y: number) => number): (v: HTMLVideoElement, t: number) => PoseFrame {
+export function zigDetector(lm: PoseLandmarker, form: ZigForm, lines: ZigLines, aspect: number, person: (y: number) => number): (v: HTMLVideoElement, t: number) => PoseFrame {
   const { smallH, gray, look } = reader(lm, aspect)
   const past: { t: number; g: Uint8Array }[] = []
-  const nearY = lines.a.near.y
-  const farY = (lines.b.near.y + lines.c.near.y) / 2
+  const { near: [, outer], far: [f0, f1] } = ZIG[form]
+  const nearY = lines[outer].near.y
+  const farY = (lines[f0].near.y + lines[f1].near.y) / 2
   const sx = (lines.start.near.x + lines.start.far.x) / 2
-  const m = ((lines.a.near.x > sx ? 1 : -1) * person(nearY)) / 1.75 / aspect // 가까운 줄에서 1m
-  const xs = [sx - 4 * m, lines.a.near.x + 2 * m, lines.c.near.x + 2 * m]
+  const m = ((lines[outer].near.x > sx ? 1 : -1) * person(nearY)) / 1.75 / aspect // 가까운 줄에서 1m
+  const xs = [sx - 4 * m, lines[outer].near.x + 2 * m, lines[f1].near.x + 2 * m]
   const band = { x0: Math.min(...xs), x1: Math.max(...xs), y0: farY - 1.2 * person(farY), y1: nearY + 0.15 * person(nearY) }
   const win = Math.max(4, Math.round((person(farY) / aspect) * 0.8 * SMALL_W))
   let last: { x: number; y: number } | null = null
