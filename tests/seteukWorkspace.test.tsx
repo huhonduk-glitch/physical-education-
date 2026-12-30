@@ -48,7 +48,7 @@ describe('메뉴 · 서식 바로가기', () => {
     expect(formsUrl('team', { all: 'https://a', team: 'https://b' })).toBe('https://b')
     expect(formsUrl(undefined, { all: 'https://a' })).toBe('https://a')
     for (const u of [...Object.values(FORM_LINKS), ...FORM_FOLDERS.map((f) => f.url)]) expect(u).toMatch(/^https:\/\/drive\.google\.com\/drive\/folders\/[\w-]+$/)
-    expect(new Set(FORM_FOLDERS.map((f) => f.url)).size).toBe(7)
+    expect(new Set(FORM_FOLDERS.map((f) => f.url)).size).toBe(8)
   })
 })
 
