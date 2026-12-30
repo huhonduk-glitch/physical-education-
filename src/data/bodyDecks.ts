@@ -1,3 +1,4 @@
+import { ENERGY } from './energyDeck'
 import { LEVER_DECK } from './leverDeck'
 import { MUSCLE } from './muscleDeck'
 import { BASKETBALL_SHOT } from './basketballDeck'
@@ -31,6 +32,7 @@ export type BodyFig =
   | { kind: 'names'; on: ('pa' | 'pv' | 'ao' | 'vc')[] }
   | { kind: 'exchange'; on: ('lungs' | 'body')[] }
   | MuscleFig
+  | EnergyFig
   | MechFig
   | SciFig
 
@@ -43,6 +45,17 @@ export type MuscleFig =
   | { kind: 'atp'; on: 1 | 2 | 3 }
   | { kind: 'arm'; on: 'up' | 'hold' | 'down'; lit?: 'muscle' | 'tendon' | 'joint'; text?: string }
   | { kind: 'knee'; pose: 'bent' | 'mid' | 'straight'; on: 'quad' | 'tendon' | 'ham'; text: string }
+
+/** 에너지 대사 그림 (EnergyFigure) */
+export type EnergyFig =
+  | { kind: 'atpCycle'; on: 'spend' | 'low' | 'charge' | 'both' }
+  /** on = 1 재료, 2 만드는 과정과 ATP, 3 남는 것 · 빠르기 · 시간 */
+  | { kind: 'energyWay'; of: 'pcr' | 'gly' | 'oxy'; on: 1 | 2 | 3 }
+  /** at초 동안 전력으로 운동했을 때의 몫 */
+  | { kind: 'energyShare'; at: number }
+  /** [이름, 앞쪽 몫 %]. on번째까지 보인다 */
+  | { kind: 'energyBars'; bars: readonly (readonly [string, number])[]; on: number; names: readonly [string, string]; text: string }
+  | { kind: 'soreness'; on: 'flat' | 'down' }
 
 /** 운동역학 그림 (LeverFigure). F = 받침점, E = 힘점, L = 작용점 */
 export type MechFig =
@@ -527,7 +540,7 @@ const CPR: BodyDeck = {
   ],
 }
 
-export const BODY_DECKS: BodyDeck[] = [CIRCULATION, CPR, MUSCLE, LEVER_DECK, STANDING_LONG_JUMP, BASKETBALL_SHOT, VOLLEYBALL_SKILLS, SOCCER_KICK, BADMINTON_SMASH, TABLE_TENNIS_DRIVE, SPRINT_RUN, GYMNASTICS_TURN, BASEBALL_BATTING, HANDBALL_SHOT, TENNIS_SERVE, JUMP_ROPE, FLYING_DISC]
+export const BODY_DECKS: BodyDeck[] = [CIRCULATION, CPR, MUSCLE, ENERGY, LEVER_DECK, STANDING_LONG_JUMP, BASKETBALL_SHOT, VOLLEYBALL_SKILLS, SOCCER_KICK, BADMINTON_SMASH, TABLE_TENNIS_DRIVE, SPRINT_RUN, GYMNASTICS_TURN, BASEBALL_BATTING, HANDBALL_SHOT, TENNIS_SERVE, JUMP_ROPE, FLYING_DISC]
 /** 운동생리학은 /body, 운동역학은 /mechanics */
 export const deckPath = (d: BodyDeck) => `/${d.field ? 'mechanics' : 'body'}/${d.id}`
 /** 답을 보일 때: 물음표를 이름으로 */

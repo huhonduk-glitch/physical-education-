@@ -45,6 +45,6 @@ describe('운동역학 자료: 인체의 지레', () => {
   it('운동역학은 따로 연다', () => {
     expect(deck().field).toBe('운동역학')
     expect(deckPath(deck())).toBe('/mechanics/levers')
-    expect(BODY_DECKS.filter((d) => d.field !== '운동역학').map(deckPath)).toEqual(['/body/circulation', '/body/cpr', '/body/muscle'])
+    expect(BODY_DECKS.filter((d) => d.field !== '운동역학').map(deckPath)).toEqual(['/body/circulation', '/body/cpr', '/body/muscle', '/body/energy'])
   })
 })
