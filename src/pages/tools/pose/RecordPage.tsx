@@ -5,27 +5,29 @@ import { audioCtx, playCue } from '../../../lib/audio'
 import { copyText } from '../../../lib/download'
 import { analyzeVideo, fixDuration, loadLandmarker, once } from '../../../lib/poseDetect'
 import { pickJumper } from '../../../lib/poseSeries'
-import { runnerDetector } from '../../../lib/runDetect'
+import { runnerDetector, zigDetector } from '../../../lib/runDetect'
 import { findBeep, lineSlant, lineX, runTimes, SLANT_WARN, type CourseLines, type RunTimes } from '../../../lib/runTimer'
 import { sideSlant, sideSteps, SIDE_SLANT_WARN, type SideLines, type SideSteps } from '../../../lib/sideStep'
 import { useWakeLock } from '../../../lib/wakeLock'
+import { ZIG_ROUTE, zigPerson, zigzagTimes, type ZigLines } from '../../../lib/zigzag'
 import FrameView, { strokeFloorLine } from './FrameView'
-import LineEditor, { LINE_COLOR, RUN_LINES } from './LineEditor'
+import LineEditor, { LINE_COLOR, RUN_LINES, ZIG_LINES } from './LineEditor'
 import PoseHeader from './PoseHeader'
 import SideResult, { LowPhoneNote, SIDE_LINES, SideTries, type SideTry } from './SideResult'
 
 /**
- * 폰으로 기록 측정: 1단계 10m · 20m 왕복달리기 시간, 2단계 사이드스텝 횟수 (2026-12-27 지시서).
+ * 폰으로 기록 측정: 1단계 10m · 20m 왕복달리기 시간, 2단계 사이드스텝 횟수, 3단계 지그재그런 A형 시간 (2026-12-27 지시서).
  * 찍은 뒤 분석한다. 영상 · 몸 점 · 기록은 이 화면 메모리에만 있고 저장 · 전송하지 않는다. /motion/에서도 같은 화면을 쓰므로 학생 자료를 읽지 않는다.
  */
 type StartBy = 'line' | 'beep'
-interface Course { kind: 'run' | 'side'; legM: number; trips: number; startBy: StartBy; gapM: number; limit: number }
+interface Course { kind: 'run' | 'side' | 'zig'; legM: number; trips: number; startBy: StartBy; gapM: number; limit: number }
 /** frames = 아직 분석 전이면 빈 목록, watch = 왕복은 스톱워치 · 사이드스텝은 사람이 센 횟수 */
 interface Attempt extends Course, SideTry {
   blob: Blob
   /** 녹화된 소리에서 찾은 신호음 시각 (startBy가 beep일 때만) */
   beep: number | null
   lines: CourseLines
+  zig: ZigLines
   auto: RunTimes | null
   /** 교사가 장면을 보고 정한 시각 (자동 값보다 먼저) */
   fixes: (number | undefined)[]
@@ -37,18 +39,25 @@ const FIRST_LINES: CourseLines = { start: { near: { x: 0.25, y: 0.85 }, far: { x
 
 // 정면, 폰 높이 1.3m · 5m 앞에서 본 모양
 const FIRST_SIDE: SideLines = { left: { near: { x: 0.24, y: 0.85 }, far: { x: 0.31, y: 0.72 } }, center: { near: { x: 0.5, y: 0.85 }, far: { x: 0.5, y: 0.72 } }, right: { near: { x: 0.76, y: 0.85 }, far: { x: 0.69, y: 0.72 } } }
+const cone = (x: number, y: number) => ({ near: { x, y }, far: { x, y } })
+// 출발선 연장선 위, 10m 떨어져 본 모양
+const FIRST_ZIG: ZigLines = { start: { near: { x: 0.2, y: 0.85 }, far: { x: 0.2, y: 0.7 } }, a: cone(0.8, 0.76), b: cone(0.3, 0.62), c: cone(0.68, 0.62) }
 const analyzed = (a: Attempt) => (a.kind === 'side' ? a.sideAuto : a.auto) !== null
 
-const marksOf = (a: Attempt) => Array.from({ length: a.trips * 2 + 1 }, (_, k) => a.fixes[k] ?? a.auto?.marks[k] ?? null)
+/** 구간 수 (출발부터 결승까지) */
+const legsOf = (a: Course) => (a.kind === 'zig' ? ZIG_ROUTE.length + 1 : a.trips * 2)
+const courseName = (a: Course) => (a.kind === 'zig' ? `지그재그런 A형 ${a.legM * 6}m` : `${a.legM}m × ${a.trips * 2}`)
+const marksOf = (a: Attempt) => Array.from({ length: legsOf(a) + 1 }, (_, k) => a.fixes[k] ?? a.auto?.marks[k] ?? null)
 const totalOf = (m: (number | null)[]) => {
   const [s, f] = [m[0], m[m.length - 1]]
   return s !== null && f !== null && f > s ? f - s : null
 }
 const sec = (v: number | null) => (v === null ? '—' : v.toFixed(2))
-const markName = (a: Attempt, k: number) => (k === 0 ? (a.startBy === 'beep' ? '신호음' : '출발') : k === a.trips * 2 ? '결승' : `반환 ${k}`)
+const markName = (a: Attempt, k: number) => (k === 0 ? (a.startBy === 'beep' ? '신호음' : '출발') : k === legsOf(a) ? '결승' : a.kind === 'zig' ? `콘 ${ZIG_ROUTE[k - 1].toUpperCase()}` : `반환 ${k}`)
 
 function compute(a: Attempt): RunTimes {
-  const r = runTimes(a.frames, a.aspect, a.lines, { legs: a.trips * 2, legM: a.legM, ...(a.startBy === 'beep' && a.beep !== null && { signalAt: a.beep }) })
+  const signal = a.startBy === 'beep' && a.beep !== null && { signalAt: a.beep }
+  const r = a.kind === 'zig' ? zigzagTimes(a.frames, a.aspect, a.zig, { legM: a.legM, ...signal }) : runTimes(a.frames, a.aspect, a.lines, { legs: a.trips * 2, legM: a.legM, ...signal })
   if (a.startBy === 'beep' && a.beep === null) return { ...r, marks: [null, ...r.marks.slice(1)], problem: '녹화된 소리에서 앱 신호음을 찾지 못했어요. 폰 소리를 키우고 다시 찍거나, 출발 장면을 직접 정해 주세요.' }
   return r
 }
@@ -157,7 +166,7 @@ export default function RecordPage() {
       const done = attempts.filter((x) => x.frames.length)
       const prev = done[done.length - 1]
       const same = prev && Math.abs(prev.aspect - aspect) < 0.01 && prev.kind === course.kind && prev.legM === course.legM && prev.gapM === course.gapM
-      setAttempts([...done, { ...course, id: Date.now(), blob, url, frames: [], aspect, fps: 0, beep: null, lines: same ? prev.lines : FIRST_LINES, side: same ? prev.side : FIRST_SIDE, auto: null, sideAuto: null, fixes: [], flips: [], adds: [], checked: false, watch: '' }])
+      setAttempts([...done, { ...course, id: Date.now(), blob, url, frames: [], aspect, fps: 0, beep: null, lines: same ? prev.lines : FIRST_LINES, side: same ? prev.side : FIRST_SIDE, zig: same ? prev.zig : FIRST_ZIG, auto: null, sideAuto: null, fixes: [], flips: [], adds: [], checked: false, watch: '' }])
       setCur(done.length)
       setMode('lines')
     } catch (e) {
@@ -166,6 +175,8 @@ export default function RecordPage() {
   }
 
   const analyze = async (x: Attempt) => {
+    const person = zigPerson(x.zig, x.aspect, x.legM)
+    if (x.kind === 'zig' && !person) return setErr('콘 자리를 다시 봐 주세요. A는 출발선과 나란한 가까운 줄, B와 C는 먼 줄에 있고, C가 B보다 출발선에서 멀어요.')
     setMode('analyzing')
     setErr('')
     setProgress(0)
@@ -181,7 +192,7 @@ export default function RecordPage() {
       const beep = x.startBy === 'beep' ? await beepIn(x.blob) : null
       // 카메라 흔들림 보정은 쓰지 않는다: 장면마다 조금씩 쌓인 오차가 고정한 선과 어긋난다 (폰 고정이 조건)
       const c = x.side.center
-      const read = x.kind === 'side' ? runnerDetector(heavy.current, { start: x.side.left, turn: x.side.right }, x.aspect, 2 * x.gapM, (c.near.x + c.far.x) / 2) : runnerDetector(heavy.current, x.lines, x.aspect, x.legM)
+      const read = x.kind === 'side' ? runnerDetector(heavy.current, { start: x.side.left, turn: x.side.right }, x.aspect, 2 * x.gapM, (c.near.x + c.far.x) / 2) : x.kind === 'zig' ? zigDetector(heavy.current, x.zig, x.aspect, person!) : runnerDetector(heavy.current, x.lines, x.aspect, x.legM)
       const frames = pickJumper(await analyzeVideo(v, heavy.current, setProgress, ctrl.signal, read))
       const next: Attempt = { ...x, frames, beep, fps: frames.length > 1 ? (frames.length - 1) / (frames[frames.length - 1].t - frames[0].t) : 0 }
       setAttempts((xs) => xs.map((y) => (y.id === x.id ? { ...next, ...result(next) } : y)))
@@ -245,6 +256,7 @@ export default function RecordPage() {
 
   const a = attempts[cur]
   const side = course.kind === 'side'
+  const zig = course.kind === 'zig'
   const patch = (p: Partial<Attempt>) => setAttempts((xs) => xs.map((x, k) => (k === cur ? { ...x, ...p } : x)))
   const trips = (c: Course, set: (p: Partial<Course>) => void) => (
     <Choices label={`왕복 횟수 (총 ${c.legM * c.trips * 2}m)`} value={c.trips} options={[1, 2, 3, 4].map((n) => [n, `${n}번`])} onPick={(v) => set({ trips: v })} />
@@ -254,7 +266,7 @@ export default function RecordPage() {
 
   return (
     <>
-      <PoseHeader title="폰으로 기록 측정" sub="왕복달리기 · 사이드스텝 · 시험 중" home />
+      <PoseHeader title="폰으로 기록 측정" sub="왕복 · 사이드스텝 · 지그재그 (시험 중)" home />
       <div className="page space-y-4 pb-10">
         <video ref={work} className="pointer-events-none fixed top-0 left-0 h-px w-px opacity-0" playsInline muted aria-hidden />
         <section className="rounded-2xl bg-fill px-4 py-3 text-[0.9rem] text-ink-2">
@@ -268,12 +280,14 @@ export default function RecordPage() {
           <>
             <section className="card space-y-3">
               <p className="card-title">무엇을 잴까요?</p>
-              <Choices label="종목" value={course.kind} options={[['run', '왕복달리기'], ['side', '사이드스텝']]} onPick={(kind) => setCourse((c) => ({ ...c, kind }))} />
+              <Choices label="종목" value={course.kind} options={[['run', '왕복달리기'], ['side', '사이드스텝'], ['zig', '지그재그런']]} onPick={(kind) => setCourse((c) => ({ ...c, kind, legM: 10 }))} />
               {side ? (
                 <>
                   <Choices label="선 간격" value={course.gapM} options={[[1, '100cm'], [1.2, '120cm']]} onPick={(gapM) => setCourse((c) => ({ ...c, gapM }))} />
                   <Choices label="제한 시간" value={course.limit} options={[[10, '10초'], [20, '20초'], [30, '30초']]} onPick={(limit) => setCourse((c) => ({ ...c, limit }))} />
                 </>
+              ) : zig ? (
+                <Choices label={`콘 사이 거리 (총 ${course.legM * 6}m)`} value={course.legM} options={[[5, '5m'], [10, '10m']]} onPick={(legM) => setCourse((c) => ({ ...c, legM }))} />
               ) : (
                 <>
                   <Choices label="구간 거리" value={course.legM} options={[[10, '10m'], [20, '20m']]} onPick={(legM) => setCourse((c) => ({ ...c, legM }))} />
@@ -282,12 +296,13 @@ export default function RecordPage() {
               )}
               <Choices label="시작 기준" value={course.startBy} options={[['line', side ? '움직이기 시작한 때부터' : '출발선을 지날 때부터'], ['beep', '신호음부터']]} onPick={(startBy) => setCourse((c) => ({ ...c, startBy }))} />
               {side && <p className="hint">예: 경북대 방식 — 120cm · 20초. 중앙에서 시작해 옆 선을 넘으면 1회, 다시 중앙선을 넘으면 1회. 밟기만 하면 세지 않아요. 학교마다 다를 수 있으니 요강을 확인하세요.</p>}
+              {zig && <p className="hint">예: 경북대 방식(A형) — 10m 직선 3개를 45°로 꺾은 Z자. 출발선 → A → B → C → B → A → 출발선. 코스는 대학마다 다르니 요강을 확인하세요. 직사각형에 콘 5개를 놓는 코스(고려대 방식)는 아직 못 재요.</p>}
               <p className="hint">
                 {course.startBy === 'beep'
                   ? `녹화를 시작하고 3~5초 사이에 폰이 삐 소리를 내요${side ? `. ${course.limit}초 뒤 끝나는 소리도 나고 녹화가 저절로 멈춰요` : ''}. 녹화된 소리에서 삐가 시작된 때부터 ${side ? '세요' : '재므로 반응 시간이 들어가요'}. 마이크 권한이 필요해요.`
                   : side
                     ? '제한 시간은 앱이 계산해요. 끝나는 소리가 없으니 제한 시간보다 2초 넘게 더 움직이게 해 주세요.'
-                    : '예: 강남대 방식 — 출발선 1m 뒤에서 스스로 출발하고, 몸통이 출발선을 지날 때부터 재요. 기준이 다른 기록과는 비교하지 마세요.'}
+                    : zig ? '출발선 1m 뒤에서 스스로 출발하고, 몸통이 출발선을 지날 때부터 다시 지날 때까지 재요. 기준이 다른 기록과는 비교하지 마세요.' : '예: 강남대 방식 — 출발선 1m 뒤에서 스스로 출발하고, 몸통이 출발선을 지날 때부터 재요. 기준이 다른 기록과는 비교하지 마세요.'}
               </p>
             </section>
             <section className="card space-y-3">
@@ -297,6 +312,14 @@ export default function RecordPage() {
                   <li>바닥에 선 3개를 <b>{Math.round(course.gapM * 100)}cm 간격</b>으로, <b>1m 넘게</b> 나란히 붙여요 (선 가운데에서 가운데까지)</li>
                   <li>폰은 <b>가운데 선을 앞으로 늘인 줄 위</b>, 선에서 <b>4~5m</b> 떨어진 곳에 <b>1m 넘는 높이</b>로 가로로 세워 고정해요. 선 3개와 바깥 1m가 모두 보이게 해요</li>
                   <li>학생은 가운데 선을 두 발 사이에 두고 <b>폰을 보고</b> 서요</li>
+                  <li>한 명씩, 머리부터 발끝까지 보이게. 앞을 지나가는 사람이 없게 해요</li>
+                  <li><b>60fps 일반 촬영</b>으로. <b>슬로모션 영상은 시간이 늘어나 못 써요</b></li>
+                </ol>
+              ) : zig ? (
+                <ol className="list-decimal space-y-1 pl-5 text-[0.95rem]">
+                  <li>출발선을 바닥에 <b>1m 넘게</b> 붙이고, 콘 A · B · C를 {course.legM}m 간격 Z자로 놓아요. <b>A는 폰에서 가까운 줄, B와 C는 먼 줄</b>이에요</li>
+                  <li>폰은 <b>출발선을 옆으로 늘인 줄 위</b>, 가까운 줄에서 <b>{course.legM}m쯤</b> 떨어진 곳에 <b>1m 넘는 높이</b>로 가로로 세워 고정해요. 출발선 바깥 2m와 콘 3개가 모두 보이게 코스 쪽으로 돌려요</li>
+                  <li>출발은 출발선 <b>1m 뒤</b>에서, 끝은 결승선을 <b>2m 넘게</b> 지나 달린 뒤 멈춰요</li>
                   <li>한 명씩, 머리부터 발끝까지 보이게. 앞을 지나가는 사람이 없게 해요</li>
                   <li><b>60fps 일반 촬영</b>으로. <b>슬로모션 영상은 시간이 늘어나 못 써요</b></li>
                 </ol>
@@ -329,7 +352,7 @@ export default function RecordPage() {
               <video ref={live} className="block w-full" playsInline muted />
               {recSec !== null && <span className="absolute top-2 left-2 rounded-full bg-danger px-2.5 py-1 text-sm font-bold text-white tabular-nums">● 녹화 {recSec}초</span>}
             </div>
-            <p className="hint">{camInfo && `${camInfo}. `}{side ? '선 3개와 바깥 1m가' : '두 선과 바깥 2m가'} 모두 보이는지 확인하세요. 녹화 중에는 폰을 건드리지 마세요.</p>
+            <p className="hint">{camInfo && `${camInfo}. `}{side ? '선 3개와 바깥 1m가' : zig ? '출발선 바깥 2m와 콘 3개가' : '두 선과 바깥 2m가'} 모두 보이는지 확인하세요. 녹화 중에는 폰을 건드리지 마세요.</p>
             {recSec === null ? (
               <div className="flex gap-2">
                 <button type="button" className="btn btn-ghost flex-1" onClick={() => (stopCamera(), setMode('ready'))}>취소</button>
@@ -353,12 +376,17 @@ export default function RecordPage() {
 
         {mode === 'lines' && a && (
           <section className="card space-y-3">
-            <p className="card-title">바닥 선에 맞춰 주세요</p>
-            <p className="hint">점을 고르고 그림을 끌면 점이 따라 움직여요. 선의 가까운 끝과 먼 끝에 하나씩 놓아요.{(a.kind === 'side' ? a.side !== FIRST_SIDE : a.lines !== FIRST_LINES) && ' 폰을 옮기지 않았으면 지난 선을 그대로 쓰면 돼요.'}</p>
+            <p className="card-title">{a.kind === 'zig' ? '출발선과 콘에 맞춰 주세요' : '바닥 선에 맞춰 주세요'}</p>
+            <p className="hint">점을 고르고 그림을 끌면 점이 따라 움직여요. 선의 가까운 끝과 먼 끝에 하나씩 놓아요.{a.kind === 'zig' && ' 콘은 바닥에 닿은 곳에 놓아요.'}{(a.kind === 'side' ? a.side !== FIRST_SIDE : a.kind === 'zig' ? a.zig !== FIRST_ZIG : a.lines !== FIRST_LINES) && ' 폰을 옮기지 않았으면 지난 선을 그대로 쓰면 돼요.'}</p>
             {a.kind === 'side' ? (
               <>
                 <LineEditor key={a.id} url={a.url} aspect={a.aspect} defs={SIDE_LINES} lines={a.side} onChange={(l) => patch({ side: l })} />
                 {sideSlant(a.side, a.aspect) > SIDE_SLANT_WARN && <LowPhoneNote />}
+              </>
+            ) : a.kind === 'zig' ? (
+              <>
+                <LineEditor key={a.id} url={a.url} aspect={a.aspect} defs={ZIG_LINES} lines={a.zig} onChange={(l) => patch({ zig: l })} />
+                {lineSlant(a.zig.start, a.aspect) > SLANT_WARN && <SlantNote />}
               </>
             ) : (
               <>
@@ -405,10 +433,19 @@ function Result({ a, auto, n, onFix }: { a: Attempt; auto: RunTimes; n: number; 
   const draw = (ctx: CanvasRenderingContext2D) => {
     const { width, height } = ctx.canvas
     const g = auto.ground[fi]
-    for (const l of ['start', 'turn'] as const) {
-      strokeFloorLine(ctx, a.lines[l], LINE_COLOR[l])
+    const isZig = a.kind === 'zig'
+    if (isZig)
+      for (const d of ZIG_LINES.filter((q) => q.point)) {
+        ctx.strokeStyle = d.color
+        ctx.beginPath()
+        ctx.arc(a.zig[d.key].near.x * width, a.zig[d.key].near.y * height, height / 50, 0, 2 * Math.PI)
+        ctx.stroke()
+      }
+    for (const l of isZig ? (['start'] as const) : (['start', 'turn'] as const)) {
+      const line = l === 'start' && isZig ? a.zig.start : a.lines[l]
+      strokeFloorLine(ctx, line, LINE_COLOR[l])
       // 사람이 달리는 자리에서 선 위로 세운 기준 — 몸통이 여기를 지나는 때를 본다
-      const x = g === undefined ? null : lineX(a.lines[l], g)
+      const x = g === undefined ? null : lineX(line, g)
       if (x !== null) {
         ctx.beginPath()
         ctx.moveTo(x * width, g * height)
@@ -422,7 +459,7 @@ function Result({ a, auto, n, onFix }: { a: Attempt; auto: RunTimes; n: number; 
     <section className="card space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="card-title">{n}번째 · {a.legM}m × {a.trips * 2}</p>
+          <p className="card-title">{n}번째 · {courseName(a)}</p>
           <p className="hint">{a.startBy === 'beep' ? '신호음부터' : '출발선을 지날 때부터'} · 몸통이 결승선을 지날 때까지</p>
         </div>
         <p className="shrink-0 text-right whitespace-nowrap">
@@ -431,7 +468,7 @@ function Result({ a, auto, n, onFix }: { a: Attempt; auto: RunTimes; n: number; 
         </p>
       </div>
       {auto.problem && <p className="rounded-xl bg-danger-light px-3 py-2 text-sm font-bold text-danger" role="alert">{auto.problem}</p>}
-      {auto.problem === null && lineSlant(a.lines.start, a.aspect) > SLANT_WARN && <SlantNote />}
+      {auto.problem === null && lineSlant((a.kind === 'zig' ? a.zig : a.lines).start, a.aspect) > SLANT_WARN && <SlantNote />}
       {a.fps < 40 && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">1초에 {Math.round(a.fps)}장면만 읽었어요. 60fps로 찍으면 더 촘촘히 재요.</p>}
 
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="볼 장면">
@@ -450,10 +487,10 @@ function Result({ a, auto, n, onFix }: { a: Attempt; auto: RunTimes; n: number; 
       />
       {a.fixes[sel] !== undefined && <button type="button" className="btn btn-ghost w-full" onClick={() => onFix(sel, undefined)}>‘{markName(a, sel)}’ 자동 값으로 되돌리기</button>}
       <p className="hint">
-        장면 {a.frames[fi].t.toFixed(2)}초 · 하늘색 = 출발선(결승선), 분홍 = 반환선. 몸통(어깨 · 엉덩이 가운데)이 세운 선을 지나는 장면인지 확인하세요. 목각 · 부저에 손이 닿았는지는 앱이 판정하지 않아요.
+        장면 {a.frames[fi].t.toFixed(2)}초 · 하늘색 = 출발선(결승선), {a.kind === 'zig' ? '동그라미 = 콘(콘 시간은 참고값)' : '분홍 = 반환선'}. 몸통(어깨 · 엉덩이 가운데)이 세운 선을 지나는 장면인지 확인하세요. 목각 · 부저에 손이 닿았는지는 앱이 판정하지 않아요.
       </p>
       <p className="hint">사람을 놓친 장면 {(auto.lost * 100).toFixed(1)}%{a.frames[fi].pts ? '' : ' · 지금 장면도 놓친 장면이에요'}</p>
-      <a className="btn btn-ghost w-full" href={a.url} download={`왕복달리기_${n}번째`}>
+      <a className="btn btn-ghost w-full" href={a.url} download={`${a.kind === 'zig' ? '지그재그런' : '왕복달리기'}_${n}번째`}>
         <Icon name="download" /> 영상을 이 기기에 저장 (확인용)
       </a>
     </section>
@@ -467,12 +504,12 @@ function Tries({ tries: attempts, cur, onPick, onWatch }: { tries: (Attempt & { 
     const auto = a.auto && a.auto.problem === null ? totalOf(a.auto.marks) : null
     // 출발 · 결승을 둘 다 사람이 정했을 때만 '사람이 읽은 값'
     const start = a.fixes[0] ?? (a.startBy === 'beep' ? a.beep : null)
-    const eye = totalOf([start, a.fixes[a.trips * 2] ?? null])
+    const eye = totalOf([start, a.fixes[legsOf(a)] ?? null])
     return { auto, eye, diff: auto !== null && eye !== null ? auto - eye : null }
   })
   const copy = async () => {
     const head = ['번째', '코스', '시작 기준', '앱', '사람이 읽음', '차이', '스톱워치', '놓친 장면(%)', 'fps']
-    const body = attempts.map((a, k) => [a.k + 1, `${a.legM}m×${a.trips * 2}`, a.startBy === 'beep' ? '신호음' : '출발선', sec(rows[k].auto), sec(rows[k].eye), sec(rows[k].diff), a.watch, a.auto ? (a.auto.lost * 100).toFixed(1) : '', Math.round(a.fps)])
+    const body = attempts.map((a, k) => [a.k + 1, courseName(a), a.startBy === 'beep' ? '신호음' : '출발선', sec(rows[k].auto), sec(rows[k].eye), sec(rows[k].diff), a.watch, a.auto ? (a.auto.lost * 100).toFixed(1) : '', Math.round(a.fps)])
     setCopied(await copyText([head, ...body].map((r) => r.join('\t')).join('\n')))
   }
   return (

@@ -2,28 +2,38 @@ import { useEffect, useRef, useState } from 'react'
 import type { Pt } from '../../../lib/motion'
 import type { FloorLine } from '../../../lib/runTimer'
 
-export interface LineDef<K extends string> { key: K; label: string; color: string }
+/** point = 콘처럼 점 하나로 맞추는 것 (near = far) */
+export interface LineDef<K extends string> { key: K; label: string; color: string; point?: boolean }
 export const LINE_COLOR = { start: '#2fd3f0', turn: '#ff4f9a' } as const
 export const RUN_LINES = [
   { key: 'start', label: '출발선', color: LINE_COLOR.start },
   { key: 'turn', label: '반환선', color: LINE_COLOR.turn },
 ] as const
+export const ZIG_LINES: LineDef<'start' | 'a' | 'b' | 'c'>[] = [
+  { key: 'start', label: '출발선', color: LINE_COLOR.start },
+  { key: 'a', label: '콘 A', color: LINE_COLOR.turn, point: true },
+  { key: 'b', label: '콘 B', color: '#ffd23f', point: true },
+  { key: 'c', label: '콘 C', color: '#7ee081', point: true },
+]
 const STEP = 0.001
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 
 /**
- * 바닥 선 맞추기 (왕복달리기 2개 · 사이드스텝 3개). 손가락이 점을 가리지 않게 그림 아무 데나 끌면 고른 점이 같은 만큼 움직이고,
+ * 바닥 선 맞추기 (왕복달리기 2개 · 사이드스텝 3개 · 지그재그런 출발선과 콘 3개). 손가락이 점을 가리지 않게 그림 아무 데나 끌면 고른 점이 같은 만큼 움직이고,
  * 확대 창과 화살표로 조금씩 맞춘다 (폰에서 몇 픽셀 = 바닥 십몇 cm라 기록이 달라진다).
  */
 export default function LineEditor<K extends string>({ url, aspect, defs, lines, onChange }: { url: string; aspect: number; defs: readonly LineDef<K>[]; lines: Record<K, FloorLine>; onChange: (l: Record<K, FloorLine>) => void }) {
-  const POINTS = defs.flatMap((d) => [{ line: d.key, end: 'near' as const, color: d.color, label: `${d.label} 가까운 점` }, { line: d.key, end: 'far' as const, color: d.color, label: `${d.label} 먼 점` }])
+  const POINTS = defs.flatMap((d) => d.point ? [{ line: d.key, end: 'near' as const, color: d.color, label: d.label }] : [{ line: d.key, end: 'near' as const, color: d.color, label: `${d.label} 가까운 점` }, { line: d.key, end: 'far' as const, color: d.color, label: `${d.label} 먼 점` }])
   const [sel, setSel] = useState(0)
   const video = useRef<HTMLVideoElement>(null)
   const loupe = useRef<HTMLCanvasElement>(null)
   const drag = useRef<{ x: number; y: number; p: Pt } | null>(null)
   const { line, end, color } = POINTS[sel]
   const pt = lines[line][end]
-  const move = (p: Pt) => onChange({ ...lines, [line]: { ...lines[line], [end]: { x: clamp(p.x), y: clamp(p.y) } } })
+  const move = (p: Pt) => {
+    const q = { x: clamp(p.x), y: clamp(p.y) }
+    onChange({ ...lines, [line]: defs.find((d) => d.key === line)?.point ? { near: q, far: q } : { ...lines[line], [end]: q } })
+  }
 
   const paint = () => {
     const v = video.current
@@ -55,7 +65,7 @@ export default function LineEditor<K extends string>({ url, aspect, defs, lines,
         ))}
       </div>
       <div
-        className="relative touch-none overflow-hidden rounded-2xl bg-black"
+        className="relative touch-none overflow-hidden select-none rounded-2xl bg-black"
         style={{ aspectRatio: String(aspect) }}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId)

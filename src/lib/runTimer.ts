@@ -41,7 +41,21 @@ export const SLANT_MAX = 2
 
 const FEET = [LM.lAnkle, LM.rAnkle, LM.lHeel, LM.rHeel, LM.lToe, LM.rToe]
 const MAX_GAP = 0.5 // 초. 이보다 오래 놓치면 그사이 무엇을 했는지 모른다
-const NEAR = 0.1 // 초. 선을 지나는 순간 앞뒤로 이만큼은 모든 장면에서 보여야 한다
+export const NEAR = 0.1 // 초. 선을 지나는 순간 앞뒤로 이만큼은 모든 장면에서 보여야 한다
+
+/** 장면마다 가장 낮은 발의 높이 */
+export const footY = (frames: PoseFrame[]) =>
+  frames.map((f) => {
+    const ys = f.pts ? FEET.filter((i) => f.pts![i].v >= 0.5).map((i) => f.pts![i].y) : []
+    return ys.length ? Math.max(...ys) : null
+  })
+/** 장면마다 몸통(두 어깨 · 두 엉덩이 가운데)의 가로 자리 */
+export const torsoX = (frames: PoseFrame[]) =>
+  frames.map((f) => {
+    const p = f.pts
+    if (!p || Math.max(p[LM.lShoulder].v, p[LM.rShoulder].v) < 0.5 || Math.max(p[LM.lHip].v, p[LM.rHip].v) < 0.5) return null
+    return (p[LM.lShoulder].x + p[LM.rShoulder].x + p[LM.lHip].x + p[LM.rHip].x) / 4
+  })
 
 export function runTimes(frames: PoseFrame[], aspect: number, lines: CourseLines, opt: { legs: number; legM: number; signalAt?: number }): RunTimes {
   const { legs, legM, signalAt } = opt
@@ -49,15 +63,8 @@ export function runTimes(frames: PoseFrame[], aspect: number, lines: CourseLines
   if (signalAt !== undefined) marks[0] = signalAt
   const t = frames.map((f) => f.t)
 
-  const footY = frames.map((f) => {
-    const ys = f.pts ? FEET.filter((i) => f.pts![i].v >= 0.5).map((i) => f.pts![i].y) : []
-    return ys.length ? Math.max(...ys) : null
-  })
-  let x = frames.map((f) => {
-    const p = f.pts
-    if (!p || Math.max(p[LM.lShoulder].v, p[LM.rShoulder].v) < 0.5 || Math.max(p[LM.lHip].v, p[LM.rHip].v) < 0.5) return null
-    return (p[LM.lShoulder].x + p[LM.rShoulder].x + p[LM.lHip].x + p[LM.rHip].x) / 4
-  })
+  const feet = footY(frames)
+  let x = torsoX(frames)
   const lostIn = (a: number, b: number) => {
     const part = x.filter((_, i) => t[i] >= a && t[i] <= b)
     return part.length ? part.filter((v) => v === null).length / part.length : 1
@@ -70,12 +77,12 @@ export function runTimes(frames: PoseFrame[], aspect: number, lines: CourseLines
   })
 
   const series = buildSeries(frames, aspect)
-  if (!series || footY.filter((v) => v !== null).length < 10) return out('사람을 충분히 찾지 못했어요. 머리부터 발끝까지 보이게, 조금 더 가까이에서 찍어 주세요.')
+  if (!series || feet.filter((v) => v !== null).length < 10) return out('사람을 충분히 찾지 못했어요. 머리부터 발끝까지 보이게, 조금 더 가까이에서 찍어 주세요.')
   if (courseSignal(series).view === 'end') return out('사람 크기가 크게 바뀌어요. 코스 끝에서 찍은 영상은 재지 않아요 — 코스 옆, 더 멀리에서 찍어 주세요.')
 
   // 바닥 높이: 뛰면 발이 뜨므로 앞뒤 0.25초 안에서 가장 낮게 내려온 발
   const fps = series.fps
-  const fy = butterworth(fillGaps(footY), fps)
+  const fy = butterworth(fillGaps(feet), fps)
   const w = Math.round(0.25 * fps)
   const ground = fy.map((_, i) => Math.max(...fy.slice(Math.max(0, i - w), i + w + 1)))
 
