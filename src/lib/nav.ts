@@ -125,7 +125,7 @@ export const NAV: NavSection[] = [
           { to: '/tools/score', label: '점수판', icon: 'grid', desc: '두 팀 큰 점수 · 전체 화면', feature: 'tools' },
           { to: '/referee', label: 'AI 보조심판', icon: 'flag', desc: '판정 · 점수 · 팀 파울', feature: 'sports' },
           { to: '/tools/video', label: '동작 영상', icon: 'eye', desc: '지연 재생 · 슬로모션', feature: 'tools' },
-          { to: '/tools/record', label: '폰으로 기록 측정', icon: 'timer', desc: '10m · 20m 왕복달리기 (시험 중)', feature: 'tools' },
+          { to: '/tools/record', label: '폰으로 기록 측정', icon: 'timer', desc: '왕복달리기 시간 · 사이드스텝 횟수 (시험 중)', feature: 'tools' },
           { to: '/tools/pose', label: '자세 분석', icon: 'eye', desc: '종목 상관없이 자동 · 회차 · AI 평가', feature: 'tools' },
           { to: '/tools/apps', label: '대진표 · 팀 편성', icon: 'share', desc: 'SPORTS BRACKET · 전술 보드', feature: 'apps' },
         ],
