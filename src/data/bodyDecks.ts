@@ -1,5 +1,7 @@
+import { BREATH } from './breathDeck'
 import { ENERGY } from './energyDeck'
 import { LEVER_DECK } from './leverDeck'
+import { NERVE } from './nerveDeck'
 import { MUSCLE } from './muscleDeck'
 import { BASKETBALL_SHOT } from './basketballDeck'
 import { BADMINTON_SMASH, TABLE_TENNIS_DRIVE } from './racketDecks'
@@ -33,6 +35,8 @@ export type BodyFig =
   | { kind: 'exchange'; on: ('lungs' | 'body')[] }
   | MuscleFig
   | EnergyFig
+  | BreathFig
+  | NerveFig
   | MechFig
   | SciFig
 
@@ -45,6 +49,19 @@ export type MuscleFig =
   | { kind: 'atp'; on: 1 | 2 | 3 }
   | { kind: 'arm'; on: 'up' | 'hold' | 'down'; lit?: 'muscle' | 'tendon' | 'joint'; text?: string }
   | { kind: 'knee'; pose: 'bent' | 'mid' | 'straight'; on: 'quad' | 'tendon' | 'ham'; text: string }
+
+/** 호흡계 그림 (BreathNerveFigure). gasSwap = 폐포 · 근육과 피 사이의 기체 교환 */
+export type BreathFig =
+  | { kind: 'airPath'; on: 1 | 2 | 3 }
+  | { kind: 'airPump'; on: 'in' | 'out' }
+  | { kind: 'gasSwap'; at: 'lung' | 'muscle'; on: 'o2' | 'co2' }
+
+/** 신경계 그림 (BreathNerveFigure) */
+export type NerveFig =
+  | { kind: 'neuron'; on: 1 | 2 | 3 }
+  | { kind: 'synapse'; on: 1 | 2 | 3 }
+  | { kind: 'reflex'; on: 1 | 2 | 3 }
+  | { kind: 'motorUnit'; on: 'small' | 'big' | 'all' }
 
 /** 에너지 대사 그림 (EnergyFigure) */
 export type EnergyFig =
@@ -540,7 +557,7 @@ const CPR: BodyDeck = {
   ],
 }
 
-export const BODY_DECKS: BodyDeck[] = [CIRCULATION, CPR, MUSCLE, ENERGY, LEVER_DECK, STANDING_LONG_JUMP, BASKETBALL_SHOT, VOLLEYBALL_SKILLS, SOCCER_KICK, BADMINTON_SMASH, TABLE_TENNIS_DRIVE, SPRINT_RUN, GYMNASTICS_TURN, BASEBALL_BATTING, HANDBALL_SHOT, TENNIS_SERVE, JUMP_ROPE, FLYING_DISC]
+export const BODY_DECKS: BodyDeck[] = [CIRCULATION, CPR, MUSCLE, ENERGY, BREATH, NERVE, LEVER_DECK, STANDING_LONG_JUMP, BASKETBALL_SHOT, VOLLEYBALL_SKILLS, SOCCER_KICK, BADMINTON_SMASH, TABLE_TENNIS_DRIVE, SPRINT_RUN, GYMNASTICS_TURN, BASEBALL_BATTING, HANDBALL_SHOT, TENNIS_SERVE, JUMP_ROPE, FLYING_DISC]
 /** 운동생리학은 /body, 운동역학은 /mechanics */
 export const deckPath = (d: BodyDeck) => `/${d.field ? 'mechanics' : 'body'}/${d.id}`
 /** 답을 보일 때: 물음표를 이름으로 */
