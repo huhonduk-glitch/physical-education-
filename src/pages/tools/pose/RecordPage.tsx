@@ -4,40 +4,40 @@ import Icon from '../../../components/Icon'
 import { audioCtx, playCue } from '../../../lib/audio'
 import { copyText } from '../../../lib/download'
 import { analyzeVideo, fixDuration, loadLandmarker, once } from '../../../lib/poseDetect'
-import { pickJumper, type PoseFrame } from '../../../lib/poseSeries'
+import { pickJumper } from '../../../lib/poseSeries'
 import { runnerDetector } from '../../../lib/runDetect'
 import { findBeep, lineSlant, lineX, runTimes, SLANT_WARN, type CourseLines, type RunTimes } from '../../../lib/runTimer'
+import { sideSlant, sideSteps, SIDE_SLANT_WARN, type SideLines, type SideSteps } from '../../../lib/sideStep'
 import { useWakeLock } from '../../../lib/wakeLock'
-import LineEditor, { LINE_COLOR } from './LineEditor'
+import FrameView, { strokeFloorLine } from './FrameView'
+import LineEditor, { LINE_COLOR, RUN_LINES } from './LineEditor'
 import PoseHeader from './PoseHeader'
-import { drawSkeleton } from './skeleton'
+import SideResult, { LowPhoneNote, SIDE_LINES, SideTries, type SideTry } from './SideResult'
 
 /**
- * 폰으로 기록 측정 1단계: 10m · 20m 왕복달리기 시간 (2026-12-27 지시서).
+ * 폰으로 기록 측정: 1단계 10m · 20m 왕복달리기 시간, 2단계 사이드스텝 횟수 (2026-12-27 지시서).
  * 찍은 뒤 분석한다. 영상 · 몸 점 · 기록은 이 화면 메모리에만 있고 저장 · 전송하지 않는다. /motion/에서도 같은 화면을 쓰므로 학생 자료를 읽지 않는다.
  */
 type StartBy = 'line' | 'beep'
-interface Course { legM: number; trips: number; startBy: StartBy }
-interface Attempt extends Course {
-  id: number
+interface Course { kind: 'run' | 'side'; legM: number; trips: number; startBy: StartBy; gapM: number; limit: number }
+/** frames = 아직 분석 전이면 빈 목록, watch = 왕복은 스톱워치 · 사이드스텝은 사람이 센 횟수 */
+interface Attempt extends Course, SideTry {
   blob: Blob
-  url: string
-  /** 아직 분석 전이면 빈 목록 */
-  frames: PoseFrame[]
-  aspect: number
-  fps: number
   /** 녹화된 소리에서 찾은 신호음 시각 (startBy가 beep일 때만) */
   beep: number | null
   lines: CourseLines
   auto: RunTimes | null
   /** 교사가 장면을 보고 정한 시각 (자동 값보다 먼저) */
   fixes: (number | undefined)[]
-  watch: string
 }
 type Mode = 'ready' | 'camera' | 'analyzing' | 'lines' | 'result'
 
 const MAX_REC = 60 // 초 (20m × 4 + 준비)
 const FIRST_LINES: CourseLines = { start: { near: { x: 0.25, y: 0.85 }, far: { x: 0.25, y: 0.7 } }, turn: { near: { x: 0.82, y: 0.85 }, far: { x: 0.78, y: 0.7 } } }
+
+// 정면, 폰 높이 1.3m · 5m 앞에서 본 모양
+const FIRST_SIDE: SideLines = { left: { near: { x: 0.24, y: 0.85 }, far: { x: 0.31, y: 0.72 } }, center: { near: { x: 0.5, y: 0.85 }, far: { x: 0.5, y: 0.72 } }, right: { near: { x: 0.76, y: 0.85 }, far: { x: 0.69, y: 0.72 } } }
+const analyzed = (a: Attempt) => (a.kind === 'side' ? a.sideAuto : a.auto) !== null
 
 const marksOf = (a: Attempt) => Array.from({ length: a.trips * 2 + 1 }, (_, k) => a.fixes[k] ?? a.auto?.marks[k] ?? null)
 const totalOf = (m: (number | null)[]) => {
@@ -52,6 +52,15 @@ function compute(a: Attempt): RunTimes {
   if (a.startBy === 'beep' && a.beep === null) return { ...r, marks: [null, ...r.marks.slice(1)], problem: '녹화된 소리에서 앱 신호음을 찾지 못했어요. 폰 소리를 키우고 다시 찍거나, 출발 장면을 직접 정해 주세요.' }
   return r
 }
+
+function computeSide(a: Attempt): SideSteps {
+  const byBeep = a.startBy === 'beep'
+  const r = sideSteps(a.frames, a.aspect, a.side, { gapM: a.gapM, limit: a.limit, ...(byBeep && a.beep !== null && { startAt: a.beep }) })
+  if (byBeep && a.beep === null) return { ...r, start: null, problem: '녹화된 소리에서 앱 신호음을 찾지 못했어요. 폰 소리를 키우고 다시 찍거나, 시작 장면을 직접 정해 주세요.' }
+  return r
+}
+/** 분석하거나 선을 고친 뒤 다시 계산 — 교사가 고친 것은 처음으로 */
+const result = (a: Attempt): Partial<Attempt> => (a.kind === 'side' ? { sideAuto: computeSide(a), flips: [], adds: [], checked: false } : { auto: compute(a), fixes: [] })
 
 async function beepIn(blob: Blob): Promise<number | null> {
   try {
@@ -78,7 +87,7 @@ function Choices<T extends string | number>({ label, value, options, onPick }: {
 }
 
 export default function RecordPage() {
-  const [course, setCourse] = useState<Course>({ legM: 10, trips: 2, startBy: 'line' })
+  const [course, setCourse] = useState<Course>({ kind: 'run', legM: 10, trips: 2, startBy: 'line', gapM: 1.2, limit: 20 })
   const [mode, setMode] = useState<Mode>('ready')
   const [attempts, setAttempts] = useState<Attempt[]>([])
   const [cur, setCur] = useState(0)
@@ -91,7 +100,7 @@ export default function RecordPage() {
   const work = useRef<HTMLVideoElement>(null)
   const stream = useRef<MediaStream | null>(null)
   const rec = useRef<MediaRecorder | null>(null)
-  const cue = useRef<OscillatorNode | null>(null)
+  const cues = useRef<(OscillatorNode | null)[]>([])
   const heavy = useRef<PoseLandmarker | null>(null)
   const abort = useRef<AbortController | null>(null)
   const urls = useRef<string[]>([])
@@ -102,13 +111,17 @@ export default function RecordPage() {
     stream.current?.getTracks().forEach((k) => k.stop())
     stream.current = null
   }
+  const stopCues = () => {
+    cues.current.forEach((c) => c?.stop())
+    cues.current = []
+  }
   // 화면을 나가면 카메라 · 영상 · 인식기를 모두 정리
   useEffect(() => {
     left.current = false
     return () => {
       left.current = true
       abort.current?.abort()
-      cue.current?.stop()
+      stopCues()
       stopCamera()
       urls.current.forEach((u) => URL.revokeObjectURL(u))
       heavy.current?.close()
@@ -143,8 +156,8 @@ export default function RecordPage() {
       const aspect = v.videoWidth / v.videoHeight || 1
       const done = attempts.filter((x) => x.frames.length)
       const prev = done[done.length - 1]
-      const same = prev && Math.abs(prev.aspect - aspect) < 0.01 && prev.legM === course.legM
-      setAttempts([...done, { ...course, id: Date.now(), blob, url, frames: [], aspect, fps: 0, beep: null, lines: same ? prev.lines : FIRST_LINES, auto: null, fixes: [], watch: '' }])
+      const same = prev && Math.abs(prev.aspect - aspect) < 0.01 && prev.kind === course.kind && prev.legM === course.legM && prev.gapM === course.gapM
+      setAttempts([...done, { ...course, id: Date.now(), blob, url, frames: [], aspect, fps: 0, beep: null, lines: same ? prev.lines : FIRST_LINES, side: same ? prev.side : FIRST_SIDE, auto: null, sideAuto: null, fixes: [], flips: [], adds: [], checked: false, watch: '' }])
       setCur(done.length)
       setMode('lines')
     } catch (e) {
@@ -163,13 +176,15 @@ export default function RecordPage() {
         setStatus('정밀 인식 파일 받는 중… (처음 한 번, 약 46 MB)')
         heavy.current = await loadLandmarker('heavy', 1, 'IMAGE')
       }
-      setStatus('한 장면씩 몸통 자리를 찾는 중… 영상보다 오래 걸려요')
+      setStatus('한 장면씩 몸 자리를 찾는 중… 영상보다 오래 걸려요')
       const v = await openVideo(x.url)
       const beep = x.startBy === 'beep' ? await beepIn(x.blob) : null
       // 카메라 흔들림 보정은 쓰지 않는다: 장면마다 조금씩 쌓인 오차가 고정한 선과 어긋난다 (폰 고정이 조건)
-      const frames = pickJumper(await analyzeVideo(v, heavy.current, setProgress, ctrl.signal, runnerDetector(heavy.current, x.lines, x.aspect, x.legM)))
+      const c = x.side.center
+      const read = x.kind === 'side' ? runnerDetector(heavy.current, { start: x.side.left, turn: x.side.right }, x.aspect, 2 * x.gapM, (c.near.x + c.far.x) / 2) : runnerDetector(heavy.current, x.lines, x.aspect, x.legM)
+      const frames = pickJumper(await analyzeVideo(v, heavy.current, setProgress, ctrl.signal, read))
       const next: Attempt = { ...x, frames, beep, fps: frames.length > 1 ? (frames.length - 1) / (frames[frames.length - 1].t - frames[0].t) : 0 }
-      setAttempts((xs) => xs.map((y) => (y.id === x.id ? { ...next, auto: compute(next) } : y)))
+      setAttempts((xs) => xs.map((y) => (y.id === x.id ? { ...next, ...result(next) } : y)))
       setMode('result')
     } catch (e) {
       fail(e, 'lines')
@@ -200,18 +215,23 @@ export default function RecordPage() {
     const chunks: Blob[] = []
     r.ondataavailable = (e) => e.data.size && chunks.push(e.data)
     r.onstop = () => {
-      cue.current?.stop()
-      cue.current = null
+      stopCues()
       setRecSec(null)
       stopCamera()
       if (!left.current) void open(new Blob(chunks, { type: r.mimeType }))
     }
     rec.current = r
     r.start()
+    let maxRec = MAX_REC
     if (course.startBy === 'beep') {
       // 미리 알고 출발하지 못하게 3~5초 사이 아무 때나
       const c = audioCtx()
-      if (c) cue.current = playCue('long', c.currentTime + 3 + Math.random() * 2)
+      const wait = 3 + Math.random() * 2
+      if (c) cues.current = [playCue('long', c.currentTime + wait)]
+      if (c && course.kind === 'side') {
+        cues.current.push(playCue('long', c.currentTime + wait + course.limit)) // 끝나는 소리
+        maxRec = Math.ceil(wait + course.limit + 2)
+      }
     }
     const t0 = Date.now()
     setRecSec(0)
@@ -219,19 +239,22 @@ export default function RecordPage() {
       if (r.state !== 'recording') return window.clearInterval(tick)
       const s = Math.floor((Date.now() - t0) / 1000)
       setRecSec(s)
-      if (s >= MAX_REC) (window.clearInterval(tick), r.stop())
+      if (s >= maxRec) (window.clearInterval(tick), r.stop())
     }, 250)
   }
 
   const a = attempts[cur]
+  const side = course.kind === 'side'
   const patch = (p: Partial<Attempt>) => setAttempts((xs) => xs.map((x, k) => (k === cur ? { ...x, ...p } : x)))
   const trips = (c: Course, set: (p: Partial<Course>) => void) => (
     <Choices label={`왕복 횟수 (총 ${c.legM * c.trips * 2}m)`} value={c.trips} options={[1, 2, 3, 4].map((n) => [n, `${n}번`])} onPick={(v) => set({ trips: v })} />
   )
 
+  const T = a?.kind === 'side' ? SideTries : Tries
+
   return (
     <>
-      <PoseHeader title="폰으로 기록 측정" sub="왕복달리기 · 시험 중" home />
+      <PoseHeader title="폰으로 기록 측정" sub="왕복달리기 · 사이드스텝 · 시험 중" home />
       <div className="page space-y-4 pb-10">
         <video ref={work} className="pointer-events-none fixed top-0 left-0 h-px w-px opacity-0" playsInline muted aria-hidden />
         <section className="rounded-2xl bg-fill px-4 py-3 text-[0.9rem] text-ink-2">
@@ -245,17 +268,39 @@ export default function RecordPage() {
           <>
             <section className="card space-y-3">
               <p className="card-title">무엇을 잴까요?</p>
-              <Choices label="구간 거리" value={course.legM} options={[[10, '10m'], [20, '20m']]} onPick={(legM) => setCourse((c) => ({ ...c, legM }))} />
-              {trips(course, (p) => setCourse((c) => ({ ...c, ...p })))}
-              <Choices label="시작 기준" value={course.startBy} options={[['line', '출발선을 지날 때부터'], ['beep', '신호음부터']]} onPick={(startBy) => setCourse((c) => ({ ...c, startBy }))} />
+              <Choices label="종목" value={course.kind} options={[['run', '왕복달리기'], ['side', '사이드스텝']]} onPick={(kind) => setCourse((c) => ({ ...c, kind }))} />
+              {side ? (
+                <>
+                  <Choices label="선 간격" value={course.gapM} options={[[1, '100cm'], [1.2, '120cm']]} onPick={(gapM) => setCourse((c) => ({ ...c, gapM }))} />
+                  <Choices label="제한 시간" value={course.limit} options={[[10, '10초'], [20, '20초'], [30, '30초']]} onPick={(limit) => setCourse((c) => ({ ...c, limit }))} />
+                </>
+              ) : (
+                <>
+                  <Choices label="구간 거리" value={course.legM} options={[[10, '10m'], [20, '20m']]} onPick={(legM) => setCourse((c) => ({ ...c, legM }))} />
+                  {trips(course, (p) => setCourse((c) => ({ ...c, ...p })))}
+                </>
+              )}
+              <Choices label="시작 기준" value={course.startBy} options={[['line', side ? '움직이기 시작한 때부터' : '출발선을 지날 때부터'], ['beep', '신호음부터']]} onPick={(startBy) => setCourse((c) => ({ ...c, startBy }))} />
+              {side && <p className="hint">예: 경북대 방식 — 120cm · 20초. 중앙에서 시작해 옆 선을 넘으면 1회, 다시 중앙선을 넘으면 1회. 밟기만 하면 세지 않아요. 학교마다 다를 수 있으니 요강을 확인하세요.</p>}
               <p className="hint">
-                {course.startBy === 'line'
-                  ? '예: 강남대 방식 — 출발선 1m 뒤에서 스스로 출발하고, 몸통이 출발선을 지날 때부터 재요. 기준이 다른 기록과는 비교하지 마세요.'
-                  : '녹화를 시작하고 3~5초 사이에 폰이 삐 소리를 내요. 녹화된 소리에서 삐가 시작된 때부터 재므로 반응 시간이 들어가요. 마이크 권한이 필요해요.'}
+                {course.startBy === 'beep'
+                  ? `녹화를 시작하고 3~5초 사이에 폰이 삐 소리를 내요${side ? `. ${course.limit}초 뒤 끝나는 소리도 나고 녹화가 저절로 멈춰요` : ''}. 녹화된 소리에서 삐가 시작된 때부터 ${side ? '세요' : '재므로 반응 시간이 들어가요'}. 마이크 권한이 필요해요.`
+                  : side
+                    ? '제한 시간은 앱이 계산해요. 끝나는 소리가 없으니 제한 시간보다 2초 넘게 더 움직이게 해 주세요.'
+                    : '예: 강남대 방식 — 출발선 1m 뒤에서 스스로 출발하고, 몸통이 출발선을 지날 때부터 재요. 기준이 다른 기록과는 비교하지 마세요.'}
               </p>
             </section>
             <section className="card space-y-3">
               <p className="card-title">이렇게 찍어요</p>
+              {side ? (
+                <ol className="list-decimal space-y-1 pl-5 text-[0.95rem]">
+                  <li>바닥에 선 3개를 <b>{Math.round(course.gapM * 100)}cm 간격</b>으로, <b>1m 넘게</b> 나란히 붙여요 (선 가운데에서 가운데까지)</li>
+                  <li>폰은 <b>가운데 선을 앞으로 늘인 줄 위</b>, 선에서 <b>4~5m</b> 떨어진 곳에 <b>1m 넘는 높이</b>로 가로로 세워 고정해요. 선 3개와 바깥 1m가 모두 보이게 해요</li>
+                  <li>학생은 가운데 선을 두 발 사이에 두고 <b>폰을 보고</b> 서요</li>
+                  <li>한 명씩, 머리부터 발끝까지 보이게. 앞을 지나가는 사람이 없게 해요</li>
+                  <li><b>60fps 일반 촬영</b>으로. <b>슬로모션 영상은 시간이 늘어나 못 써요</b></li>
+                </ol>
+              ) : (
               <ol className="list-decimal space-y-1 pl-5 text-[0.95rem]">
                 <li>출발선과 반환선을 바닥에 <b>1m 넘게</b> 테이프로 붙여요 (화면에서 두 점을 맞춰요)</li>
                 <li>폰은 <b>출발선을 옆으로 늘인 줄 위</b>, 코스에서 <b>{course.legM}m쯤</b> 떨어진 곳에 가로로 세워 고정해요. 두 선과 바깥 2m가 모두 보이게 코스 쪽으로 조금 돌려요. <b>코스 가운데에서 찍으면 선이 비스듬해져 기록이 틀려요</b></li>
@@ -263,6 +308,7 @@ export default function RecordPage() {
                 <li>한 명씩, 머리부터 발끝까지 보이게. 앞을 지나가는 사람이 없게 해요</li>
                 <li><b>60fps 일반 촬영</b>으로. <b>슬로모션 영상은 시간이 늘어나 못 써요</b></li>
               </ol>
+              )}
               <button type="button" className="btn btn-primary w-full text-lg" onClick={() => void startCamera()}>
                 <Icon name="play" /> 앱으로 찍기
               </button>
@@ -272,7 +318,7 @@ export default function RecordPage() {
                   <input type="file" accept="video/*" className="sr-only" onChange={(e) => (e.target.files?.[0] && void open(e.target.files[0]), (e.target.value = ''))} />
                 </label>
               )}
-              {attempts.length > 0 && <button type="button" className="btn btn-ghost w-full" onClick={() => setMode(a?.auto ? 'result' : 'lines')}>지난 결과로 돌아가기</button>}
+              {attempts.length > 0 && <button type="button" className="btn btn-ghost w-full" onClick={() => setMode(a && analyzed(a) ? 'result' : 'lines')}>지난 결과로 돌아가기</button>}
             </section>
           </>
         )}
@@ -283,7 +329,7 @@ export default function RecordPage() {
               <video ref={live} className="block w-full" playsInline muted />
               {recSec !== null && <span className="absolute top-2 left-2 rounded-full bg-danger px-2.5 py-1 text-sm font-bold text-white tabular-nums">● 녹화 {recSec}초</span>}
             </div>
-            <p className="hint">{camInfo && `${camInfo}. `}두 선과 바깥 2m가 모두 보이는지 확인하세요. 녹화 중에는 폰을 건드리지 마세요.</p>
+            <p className="hint">{camInfo && `${camInfo}. `}{side ? '선 3개와 바깥 1m가' : '두 선과 바깥 2m가'} 모두 보이는지 확인하세요. 녹화 중에는 폰을 건드리지 마세요.</p>
             {recSec === null ? (
               <div className="flex gap-2">
                 <button type="button" className="btn btn-ghost flex-1" onClick={() => (stopCamera(), setMode('ready'))}>취소</button>
@@ -308,22 +354,32 @@ export default function RecordPage() {
         {mode === 'lines' && a && (
           <section className="card space-y-3">
             <p className="card-title">바닥 선에 맞춰 주세요</p>
-            <p className="hint">점을 고르고 그림을 끌면 점이 따라 움직여요. 선의 가까운 끝과 먼 끝에 하나씩 놓아요.{a.lines !== FIRST_LINES && ' 폰을 옮기지 않았으면 지난 선을 그대로 쓰면 돼요.'}</p>
-            <LineEditor key={a.id} url={a.url} aspect={a.aspect} lines={a.lines} onChange={(lines) => patch({ lines })} />
-            {lineSlant(a.lines.start, a.aspect) > SLANT_WARN && <SlantNote />}
-            {trips(a, patch)}
-            <button type="button" className="btn btn-primary w-full text-lg" onClick={() => (a.frames.length ? (patch({ auto: compute(a), fixes: [] }), setMode('result')) : void analyze(a))}>선 맞췄어요 · 시간 재기</button>
+            <p className="hint">점을 고르고 그림을 끌면 점이 따라 움직여요. 선의 가까운 끝과 먼 끝에 하나씩 놓아요.{(a.kind === 'side' ? a.side !== FIRST_SIDE : a.lines !== FIRST_LINES) && ' 폰을 옮기지 않았으면 지난 선을 그대로 쓰면 돼요.'}</p>
+            {a.kind === 'side' ? (
+              <>
+                <LineEditor key={a.id} url={a.url} aspect={a.aspect} defs={SIDE_LINES} lines={a.side} onChange={(l) => patch({ side: l })} />
+                {sideSlant(a.side, a.aspect) > SIDE_SLANT_WARN && <LowPhoneNote />}
+              </>
+            ) : (
+              <>
+                <LineEditor key={a.id} url={a.url} aspect={a.aspect} defs={RUN_LINES} lines={a.lines} onChange={(lines) => patch({ lines })} />
+                {lineSlant(a.lines.start, a.aspect) > SLANT_WARN && <SlantNote />}
+                {trips(a, patch)}
+              </>
+            )}
+            <button type="button" className="btn btn-primary w-full text-lg" onClick={() => (a.frames.length ? (patch(result(a)), setMode('result')) : void analyze(a))}>선 맞췄어요 · {a.kind === 'side' ? '횟수 세기' : '시간 재기'}</button>
           </section>
         )}
 
-        {mode === 'result' && a?.auto && (
+        {mode === 'result' && a && analyzed(a) && (
           <>
-            <Result key={a.id} a={a} auto={a.auto} n={cur + 1} onFix={(k, t) => { const fixes = [...a.fixes]; fixes[k] = t; patch({ fixes }) }} />
+            {a.sideAuto && <SideResult key={a.id} a={a} auto={a.sideAuto} n={cur + 1} onPatch={patch} />}
+            {a.auto && <Result key={a.id} a={a} auto={a.auto} n={cur + 1} onFix={(k, t) => { const fixes = [...a.fixes]; fixes[k] = t; patch({ fixes }) }} />}
             <div className="flex gap-2">
               <button type="button" className="btn btn-ghost flex-1" onClick={() => setMode('lines')}>선 다시 맞추기</button>
               <button type="button" className="btn btn-primary flex-1" onClick={() => setMode('ready')}>다음 기록 재기</button>
             </div>
-            <Tries attempts={attempts} cur={cur} onPick={(k) => (setCur(k), setMode(attempts[k].auto ? 'result' : 'lines'))} onWatch={(k, watch) => setAttempts((xs) => xs.map((x, i) => (i === k ? { ...x, watch } : x)))} />
+            <T tries={attempts.map((x, k) => ({ ...x, k })).filter((x) => x.kind === a.kind)} cur={cur} onPick={(k) => (setCur(k), setMode(analyzed(attempts[k]) ? 'result' : 'lines'))} onWatch={(k, watch) => setAttempts((xs) => xs.map((x, i) => (i === k ? { ...x, watch } : x)))} />
           </>
         )}
       </div>
@@ -341,48 +397,26 @@ function Result({ a, auto, n, onFix }: { a: Attempt; auto: RunTimes; n: number; 
   const nearest = (t: number) => a.frames.reduce((b, f, i) => (Math.abs(f.t - t) < Math.abs(a.frames[b].t - t) ? i : b), 0)
   const [sel, setSel] = useState(marks.length - 1)
   const [fi, setFi] = useState(() => nearest(marks[marks.length - 1] ?? marks[0] ?? 0))
-  const video = useRef<HTMLVideoElement>(null)
-  const canvas = useRef<HTMLCanvasElement>(null)
-
-  // 장면 시작 시각에 딱 맞추면 앞 장면이 나올 수 있어 조금 뒤로
-  const at = (i: number) => a.frames[i].t + 0.4 / (a.fps || 30)
-  const go = (i: number) => {
-    const k = Math.max(0, Math.min(a.frames.length - 1, i))
-    setFi(k)
-    if (video.current) video.current.currentTime = at(k)
-  }
   const pick = (k: number) => {
     setSel(k)
     const t = marks[k]
-    if (t !== null) go(nearest(t))
+    if (t !== null) setFi(nearest(t))
   }
-  const paint = () => {
-    const v = video.current
-    const c = canvas.current
-    const ctx = c?.getContext('2d')
-    if (!v?.videoWidth || !c || !ctx) return
-    c.width = v.videoWidth
-    c.height = v.videoHeight
-    const pts = a.frames[fi].pts
-    if (pts) drawSkeleton(ctx, pts, c.width, c.height, 'r')
+  const draw = (ctx: CanvasRenderingContext2D) => {
+    const { width, height } = ctx.canvas
     const g = auto.ground[fi]
-    ctx.lineWidth = Math.max(2, c.height / 360)
     for (const l of ['start', 'turn'] as const) {
-      const { near, far } = a.lines[l]
-      ctx.strokeStyle = LINE_COLOR[l]
-      ctx.beginPath()
-      ctx.moveTo(near.x * c.width, near.y * c.height)
-      ctx.lineTo(far.x * c.width, far.y * c.height)
+      strokeFloorLine(ctx, a.lines[l], LINE_COLOR[l])
       // 사람이 달리는 자리에서 선 위로 세운 기준 — 몸통이 여기를 지나는 때를 본다
       const x = g === undefined ? null : lineX(a.lines[l], g)
       if (x !== null) {
-        ctx.moveTo(x * c.width, g * c.height)
-        ctx.lineTo(x * c.width, (g - 0.4) * c.height)
+        ctx.beginPath()
+        ctx.moveTo(x * width, g * height)
+        ctx.lineTo(x * width, (g - 0.4) * height)
+        ctx.stroke()
       }
-      ctx.stroke()
     }
   }
-  useEffect(paint)
 
   return (
     <section className="card space-y-3">
@@ -407,16 +441,13 @@ function Result({ a, auto, n, onFix }: { a: Attempt; auto: RunTimes; n: number; 
           </button>
         ))}
       </div>
-      <div className="relative overflow-hidden rounded-2xl bg-black" style={{ aspectRatio: String(a.aspect) }}>
-        <video ref={video} src={a.url} className="absolute inset-0 h-full w-full" playsInline muted preload="auto" onLoadedData={() => go(fi)} onSeeked={paint} />
-        <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" />
-      </div>
-      <input type="range" className="w-full" min={0} max={a.frames.length - 1} value={fi} onChange={(e) => go(Number(e.target.value))} aria-label="장면 넘기기" />
-      <div className="flex gap-2">
-        <button type="button" className="btn btn-ghost" aria-label="한 장면 앞" onClick={() => go(fi - 1)}><Icon name="chevronLeft" /></button>
-        <button type="button" className="btn btn-primary flex-1" onClick={() => onFix(sel, a.frames[fi].t)}>이 장면을 ‘{markName(a, sel)}’으로</button>
-        <button type="button" className="btn btn-ghost" aria-label="한 장면 뒤" onClick={() => go(fi + 1)}><Icon name="chevronRight" /></button>
-      </div>
+      <FrameView
+        a={a}
+        fi={fi}
+        onFrame={setFi}
+        draw={draw}
+        button={<button type="button" className="btn btn-primary flex-1" onClick={() => onFix(sel, a.frames[fi].t)}>이 장면을 ‘{markName(a, sel)}’으로</button>}
+      />
       {a.fixes[sel] !== undefined && <button type="button" className="btn btn-ghost w-full" onClick={() => onFix(sel, undefined)}>‘{markName(a, sel)}’ 자동 값으로 되돌리기</button>}
       <p className="hint">
         장면 {a.frames[fi].t.toFixed(2)}초 · 하늘색 = 출발선(결승선), 분홍 = 반환선. 몸통(어깨 · 엉덩이 가운데)이 세운 선을 지나는 장면인지 확인하세요. 목각 · 부저에 손이 닿았는지는 앱이 판정하지 않아요.
@@ -430,7 +461,7 @@ function Result({ a, auto, n, onFix }: { a: Attempt; auto: RunTimes; n: number; 
 }
 
 /** 정확도 확인용: 앱 자동 값 · 교사가 장면을 보고 고친 값 · 스톱워치를 나란히 */
-function Tries({ attempts, cur, onPick, onWatch }: { attempts: Attempt[]; cur: number; onPick: (k: number) => void; onWatch: (k: number, v: string) => void }) {
+function Tries({ tries: attempts, cur, onPick, onWatch }: { tries: (Attempt & { k: number })[]; cur: number; onPick: (k: number) => void; onWatch: (k: number, v: string) => void }) {
   const [copied, setCopied] = useState(false)
   const rows = attempts.map((a) => {
     const auto = a.auto && a.auto.problem === null ? totalOf(a.auto.marks) : null
@@ -441,7 +472,7 @@ function Tries({ attempts, cur, onPick, onWatch }: { attempts: Attempt[]; cur: n
   })
   const copy = async () => {
     const head = ['번째', '코스', '시작 기준', '앱', '사람이 읽음', '차이', '스톱워치', '놓친 장면(%)', 'fps']
-    const body = attempts.map((a, k) => [k + 1, `${a.legM}m×${a.trips * 2}`, a.startBy === 'beep' ? '신호음' : '출발선', sec(rows[k].auto), sec(rows[k].eye), sec(rows[k].diff), a.watch, a.auto ? (a.auto.lost * 100).toFixed(1) : '', Math.round(a.fps)])
+    const body = attempts.map((a, k) => [a.k + 1, `${a.legM}m×${a.trips * 2}`, a.startBy === 'beep' ? '신호음' : '출발선', sec(rows[k].auto), sec(rows[k].eye), sec(rows[k].diff), a.watch, a.auto ? (a.auto.lost * 100).toFixed(1) : '', Math.round(a.fps)])
     setCopied(await copyText([head, ...body].map((r) => r.join('\t')).join('\n')))
   }
   return (
@@ -454,12 +485,12 @@ function Tries({ attempts, cur, onPick, onWatch }: { attempts: Attempt[]; cur: n
           </thead>
           <tbody>
             {attempts.map((a, k) => (
-              <tr key={a.id} className={`border-t border-line ${k === cur ? 'bg-fill' : ''}`}>
-                <td className="py-1.5"><button type="button" className="font-bold underline" onClick={() => onPick(k)}>{k + 1}번째</button></td>
+              <tr key={a.id} className={`border-t border-line ${a.k === cur ? 'bg-fill' : ''}`}>
+                <td className="py-1.5"><button type="button" className="font-bold underline" onClick={() => onPick(a.k)}>{a.k + 1}번째</button></td>
                 <td>{sec(rows[k].auto)}</td>
                 <td>{sec(rows[k].eye)}</td>
                 <td>{sec(rows[k].diff)}</td>
-                <td><input className="field w-20" inputMode="decimal" aria-label={`${k + 1}번째 스톱워치`} value={a.watch} onChange={(e) => onWatch(k, e.target.value)} /></td>
+                <td><input className="field w-20" inputMode="decimal" aria-label={`${a.k + 1}번째 스톱워치`} value={a.watch} onChange={(e) => onWatch(a.k, e.target.value)} /></td>
               </tr>
             ))}
           </tbody>

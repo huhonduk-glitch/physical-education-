@@ -253,7 +253,7 @@ export default function PosePage() {
               <Icon name="timer" />
               <span className="min-w-0 flex-1">
                 폰으로 기록 측정 <span className="text-sm text-ink-3">(시험 중)</span>
-                <span className="hint block font-normal">10m · 20m 왕복달리기 시간을 재요</span>
+                <span className="hint block font-normal">10m · 20m 왕복달리기 시간과 사이드스텝 횟수를 재요</span>
               </span>
               <Icon name="chevronRight" />
             </Link>
