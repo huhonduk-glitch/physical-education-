@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Pt } from '../../../lib/motion'
 import type { FloorLine } from '../../../lib/runTimer'
+import { ZIG, type Cone, type ZigForm } from '../../../lib/zigzag'
 
 /** point = 콘처럼 점 하나로 맞추는 것 (near = far) */
 export interface LineDef<K extends string> { key: K; label: string; color: string; point?: boolean }
@@ -9,17 +10,15 @@ export const RUN_LINES = [
   { key: 'start', label: '출발선', color: LINE_COLOR.start },
   { key: 'turn', label: '반환선', color: LINE_COLOR.turn },
 ] as const
-export const ZIG_LINES: LineDef<'start' | 'a' | 'b' | 'c'>[] = [
-  { key: 'start', label: '출발선', color: LINE_COLOR.start },
-  { key: 'a', label: '콘 A', color: LINE_COLOR.turn, point: true },
-  { key: 'b', label: '콘 B', color: '#ffd23f', point: true },
-  { key: 'c', label: '콘 C', color: '#7ee081', point: true },
-]
+const ZIG_START = { key: 'start', label: '출발선', color: LINE_COLOR.start } as const
+const CONE_COLOR: Record<Cone, string> = { a: LINE_COLOR.turn, b: '#ffd23f', c: '#7ee081', d: '#ff9f43', e: '#b197fc' }
+const CONE_PLACE: Partial<Record<Cone, string>> = { a: '가운데', b: '먼 줄 출발선 쪽', c: '먼 줄 반대쪽', d: '가까운 줄 반대쪽', e: '출발선 옆' }
+export const zigDefs = (form: ZigForm): LineDef<'start' | Cone>[] => [ZIG_START, ...ZIG[form].cones.map((c) => ({ key: c, label: `콘 ${c.toUpperCase()}${form === 'B' ? ` ${CONE_PLACE[c]}` : ''}`, color: CONE_COLOR[c], point: true }))]
 const STEP = 0.001
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 
 /**
- * 바닥 선 맞추기 (왕복달리기 2개 · 사이드스텝 3개 · 지그재그런 출발선과 콘 3개). 손가락이 점을 가리지 않게 그림 아무 데나 끌면 고른 점이 같은 만큼 움직이고,
+ * 바닥 선 맞추기 (왕복달리기 2개 · 사이드스텝 3개 · 지그재그런 출발선과 콘). 손가락이 점을 가리지 않게 그림 아무 데나 끌면 고른 점이 같은 만큼 움직이고,
  * 확대 창과 화살표로 조금씩 맞춘다 (폰에서 몇 픽셀 = 바닥 십몇 cm라 기록이 달라진다).
  */
 export default function LineEditor<K extends string>({ url, aspect, defs, lines, onChange }: { url: string; aspect: number; defs: readonly LineDef<K>[]; lines: Record<K, FloorLine>; onChange: (l: Record<K, FloorLine>) => void }) {
