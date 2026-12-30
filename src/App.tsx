@@ -95,6 +95,7 @@ const AuthorDocsPage = lazy(() => import('./pages/WorkFlowPage').then((m) => ({ 
 const SportsDayPage = lazy(() => import('./pages/SportsDayPage'))
 const WorkGuidePage = lazy(() => import('./pages/WorkGuidePage'))
 const WorkDocsPage = lazy(() => import('./pages/WorkDocsPage'))
+const WorkFormsPage = lazy(() => import('./pages/WorkFormsPage'))
 const SurveyPage = lazy(() => import('./pages/seteuk/SurveyPage'))
 const CommitteePage = lazy(() => import('./pages/CommitteePage'))
 const SharePage = lazy(() => import('./pages/SharePage'))
@@ -270,6 +271,7 @@ export default function App() {
           <Route path="/work/lend" element={<LendPage />} />
           <Route path="/work/book" element={<BookPage />} />
           <Route path="/work/docs" element={<WorkDocsPage />} />
+          <Route path="/work/forms" element={<WorkFormsPage />} />
           <Route path="/work/committee/meetings" element={<CommitteePage />} />
           <Route path="/work/sportsday" element={<SportsDayPage />} />
           <Route path="/work/sportsday/:tab" element={<SportsDayPage />} />

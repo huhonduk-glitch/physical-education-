@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../components/Icon'
 import PageHeader from '../components/PageHeader'
-import { FormsLink } from '../components/WorkFlowChart'
 import PdfPageViewer from '../components/PdfPageViewer'
 import { DRAFT_DOCS, draftText, FORMS, mergeEvents, NOT_DRAFT, PLAN_BOARD_URL, submitEvents, SUBMITS, type DraftDoc } from '../data/peDocs'
 import { WORK_DOCS } from '../data/peWork'
@@ -85,7 +84,9 @@ export default function WorkDocsPage() {
     <>
       <PageHeader title="매년 기안 · 제출 문서" sub="학교체육 업무 · 나이스와 따로" back />
       <div className="page space-y-4 pb-10">
-        <FormsLink />
+        <Link to="/work/forms" className="btn btn-outline w-full">
+          <Icon name="download" size={18} /> 체육 업무 서식 받기
+        </Link>
         <p className="rounded-2xl bg-fill px-4 py-2 text-[0.85rem] font-semibold text-ink-3">
           제주교육청 「2026학년도 학교체육 운영방향」(누리집 PDF)에서 학교장 결재로 매년 세워야 하는 계획과 교육청 제출 일정을 모았어요. 다른 시도는 자기 교육청 운영방향을 확인하세요.{' '}
           <a href={PLAN_BOARD_URL} target="_blank" rel="noreferrer" className="font-bold text-brand">

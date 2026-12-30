@@ -284,6 +284,7 @@ export const NAV: NavSection[] = [
         icon: 'file',
         items: [
           { to: '/work/docs', label: '매년 기안 · 제출 문서', icon: 'file', desc: '필수 계획 · 제출 일정 · 양식', feature: 'work' },
+          { to: '/work/forms', label: '체육 업무 서식', icon: 'download', desc: '운동부 · 소위원회 · 체육대회 등 한글 서식', feature: 'work' },
           { to: '/work/budget', label: '체육 예산 현황', icon: 'list', desc: '에듀파인 → 구글 시트', feature: 'work' },
           { to: '/work/quote', label: '견적서 → 품의', icon: 'clipboard', desc: '품목 표 · 품의 초안 · 예산 잔액', feature: 'work' },
         ],
