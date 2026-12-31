@@ -1,6 +1,8 @@
 import type { BodyFig, Part } from '../data/bodyDecks'
 import { bodySrc, type Pose } from './Body3d'
 import { Arrow, Frame, T, WHITE } from './bodyFigKit'
+import BreathNerveFigure from './BreathNerveFigure'
+import EnergyFigure from './EnergyFigure'
 import LeverFigure from './LeverFigure'
 import MuscleFigure from './MuscleFigure'
 import ScienceFigure from './ScienceFigure'
@@ -476,6 +478,20 @@ export default function BodyFigure({ fig }: { fig: BodyFig }) {
       return <Names fig={fig} />
     case 'exchange':
       return <Exchange fig={fig} />
+    case 'airPath':
+    case 'airPump':
+    case 'gasSwap':
+    case 'neuron':
+    case 'synapse':
+    case 'motorUnit':
+    case 'reflex':
+      return <BreathNerveFigure fig={fig} />
+    case 'atpCycle':
+    case 'energyWay':
+    case 'energyShare':
+    case 'energyBars':
+    case 'soreness':
+      return <EnergyFigure fig={fig} />
     case 'lever':
     case 'classes':
     case 'plane':
