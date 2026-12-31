@@ -1245,7 +1245,7 @@ attendance      { id, schoolYear, groupId, studentId, date, period?, status: 'ab
 - 심장 그림의 오른쪽 · 왼쪽은 그 사람 기준이고 화면에 적는다. 밝히지 않은 곳은 투명도가 아니라 어두운 색(겹친 혈관 색이 섞이지 않게). 문제 그림에 답이 보이지 않게(산소 글자 · 색도)
 - **심폐소생술의 원리** (2026-12-28, 묶음 `cpr`): 근거 = 「2025년 한국 심폐소생술 가이드라인」 전문(kacpr.org, 531쪽 PDF, **인쇄 쪽수 = PDF 쪽 − 18**). 숫자는 `tests/cprDeck.test.ts`의 `CHECKED` 표(값 · 쪽)에 있는 것만 쓸 수 있고, 새 숫자는 원문 확인 → 표에 넣기 → 자료 순서로. 일반인 대상 용어는 '자동심장충격기'(57쪽). `caution`(원리 자료 · 실습은 마네킹과 강사)은 표지 · 자료 화면 · 출처에 늘 보임
 - 호흡계(`breathDeck.ts`) · 신경계(`nerveDeck.ts`) · 그림 `BreathNerveFigure.tsx`(같은 날 · 같은 브랜치): 원문에 값이 없는 곳(근육의 이산화탄소 압력)은 '많다 · 적다'로만. 숨 참기 활동은 넣지 않는다
-- **에너지 대사** (2026-12-31, 묶음 `energy`, v1.72.0, 브랜치 `body-energy`, 배포는 교사 허락 뒤): 자료 `src/data/energyDeck.ts` · 그림 `EnergyFigure.tsx`. 유산소 비율은 Gastin · Suppiah 2026 표 5와 같아야 한다(`tests/energyDeck.test.ts`). 유산소 = 파랑, 무산소 = 주황. 「세 길이 차례로 켜진다」 · 「젖산 때문에 다음 날 아프다」는 연구와 달라 쓰지 않는다. PPT 한 줄 설명은 12자 안팎(넘으면 낱말 중간에서 끊김).
+- **에너지 대사** (2026-12-31, 묶음 `energy`, v1.72.0, PR #131 배포): 자료 `src/data/energyDeck.ts` · 그림 `EnergyFigure.tsx`. 유산소 비율은 Gastin · Suppiah 2026 표 5와 같아야 한다(`tests/energyDeck.test.ts`). 유산소 = 파랑, 무산소 = 주황. 「세 길이 차례로 켜진다」 · 「젖산 때문에 다음 날 아프다」는 연구와 달라 쓰지 않는다. PPT 한 줄 설명은 12자 안팎(넘으면 낱말 중간에서 끊김).
 
 ### 6-53. 종목별 과학 원리 (2026-12-28~29 지시서, v1.50.0~v1.58.0)
 - 원리 카드 `src/data/principles.ts` `PRINCIPLES`(신장-단축 주기 · 힘 · 충격량 · 운동 사슬 · 투사체 · 무게중심 · 스핀 · 공기 · 균형 · 저항 · 회전)를 **한 번만 만들고 종목 자료가 장면째 가져다 쓴다**. 종목 자료는 `sljDeck` · `basketballDeck` · `volleyballDeck` · `soccerDeck` · `racketDecks` · `sprintDeck` · `gymDeck` · `swingDecks`(야구 · 핸드볼 · 테니스) · `restDecks`(줄넘기 · 플라잉디스크). `BODY_DECKS`에 넣으면 목록 · 종목 화면(`decksOfSport`, 같은 자료를 다른 종목에도 = `also`) · 슬라이드 · PPT에 자동으로 나온다
